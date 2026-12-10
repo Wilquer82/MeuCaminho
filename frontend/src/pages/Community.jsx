@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import LeagueCard from '../components/Community/LeagueCard';
 
 export default function Community() {
   const { user, updateUser } = useAuth();
@@ -54,7 +55,13 @@ export default function Community() {
       </p>
 
       <h3 style={{ fontSize: 14, fontWeight: 700, margin: '0 0 8px' }}>
-        🏆 Ranking semanal
+        🏆 Liga semanal
+      </h3>
+
+      <LeagueCard />
+
+      <h3 style={{ fontSize: 14, fontWeight: 700, margin: '0 0 8px' }}>
+        🏆 Ranking geral
       </h3>
 
       <div style={{

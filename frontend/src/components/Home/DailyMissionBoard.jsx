@@ -1,7 +1,21 @@
+import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
+// Quadro de missões do dia — fonte única: GET /missions/me/today.
+// Mostra o estado real (XP de hoje, devocional concluído, lições do dia),
+// sem cards fixos.
 export default function DailyMissionBoard() {
   const { user } = useAuth();
+  const [today, setToday] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/missions/me/today')
+      .then(({ data }) => { if (active) setToday(data); })
+      .catch(() => { if (active) setToday(null); });
+    return () => { active = false; };
+  }, []);
 
   if (!user) return null;
 
@@ -19,7 +33,11 @@ export default function DailyMissionBoard() {
     annual: '👑'
   };
 
-  const currentPlan = user.selectedMissionPlan || 'free';
+  const currentPlan = today?.missionPlan || user.selectedMissionPlan || 'free';
+  const xpToday = today?.xpToday ?? 0;
+  const devotionalCompleted = today?.devotionalCompleted ?? false;
+  const lessonsToday = today?.lessonsCompletedToday ?? 0;
+  const streakToday = today?.streakToday ?? user.streak ?? 0;
 
   return (
     <div style={{
@@ -36,8 +54,16 @@ export default function DailyMissionBoard() {
             {missionLabels[currentPlan]}
           </div>
           <div style={{ fontSize: 11, color: 'var(--muted)' }}>
-            Ganhe XP completando tarefas
+            {xpToday > 0
+              ? `Você já ganhou ${xpToday} XP hoje`
+              : 'Ganhe XP completando tarefas'}
           </div>
+        </div>
+        <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
+          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--accent)' }}>
+            {xpToday} XP
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--muted)' }}>hoje</div>
         </div>
       </div>
 
@@ -57,8 +83,8 @@ export default function DailyMissionBoard() {
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
             Devocional
           </div>
-          <div style={{ fontSize: 11, color: '#10b981' }}>
-            +10 XP
+          <div style={{ fontSize: 11, color: devotionalCompleted ? '#10b981' : 'var(--muted)' }}>
+            {devotionalCompleted ? '✓ Concluído (+10 XP)' : 'Pendente (+10 XP)'}
           </div>
         </div>
 
@@ -69,12 +95,12 @@ export default function DailyMissionBoard() {
           textAlign: 'center',
           border: '1px solid var(--border)'
         }}>
-          <div style={{ fontSize: 24, marginBottom: 4 }}>❓</div>
+          <div style={{ fontSize: 24, marginBottom: 4 }}>📚</div>
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
-            Revisão
+            Lição do dia
           </div>
-          <div style={{ fontSize: 11, color: '#10b981' }}>
-            +15 XP
+          <div style={{ fontSize: 11, color: lessonsToday > 0 ? '#10b981' : 'var(--muted)' }}>
+            {lessonsToday > 0 ? `${lessonsToday} concluída(s) hoje` : 'Ainda não concluída'}
           </div>
         </div>
       </div>
@@ -88,7 +114,9 @@ export default function DailyMissionBoard() {
         borderRadius: 8,
         textAlign: 'center'
       }}>
-        Complete todas as tarefas para desbloquear conquistas especiais
+        {streakToday > 0
+          ? `🔥 Ofensiva de ${streakToday} dia(s) — complete o devocional e a lição para mantê-la`
+          : 'Complete todas as tarefas para desbloquear conquistas especiais'}
       </div>
     </div>
   );
