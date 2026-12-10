@@ -7,6 +7,7 @@ import { archaeologyContent } from '../data/archaeologyContent';
 import { lexiconContent } from '../data/lexiconContent';
 import { curiosityContent } from '../data/curiosityContent';
 import { videosContent } from '../data/videosContent';
+import { reviewStudies } from '../data/reviewStudies';
 
 const moduleMap = {
   // accent: fundo no claro · accentDark: fundo no escuro (decisão §7.2 — texto branco
@@ -14,6 +15,17 @@ const moduleMap = {
   // curiosidades 5,02:1, vídeos 6,47:1, prática 5,18:1).
   // Teologia usa var(--premium-text) como accent: no claro é #7c3aed (texto 5,70:1
   // e fundo de pílula 5,70:1) e no escuro #a78bfa (texto 6,01:1) — decisão §7.3.
+  review: {
+    label: 'Review',
+    items: reviewStudies.map((study) => ({
+      id: study.id,
+      title: study.title,
+      summary: study.summary,
+      category: `${study.theme} · ${study.reference} · ~${study.minutes} min · +${study.xpReward} XP`
+    })),
+    accent: '#0ea5e9',
+    accentDark: '#0369a1'
+  },
   teologia: { label: 'Teologia', items: teologiaContent, accent: 'var(--premium-text)', accentDark: '#7c3aed' },
   arqueologia: { label: 'Arqueologia', items: archaeologyContent, accent: '#7c3aed', accentDark: '#7c3aed' },
   lexicon: { label: 'Lexicon', items: lexiconContent, accent: '#0d9488', accentDark: '#0f766e' },
@@ -161,7 +173,24 @@ export default function AdditionalContent() {
           </span>
         </div>
 
-        {isOnline && moreLink ? (
+        {activeId === 'review' ? (
+          <div
+            style={{
+              width: '100%',
+              textAlign: 'center',
+              borderRadius: 14,
+              background: 'var(--card)',
+              color: active.accent,
+              border: `1px solid ${active.accent}33`,
+              fontWeight: 900,
+              padding: '12px 14px',
+              marginBottom: 10,
+              boxShadow: '0 10px 20px rgba(15,23,42,0.04)'
+            }}
+          >
+            Estudo completo dentro do app — sem links externos
+          </div>
+        ) : isOnline && moreLink ? (
           <a
             href={moreLink}
             target="_blank"

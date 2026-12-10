@@ -7,6 +7,7 @@ import { archaeologyContent } from '../data/archaeologyContent';
 import { lexiconContent } from '../data/lexiconContent';
 import { curiosityContent } from '../data/curiosityContent';
 import { videosContent } from '../data/videosContent';
+import ReviewStudy from './ReviewStudy';
 
 const moduleMap = {
   // accent: fundo no claro · accentDark: fundo no escuro (decisão §7.2 — texto branco
@@ -14,6 +15,7 @@ const moduleMap = {
   // curiosidades 5,02:1, vídeos 6,47:1, prática 5,18:1).
   // Teologia usa var(--premium-text) como accent: no claro é #7c3aed (texto 5,70:1
   // e fundo de pílula 5,70:1) e no escuro #a78bfa (texto 6,01:1) — decisão §7.3.
+  review: { label: 'Review', items: [], accent: '#0ea5e9', accentDark: '#0369a1' },
   teologia: { label: 'Teologia', items: teologiaContent, accent: 'var(--premium-text)', accentDark: '#7c3aed' },
   arqueologia: { label: 'Arqueologia', items: archaeologyContent, accent: '#7c3aed', accentDark: '#7c3aed' },
   lexicon: { label: 'Lexicon', items: lexiconContent, accent: '#0d9488', accentDark: '#0f766e' },
@@ -46,6 +48,12 @@ export default function AdditionalContentDetail() {
   const activeBg = isDark ? (active.accentDark || active.accent) : active.accent;
   const metadata = additionalContent.find(item => item.id === module) || additionalContent[0];
   const moreLink = metadata?.onlineUrl || null;
+
+  // O Review é um estudo aprofundado com dados ao vivo (API) — não uma
+  // lista estática: renderiza a página própria em vez da coleção.
+  if (module === 'review') {
+    return <ReviewStudy />;
+  }
 
   return (
     <div style={{ padding: '0 18px 100px' }} className="fade-in">
