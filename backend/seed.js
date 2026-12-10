@@ -149,6 +149,21 @@ const lessonData = [
   }
 ];
 
+const extraLessonData = [
+  { title: 'O chamado de Gideão', reference: 'Juízes 6:11-16', text: 'Então o anjo do Senhor veio e assentou-se debaixo do carvalho que está em Ofra. E Gideão malhava o trigo no lagar, para o salvar dos midianitas.', category: 'juizes', unit: 1, order: 1, xpReward: 20, isFree: true },
+  { title: 'Rute e a lealdade', reference: 'Rute 1:16-17', text: 'Disse, porém, Rute: Não me instes para que te abandone, e deixe de seguir-te; porque aonde quer que tu fores irei eu, e onde quer que pousares, ali pousarei eu.', category: 'juizes', unit: 1, order: 2, xpReward: 20, isFree: true },
+  { title: 'A visão de Isaías', reference: 'Isaías 6:1-8', text: 'No ano em que morreu o rei Uzias, eu vi também ao Senhor assentado sobre um alto e sublime trono; e o seu séquito enchia o templo.', category: 'profetas', unit: 1, order: 1, xpReward: 20, isFree: true },
+  { title: 'O chamado de Jeremias', reference: 'Jeremias 1:4-10', text: 'Assim veio a mim a palavra do Senhor, dizendo: Antes que te formasse no ventre te conheci, e antes que saísses da madre, te santifiquei.', category: 'profetas', unit: 1, order: 2, xpReward: 20, isFree: true },
+  { title: 'Nada nos separará', reference: 'Romanos 8:35-39', text: 'Quem nos separará do amor de Cristo? A tribulação, ou a angústia, ou a perseguição, ou a fome, ou a nudez, ou o perigo, ou a espada?', category: 'cartas', unit: 1, order: 1, xpReward: 20, isFree: true },
+  { title: 'O amor é paciente', reference: '1 Coríntios 13:4-7', text: 'O amor é sofredor, é benigno; o amor não é invejoso; o amor não trata com leviandade, não se ensoberbece.', category: 'cartas', unit: 1, order: 2, xpReward: 20, isFree: true },
+  { title: 'Um novo céu e uma nova terra', reference: 'Apocalipse 21:1-4', text: 'E vi um novo céu, e uma nova terra. Porque já o primeiro céu e a primeira terra passaram, e o mar já não existe.', category: 'apocalipse', unit: 1, order: 1, xpReward: 20, isFree: true },
+  { title: 'O Verbo se fez carne', reference: 'João 1:1-14', text: 'No princípio era o Verbo, e o Verbo estava com Deus, e o Verbo era Deus. E o Verbo se fez carne, e habitou entre nós.', category: 'teologia', unit: 1, order: 1, xpReward: 20, isFree: true },
+  { title: 'O Senhor é meu pastor', reference: 'Salmo 23:1-6', text: 'O Senhor é o meu pastor; nada me faltará. Deitar-me faz em verdes pastos, guia-me mansamente a águas tranquilas.', category: 'poeticos', unit: 1, order: 2, xpReward: 20, isFree: true },
+  { title: 'A promessa a Abraão', reference: 'Gênesis 15:1-6', text: 'Depois destas coisas veio a palavra do Senhor a Abrão em visão, dizendo: Não temas, Abrão, eu sou o teu escudo, o teu galardão será muito grande.', category: 'pentateuco', unit: 1, order: 3, xpReward: 20, isFree: true },
+  { title: 'O Sermão do Monte', reference: 'Mateus 5:1-12', text: 'E Jesus, vendo a multidão, subiu a um monte, e, assentando-se, aproximaram-se dele os seus discípulos; e, abrindo a sua boca, os ensinava.', category: 'evangelhos', unit: 1, order: 2, xpReward: 20, isFree: true },
+  { title: 'A vitória do Cordeiro', reference: 'Apocalipse 22:1-5', text: 'E mostrou-me o rio puro da água da vida, claro como cristal, que procedia do trono de Deus e do Cordeiro.', category: 'apocalipse', unit: 1, order: 2, xpReward: 20, isFree: true }
+];
+
 const devotionalData = {
   date: new Date(),
   title: 'A paz que excede o entendimento',
@@ -298,7 +313,7 @@ async function seed() {
       TheologyUnit.deleteMany({})
     ]);
 
-    const createdLessons = await Lesson.insertMany(lessonData);
+    const createdLessons = await Lesson.insertMany([...lessonData, ...extraLessonData]);
 
     const createdPlans = await Plan.insertMany(
       planData.map((plan, index) => ({

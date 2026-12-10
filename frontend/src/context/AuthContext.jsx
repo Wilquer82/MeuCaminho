@@ -339,10 +339,15 @@ export function AuthProvider({ children }) {
       });
       
       if (data) {
+        // GET /auth/me devolve { user: {...} } — antes o código gravava o
+        // envelope inteiro como se fosse o usuário, corrompia a sessão
+        // (user.name undefined) e deslogava no próximo carregamento.
+        const userData = data.user || data;
+        if (!isValidUserPayload(userData)) return;
         const rememberDevice = getStorageValue(REMEMBER_DEVICE_KEY) === 'true';
         const offlineMode = getStorageValue(OFFLINE_MODE_KEY) === 'true';
-        persistSession(session.token, data, rememberDevice, offlineMode);
-        setUser(data);
+        persistSession(session.token, userData, rememberDevice, offlineMode);
+        setUser(userData);
       }
       
       setStorageValue(LAST_SYNC_KEY, Date.now().toString());

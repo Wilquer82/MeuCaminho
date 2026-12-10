@@ -3,6 +3,20 @@ const router = express.Router();
 const { auth } = require('../middleware/auth');
 const Progress = require('../models/Progress');
 const BibleReading = require('../models/BibleReading');
+const XpEvent = require('../models/XpEvent');
+const Mission = require('../models/Mission');
+const User = require('../models/User');
+const { getSaoPauloDayStart } = require('../utils/dateKey');
+
+const TOTAL_CHAPTERS = 1189;
+
+async function sumXpSince(userId, since) {
+  const agg = await XpEvent.aggregate([
+    { $match: { user: userId, createdAt: { $gte: since } } },
+    { $group: { _id: null, total: { $sum: '$amount' } } }
+  ]);
+  return agg[0]?.total || 0;
+}
 
 const categoryBooks = {
   pentateuco: ['genesis', 'exodus', 'leviticus', 'numbers', 'deuteronomy'],
@@ -72,6 +86,59 @@ router.get('/summary', auth, async (req, res) => {
       readingXp: readings.length * 10,
       categories,
       bookProgress: user?.bookProgress || []
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/progress/weekly-xp — XP dos últimos 7 dias (base do ranking semanal)
+router.get('/weekly-xp', auth, async (req, res) => {
+  try {
+    const weekStart = new Date(getSaoPauloDayStart().getTime() - 6 * 86400000);
+    const xpWeek = await sumXpSince(req.user._id, weekStart);
+    res.json({ xpWeek, weekStart });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/progress/stats — Painel de métricas estilo Duolingo/YouVersion
+router.get('/stats', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Usuário não encontrado.' });
+
+    const todayStart = getSaoPauloDayStart();
+    const weekStart = new Date(todayStart.getTime() - 6 * 86400000);
+    const [xpToday, xpWeek, totalChaptersRead, missionsCompleted, usersAhead, totalUsers] = await Promise.all([
+      sumXpSince(user._id, todayStart),
+      sumXpSince(user._id, weekStart),
+      BibleReading.countDocuments({ user: user._id }),
+      Mission.countDocuments({ 'completedBy.user': user._id }),
+      User.countDocuments({ xp: { $gt: user.xp || 0 } }),
+      User.countDocuments({})
+    ]);
+
+    const quizAnswered = user.quizAnswered || 0;
+    res.json({
+      xp: user.xp || 0,
+      level: user.level || 1,
+      xpToday,
+      xpWeek,
+      streak: user.streak || 0,
+      bestStreak: user.bestStreak || 0,
+      streakFreezes: user.streakFreezes || 0,
+      lessonsCompleted: (user.lessonsCompleted || []).length,
+      chaptersRead: totalChaptersRead,
+      biblePercentage: Math.round((totalChaptersRead / TOTAL_CHAPTERS) * 100),
+      totalChapters: TOTAL_CHAPTERS,
+      quizAnswered,
+      quizCorrect: user.quizCorrect || 0,
+      quizAccuracy: quizAnswered ? Math.round(((user.quizCorrect || 0) / quizAnswered) * 100) : null,
+      missionsCompleted,
+      leaguePosition: usersAhead + 1,
+      leagueTotal: totalUsers
     });
   } catch (err) {
     res.status(500).json({ message: err.message });

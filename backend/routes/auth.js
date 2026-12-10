@@ -24,6 +24,9 @@ const sanitizeUser = (user) => ({
   unlockedAchievements: user.unlockedAchievements || [],
   lessonsCompleted: user.lessonsCompleted || [],
   quizScore: user.quizScore || 0,
+  quizAnswered: user.quizAnswered || 0,
+  quizCorrect: user.quizCorrect || 0,
+  bestStreak: user.bestStreak || 0,
   firstAccess: user.firstAccess,
   bookProgress: user.bookProgress || [],
   friends: user.friends || [],
@@ -109,6 +112,21 @@ router.post('/login', async (req, res) => {
 });
 
 
+// POST /api/auth/refresh - Renovar o token (silentRefresh do frontend)
+router.post('/refresh', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'Usuário não encontrado.' });
+    }
+    const token = createToken(user);
+    res.json({ token, user: sanitizeUser(user) });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Erro ao renovar token.' });
+  }
+});
+
+
 // GET /api/auth/me - Obter dados do usuário logado
 router.get('/me', auth, async (req, res) => {
   try {
@@ -129,22 +147,14 @@ router.get('/me', auth, async (req, res) => {
 // PATCH /api/auth/me - Atualizar dados do usuário
 router.patch('/me', auth, async (req, res) => {
   try {
+    // SEGURANÇA (sprint 1): só campos seguros. plan, xp, level, streak,
+    // streakFreezes, subscriptionExpires e quizScore NUNCA vêm do cliente —
+    // plano só muda via webhook do Stripe e XP só via rotas de conclusão.
     const allowedUpdates = [
-      'plan',
-      'subscriptionId',
-      'subscriptionExpires',
-      'dailyLessonsCompleted',
-      'streakFreezes',
-      'xp',
-      'level',
-      'streak',
-      'lastActive',
+      'name',
       'activeCategory',
       'selectedMissionPlan',
-      'firstAccess',
-      'quizScore',
-      'friends',
-      'duoPartner'
+      'firstAccess'
     ];
 
     const updates = {};

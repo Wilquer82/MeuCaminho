@@ -167,6 +167,7 @@ export default function Categories() {
   const [active, setActive] = useState('pentateuco');
   const [progress, setProgress] = useState({});
   const [bookProgress, setBookProgress] = useState([]);
+  const [lessons, setLessons] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -179,6 +180,11 @@ export default function Categories() {
         setProgress({});
         setBookProgress([]);
       });
+
+    // Trilha de lições (sprint 1): nós por unidade, com concluídas.
+    api.get('/lessons')
+      .then(({ data }) => setLessons(Array.isArray(data) ? data : []))
+      .catch(() => setLessons([]));
 
     setActive('pentateuco');
   }, []);
@@ -314,6 +320,7 @@ export default function Categories() {
           active={active === cat.id}
           onClick={() => handleCategoryClick(cat)}
           onBookClick={openBookDirectly}
+          lessons={lessons.filter(l => l.category === cat.id)}
         />
       ))}
 
@@ -330,6 +337,7 @@ export default function Categories() {
           active={active === cat.id}
           onClick={() => handleCategoryClick(cat)}
           onBookClick={openBookDirectly}
+          lessons={lessons.filter(l => l.category === cat.id)}
         />
       ))}
 
@@ -373,8 +381,12 @@ export default function Categories() {
   );
 }
 
-function CategoryCard({ category, progress, active, onClick, onBookClick }) {
+function CategoryCard({ category, progress, active, onClick, onBookClick, lessons = [] }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const completedIds = new Set((user?.lessonsCompleted || []).map(id => String(id)));
+  const sortedLessons = [...lessons].sort((a, b) => (a.unit - b.unit) || (a.order - b.order));
+  const completedCount = sortedLessons.filter(l => completedIds.has(String(l._id))).length;
 
   return (
     <div
@@ -416,6 +428,44 @@ function CategoryCard({ category, progress, active, onClick, onBookClick }) {
           </div>
         </div>
       </div>
+
+      {active && sortedLessons.length > 0 && (
+        <div style={{ marginTop: 12 }}>
+          <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)', margin: '0 0 10px' }}>
+            Trilha · {completedCount}/{sortedLessons.length} lições
+          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 0, overflowX: 'auto', paddingBottom: 4 }}>
+            {sortedLessons.map((lesson, index) => {
+              const done = completedIds.has(String(lesson._id));
+              const isNext = !done && index === completedCount;
+              return (
+                <div key={lesson._id} style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                  <div
+                    title={lesson.title}
+                    style={{
+                      width: 40, height: 40, borderRadius: '50%',
+                      background: done ? 'var(--accent)' : isNext ? '#fff' : 'var(--bg)',
+                      border: done ? '2px solid var(--accent)' : isNext ? '3px solid var(--accent2)' : '2px solid var(--border)',
+                      color: done ? '#fff' : isNext ? 'var(--accent2)' : 'var(--muted)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 15, fontWeight: 800,
+                      boxShadow: isNext ? '0 4px 0 rgba(217,119,6,.35)' : done ? '0 4px 0 rgba(29,90,45,.35)' : 'none'
+                    }}
+                  >
+                    {done ? '✓' : lesson.order}
+                  </div>
+                  {index < sortedLessons.length - 1 && (
+                    <div style={{ width: 18, height: 4, background: completedIds.has(String(sortedLessons[index + 1]?._id)) || done ? 'var(--accent)' : 'var(--border)', borderRadius: 2 }} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ height: 6, background: 'rgba(0,0,0,.06)', borderRadius: 3, overflow: 'hidden', marginTop: 8 }}>
+            <div style={{ height: '100%', width: `${sortedLessons.length ? Math.round((completedCount / sortedLessons.length) * 100) : 0}%`, background: 'var(--accent)', borderRadius: 3 }} />
+          </div>
+        </div>
+      )}
 
       {active && category.booksList && (
         <div style={{

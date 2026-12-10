@@ -31,6 +31,14 @@ export default defineConfig({
         // Cache API calls to specific routes using NetworkFirst or CacheFirst
         runtimeCaching: [
           {
+            // Sprint 1 (Dor 2): o devocional e a lição do dia NUNCA podem vir
+            // do cache — com o cold start do Render free (>5s), o NetworkFirst
+            // de 5s servia o conteúdo do dia anterior. Tem que vir antes da
+            // regra genérica /api/* (o Workbox usa a primeira que casa).
+            urlPattern: /\/api\/(devotional|lessons)\/today/i,
+            handler: 'NetworkOnly'
+          },
+          {
             urlPattern: /^https:\/\/raw\.githubusercontent\.com\/.*/i,
             handler: 'CacheFirst',
             options: {

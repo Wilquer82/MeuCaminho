@@ -4,6 +4,7 @@ const { auth } = require('../middleware/auth');
 const { authRateLimiter } = require('../middleware/rateLimit');
 const QuizQuestion = require('../models/QuizQuestion');
 const User = require('../models/User');
+const { addXp } = require('../utils/xp');
 
 function normalizeDifficulty(value) {
   const normalized = String(value || '').trim().toLowerCase();
@@ -68,12 +69,14 @@ router.post('/answer', auth, authRateLimiter, async (req, res) => {
     const isCorrect = selectedIndex === question.correctIndex;
     let xpEarned = 0;
 
+    const user = await User.findById(req.user._id);
+    user.quizAnswered = (user.quizAnswered || 0) + 1;
     if (isCorrect) {
+      user.quizCorrect = (user.quizCorrect || 0) + 1;
       xpEarned = question.xpReward;
-      const user = await User.findById(req.user._id);
-      user.xp += xpEarned;
-      await user.save();
+      await addXp(user, xpEarned, 'quiz');
     }
+    await user.save();
 
     res.json({
       isCorrect,

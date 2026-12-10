@@ -2,7 +2,10 @@ const express = require('express');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const { checkDailyLimit, authRateLimiter } = require('../middleware/rateLimit');
+const { getSaoPauloDateKey, daysSinceEpoch } = require('../utils/dateKey');
+const { addXp } = require('../utils/xp');
 const Lesson = require('../models/Lesson');
+const Progress = require('../models/Progress');
 const User = require('../models/User');
 
 // GET /api/lessons — Listar lições por categoria
@@ -13,7 +16,7 @@ router.get('/', auth, async (req, res) => {
     if (category) filter.category = category;
     if (unit) filter.unit = unit;
 
-    const lessons = await Lesson.find(filter).sort({ order: 1 });
+    const lessons = await Lesson.find(filter).sort({ unit: 1, order: 1 });
     res.json(lessons);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -21,6 +24,12 @@ router.get('/', auth, async (req, res) => {
 });
 
 // GET /api/lessons/today — Lição do dia (aplica limite diário)
+// Progressão (estilo Duolingo): a primeira lição ainda não concluída da
+// categoria ativa, em ordem de trilha (unit/order). Se todas foram
+// concluídas, volta ao rodízio determinístico por data (SP).
+// A resposta inclui `date`/`dateKey` no fuso de Brasília — o frontend
+// antigo exigia `data.date` e o backend nunca o devolvia, então a lição
+// de hoje ficava para sempre em "Carregando...".
 router.get('/today', auth, checkDailyLimit, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
@@ -28,20 +37,24 @@ router.get('/today', auth, checkDailyLimit, async (req, res) => {
     const lessons = await Lesson.find({
       category,
       isFree: true
-    }).sort({ order: 1 });
+    }).sort({ unit: 1, order: 1 });
 
     if (!lessons.length) {
       return res.status(404).json({ message: 'Nenhuma lição disponível' });
     }
 
-    // Usar data local do servidor (não UTC)
-    const now = new Date();
-    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-    const todayKey = localDate.toISOString().slice(0, 10);
-    const seed = [...todayKey].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-    const lesson = lessons[Math.abs(seed) % lessons.length];
+    const completedIds = new Set((user.lessonsCompleted || []).map(id => id.toString()));
+    const nextLesson = lessons.find(lesson => !completedIds.has(lesson._id.toString()));
+    const lesson = nextLesson
+      || lessons[Math.abs(daysSinceEpoch()) % lessons.length];
 
-    res.json(lesson);
+    const todayKey = getSaoPauloDateKey();
+    res.json({
+      ...lesson.toObject(),
+      date: todayKey,
+      dateKey: todayKey,
+      isReview: !nextLesson
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -79,24 +92,42 @@ router.post('/:id/complete', auth, authRateLimiter, checkDailyLimit, async (req,
       lesson.completedBy.push(req.user._id);
       await lesson.save();
 
-      // Incrementar contador diário
-      if (req.incrementLesson) {
-        await req.incrementLesson();
-        await user.save();
+      // Registrar no usuário (antes nunca era preenchido) e no contador diário.
+      // O middleware expõe req.incrementLesson, mas ele muta outro documento
+      // User — por isso o contador é incrementado aqui, no documento salvo.
+      if (!user.lessonsCompleted.some(id => id.toString() === lesson._id.toString())) {
+        user.lessonsCompleted.push(lesson._id);
       }
+      user.incrementDailyLessons();
 
-      // Dar XP
-      user.xp += lesson.xpReward;
-
+      // XP + nível (addXp recalcula o nível em todo ganho de XP) + streak.
+      await addXp(user, lesson.xpReward, 'lesson');
       user.applyDailyStreak();
       await user.save();
+
+      // Progresso por categoria (antes ficava em 0 para sempre).
+      const totalInCategory = await Lesson.countDocuments({ category: lesson.category });
+      let progress = await Progress.findOne({ user: user._id, category: lesson.category });
+      if (!progress) {
+        progress = new Progress({ user: user._id, category: lesson.category, completedLessons: [] });
+      }
+      if (!progress.completedLessons.some(id => id.toString() === lesson._id.toString())) {
+        progress.completedLessons.push(lesson._id);
+      }
+      progress.percentage = totalInCategory
+        ? Math.round((progress.completedLessons.length / totalInCategory) * 100)
+        : 0;
+      progress.lastAccessed = new Date();
+      await progress.save();
     }
 
     res.json({
       success: true,
       xpEarned: alreadyCompleted ? 0 : lesson.xpReward,
       newXp: user.xp,
+      newLevel: user.level,
       newStreak: user.streak,
+      bestStreak: user.bestStreak,
       dailyLessonsCompleted: user.dailyLessonsCompleted
     });
 
