@@ -43,10 +43,14 @@ function keepRenderAwake() {
 
 // CORS restrito (sprint 1): antes era app.use(cors()) totalmente aberto.
 // Em produção, só o FRONTEND_URL. Em dev, libera localhost (5173/4173).
+// O front de produção (meucaminho.onrender.com) vai listado aqui também:
+// sem ele, o navegador bloqueia o login (o front chama a API cross-origin
+// desde o hotfix cfb63c73) e a tela mostra "Backend indisponível".
 const allowedOrigins = [
   process.env.FRONTEND_URL,
   process.env.RENDER_EXTERNAL_URL,
   process.env.RENDER_URL,
+  'https://meucaminho.onrender.com',
   'http://localhost:5173',
   'http://localhost:4173',
   'http://127.0.0.1:5173',
