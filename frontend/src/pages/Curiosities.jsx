@@ -4,9 +4,9 @@ import api from '../services/api';
 
 const categories = [
   { id: '', name: 'Todas', color: 'var(--accent)' },
-  { id: 'histórica', name: '🏛️ Histórica', color: 'var(--accent2)' },
+  { id: 'histórica', name: '🏛️ Histórica', color: 'var(--accent2-text)' },
   { id: 'cultural', name: '🌾 Cultural', color: '#0d9488' },
-  { id: 'hebraico', name: '📜 Hebraico', color: 'var(--premium)' },
+  { id: 'hebraico', name: '📜 Hebraico', color: 'var(--premium-text)' },
   { id: 'geográfica', name: '🗺️ Geográfica', color: '#ea580c' }
 ];
 
@@ -107,7 +107,7 @@ export default function Curiosities() {
           className="card-tap" 
           onClick={() => setSelectedItemId(items[0].id)}
           style={{
-            background: 'linear-gradient(135deg, var(--premium), #5b21b6)',
+            background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
             borderRadius: 16, padding: 16, marginBottom: 12, color: '#fff',
             cursor: 'pointer'
           }}>
@@ -256,9 +256,9 @@ export default function Curiosities() {
 
 function getCategoryColor(cat) {
   const map = {
-    'histórica': 'var(--accent2)',
+    'histórica': 'var(--accent2-text)',
     'cultural': '#0d9488',
-    'hebraico': 'var(--premium)',
+    'hebraico': 'var(--premium-text)',
     'geográfica': '#ea580c',
     'arqueológica': '#ba3b5b'
   };

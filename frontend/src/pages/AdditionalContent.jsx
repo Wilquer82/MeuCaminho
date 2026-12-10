@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { additionalContent, studyContent, practiceContent } from '../data/additionalContent';
 import { teologiaContent } from '../data/teologiaContent';
 import { archaeologyContent } from '../data/archaeologyContent';
@@ -8,13 +9,18 @@ import { curiosityContent } from '../data/curiosityContent';
 import { videosContent } from '../data/videosContent';
 
 const moduleMap = {
-  teologia: { label: 'Teologia', items: teologiaContent, accent: 'var(--premium)' },
-  arqueologia: { label: 'Arqueologia', items: archaeologyContent, accent: '#7c3aed' },
-  lexicon: { label: 'Lexicon', items: lexiconContent, accent: '#0d9488' },
-  curiosidades: { label: 'Curiosidades', items: curiosityContent, accent: '#f59e0b' },
-  videos: { label: 'Vídeos', items: videosContent, accent: '#ef4444' },
-  estudos: { label: 'Estudos de livro', items: studyContent, accent: '#14b8a6' },
-  pratica: { label: 'Prática espiritual', items: practiceContent, accent: '#f97316' }
+  // accent: fundo no claro · accentDark: fundo no escuro (decisão §7.2 — texto branco
+  // sobre accentDark: teologia/arqueologia 5,70:1, lexicon/estudos 5,47:1,
+  // curiosidades 5,02:1, vídeos 6,47:1, prática 5,18:1).
+  // Teologia usa var(--premium-text) como accent: no claro é #7c3aed (texto 5,70:1
+  // e fundo de pílula 5,70:1) e no escuro #a78bfa (texto 6,01:1) — decisão §7.3.
+  teologia: { label: 'Teologia', items: teologiaContent, accent: 'var(--premium-text)', accentDark: '#7c3aed' },
+  arqueologia: { label: 'Arqueologia', items: archaeologyContent, accent: '#7c3aed', accentDark: '#7c3aed' },
+  lexicon: { label: 'Lexicon', items: lexiconContent, accent: '#0d9488', accentDark: '#0f766e' },
+  curiosidades: { label: 'Curiosidades', items: curiosityContent, accent: '#f59e0b', accentDark: '#b45309' },
+  videos: { label: 'Vídeos', items: videosContent, accent: '#ef4444', accentDark: '#b91c1c' },
+  estudos: { label: 'Estudos de livro', items: studyContent, accent: '#14b8a6', accentDark: '#0f766e' },
+  pratica: { label: 'Prática espiritual', items: practiceContent, accent: '#f97316', accentDark: '#c2410c' }
 };
 
 export default function AdditionalContent() {
@@ -32,7 +38,13 @@ export default function AdditionalContent() {
     };
   }, []);
 
+  const { theme } = useAuth();
+  const isDark = theme === 'dark';
+
   const active = useMemo(() => moduleMap[activeId] || moduleMap.teologia, [activeId]);
+  // Fundo com texto branco (pílula, botão "Ver coleção", ícone): variante escura
+  // só no tema escuro (decisão §7.2). Usos decorativos e de texto seguem active.accent.
+  const activeBg = isDark ? (active.accentDark || active.accent) : active.accent;
   const activeMeta = useMemo(
     () => additionalContent.find((item) => item.id === activeId) || additionalContent[0],
     [activeId]
@@ -63,7 +75,7 @@ export default function AdditionalContent() {
               padding: '10px 14px',
               borderRadius: 999,
               border: activeId === item.id ? '1px solid transparent' : '1px solid var(--border)',
-              background: activeId === item.id ? item.accent : 'var(--card)',
+              background: activeId === item.id ? (isDark ? (item.accentDark || item.accent) : item.accent) : 'var(--card)',
               color: activeId === item.id ? '#fff' : 'var(--muted)',
               fontSize: 11,
               fontWeight: 800,
@@ -102,7 +114,7 @@ export default function AdditionalContent() {
             width: 52,
             height: 52,
             borderRadius: 16,
-            background: `linear-gradient(135deg, ${active.accent}, rgba(255,255,255,0.16))`,
+            background: `linear-gradient(135deg, ${activeBg}, rgba(255,255,255,0.16))`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -193,7 +205,7 @@ export default function AdditionalContent() {
             width: '100%',
             border: 'none',
             borderRadius: 14,
-            background: active.accent,
+            background: activeBg,
             color: '#fff',
             fontWeight: 900,
             padding: '13px 14px',

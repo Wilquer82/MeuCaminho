@@ -40,7 +40,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
         {/* Badge Premium */}
         <div style={{
           width: 64, height: 64, borderRadius: '50%',
-          background: 'linear-gradient(135deg,#8b5cf6,#6366f1)',
+          background: 'linear-gradient(135deg,#7c3aed,#4f46e5)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           margin: '0 auto 16px', fontSize: 32, color: '#fff',
           boxShadow: '0 8px 24px rgba(139,92,246,.4)'
@@ -51,7 +51,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
         </h2>
 
         <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 20px', lineHeight: 1.5 }}>
-          Você completou <strong style={{ color: 'var(--premium)' }}>{completedToday}/{dailyLimit}</strong> lições hoje.
+          Você completou <strong style={{ color: 'var(--premium-text)' }}>{completedToday}/{dailyLimit}</strong> lições hoje.
           Assine o <strong>Meu Caminho de Luz Premium</strong> e continue sem limites!
         </p>
 
@@ -75,7 +75,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
             onClick={() => handleUpgrade('monthly')}
             style={{
               flex: 1, padding: '14px 8px', borderRadius: 12, border: '2px solid var(--premium)',
-              background: 'var(--card)', color: 'var(--premium)', fontSize: 13, fontWeight: 700,
+              background: 'var(--card)', color: 'var(--premium-text)', fontSize: 13, fontWeight: 700,
               cursor: 'pointer'
             }}
           >
@@ -87,14 +87,16 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
             onClick={() => handleUpgrade('annual')}
             style={{
               flex: 1, padding: '14px 8px', borderRadius: 12, border: 'none',
-              background: 'linear-gradient(135deg,#8b5cf6,#6366f1)',
+              background: 'linear-gradient(135deg,#7c3aed,#4f46e5)',
               color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer',
               position: 'relative'
             }}
           >
             <span style={{
               position: 'absolute', top: -8, right: 8, background: '#fbbf24',
-              color: 'var(--text)', fontSize: 9, fontWeight: 700, padding: '2px 8px',
+              // Texto escuro fixo sobre o âmbar: 10,69:1 nos dois temas
+              // (var(--text) daria 1,50:1 no escuro).
+              color: '#0f172a', fontSize: 9, fontWeight: 700, padding: '2px 8px',
               borderRadius: 10
             }}>-30%</span>
             Anual<br/>
@@ -106,7 +108,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
           onClick={() => handleUpgrade('lifetime')}
           style={{
             width: '100%', padding: 12, borderRadius: 12, border: '1px dashed var(--premium)',
-            background: 'var(--premium-soft)', color: 'var(--premium)', fontSize: 13,
+            background: 'var(--premium-soft)', color: 'var(--premium-text)', fontSize: 13,
             fontWeight: 600, cursor: 'pointer', marginBottom: 12
           }}
         >

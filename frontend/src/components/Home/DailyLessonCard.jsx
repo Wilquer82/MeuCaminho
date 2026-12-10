@@ -77,7 +77,7 @@ export default function DailyLessonCard({ lesson, onStart, loading }) {
             flexShrink: 0,
             fontSize: 11,
             fontWeight: 700,
-            color: lesson.hebrewTip ? 'var(--premium)' : '#0d9488'
+            color: lesson.hebrewTip ? 'var(--premium-text)' : '#0d9488'
           }}>
             {lesson.hebrewTip ? 'א' : 'Λ'}
           </div>
@@ -86,7 +86,7 @@ export default function DailyLessonCard({ lesson, onStart, loading }) {
               fontSize: 10,
               fontWeight: 600,
               margin: '0 0 2px',
-              color: lesson.hebrewTip ? 'var(--premium)' : '#0d9488'
+              color: lesson.hebrewTip ? 'var(--premium-text)' : '#0d9488'
             }}>
               DICA DE {lesson.hebrewTip ? 'HEBRAICO' : 'GREGO'}
             </p>

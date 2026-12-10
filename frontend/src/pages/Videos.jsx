@@ -37,7 +37,7 @@ const videos = [
     category: 'AT',
     subcategory: 'Poesia',
     book: 'Salmos',
-    color: '#8b5cf6',
+    color: 'var(--premium-text)',
     description: 'Os Salmos como expressão de louvor, lamento e devoção ao Senhor.'
   },
   {
@@ -61,7 +61,7 @@ const videos = [
     category: 'NT',
     subcategory: 'Evangelhos',
     book: 'Mateus',
-    color: 'var(--accent2)',
+    color: 'var(--accent2-text)',
     description: 'Mateus apresenta Jesus como o Messias prometido aos judeus.'
   },
   {
@@ -145,7 +145,7 @@ const videos = [
     category: 'Teologia',
     subcategory: 'Ética',
     book: 'Teologia',
-    color: '#8b5cf6',
+    color: 'var(--premium-text)',
     description: 'Como Deus se importa com justiça e o que isso significa para nós.'
   }
 ];
@@ -276,7 +276,7 @@ export default function Videos() {
               style={{
                 padding: '6px 12px', borderRadius: 20, fontSize: 12, fontWeight: 600,
                 border: bookFilter === f.id ? '1px solid transparent' : '1px solid var(--border)',
-                background: bookFilter === f.id ? 'var(--premium)' : 'var(--card)',
+                background: bookFilter === f.id ? 'var(--premium-text)' : 'var(--card)',
                 color: bookFilter === f.id ? 'var(--on-accent)' : 'var(--muted)',
                 cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit'
               }}

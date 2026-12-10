@@ -135,7 +135,7 @@ export default function Devotional() {
           border: '1px solid rgba(217,119,6,.3)',
           borderRadius: 16, padding: 16, marginBottom: 20
         }}>
-          <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent2)', margin: '0 0 8px' }}>
+          <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent2-text)', margin: '0 0 8px' }}>
             💭 Para meditar
           </h3>
           <p style={{ fontSize: 14, margin: 0, lineHeight: 1.6 }}>
