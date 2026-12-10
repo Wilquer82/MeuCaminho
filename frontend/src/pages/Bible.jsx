@@ -303,6 +303,22 @@ function normalizeChapterData(bookName, selectedBookId, selectedChapter, transla
   };
 }
 
+// AUDITORIA 27 (item 7): destacar o termo buscado sem dangerouslySetInnerHTML.
+// Antes, o texto do versículo (vindo de API externa) era injetado como HTML
+// com a query dentro de <mark> — se a API devolvesse marcação, ela executava.
+// Agora o destaque é feito com nós React (<mark>), e o texto é sempre texto.
+function highlightSearchTerm(text, query) {
+  const safeText = String(text ?? '');
+  if (!query) return safeText;
+  const escaped = String(query).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const parts = safeText.split(new RegExp(`(${escaped})`, 'gi'));
+  return parts.map((part, index) => (
+    part.toLowerCase() === String(query).toLowerCase()
+      ? <mark key={index} style={{ background: 'rgba(245,158,11,0.3)', padding: '0 2px', borderRadius: 2 }}>{part}</mark>
+      : <span key={index}>{part}</span>
+  ));
+}
+
 export default function Bible() {
   const [searchParams] = useSearchParams();
   const { updateUser, requestWakeLock, releaseWakeLock } = useAuth();
@@ -1059,13 +1075,9 @@ export default function Bible() {
                       color: 'var(--text)',
                       lineHeight: 1.5
                     }}
-                    dangerouslySetInnerHTML={{
-                      __html: result.text.replace(
-                        new RegExp(`(${searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'),
-                        '<mark style="background: rgba(245,158,11,0.3); padding: 0 2px; border-radius: 2px;">$1</mark>'
-                      )
-                    }}
-                    />
+                    >
+                      {highlightSearchTerm(result.text, searchQuery)}
+                    </p>
                   </button>
                 ))}
               </div>

@@ -14,6 +14,14 @@ const userSchema = new mongoose.Schema({
     enum: ['free', 'premium', 'lifetime'],
     default: 'free'
   },
+  // AUDITORIA 27 (item 9): papel para proteger rotas admin. Sem role, as
+  // rotas "admin" (seed de conquistas, stats de feedback) aceitavam qualquer
+  // usuário logado. O admin é definido por ADMIN_EMAIL (ver routes/auth.js).
+  role: {
+    type: String,
+    enum: ['user', 'admin'],
+    default: 'user'
+  },
   subscriptionId: String,
   subscriptionExpires: Date,
   dailyLessonsCompleted: {
@@ -53,6 +61,15 @@ const userSchema = new mongoose.Schema({
   quizAnswered: { type: Number, default: 0 },
   quizCorrect: { type: Number, default: 0 },
   firstAccess: { type: Boolean, default: true },
+
+  // AUDITORIA 27 (itens 8 e 15): alerta de login estranho e redefinição
+  // de senha. O token de reset é guardado com hash SHA-256 (nunca em
+  // texto claro) e expira em 30 minutos; uso único.
+  resetPasswordToken: String,
+  resetPasswordExpires: Date,
+  lastLoginIp: String,
+  lastLoginAt: Date,
+  lastLoginUserAgent: String,
   
   // Track last read chapter for each book
   bookProgress: [{

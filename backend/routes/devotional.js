@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const { authRateLimiter } = require('../middleware/rateLimit');
@@ -56,7 +57,7 @@ router.get('/today', auth, async (req, res) => {
     });
 
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -94,7 +95,7 @@ router.post('/:id/complete', auth, authRateLimiter, async (req, res) => {
     });
 
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -109,7 +110,7 @@ router.get('/', auth, async (req, res) => {
       .limit(limit);
     res.json(devotionals);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -122,7 +123,7 @@ router.get('/history', auth, async (req, res) => {
       .limit(30);
     res.json(devotionals);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

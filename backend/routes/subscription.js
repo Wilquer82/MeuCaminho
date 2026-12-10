@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const Stripe = require('stripe');
 require('dotenv').config();
@@ -40,7 +41,7 @@ router.post('/checkout', auth, async (req, res) => {
     res.json({ url: session.url, sessionId: session.id });
 
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -113,7 +114,7 @@ router.post('/cancel', auth, async (req, res) => {
     res.json({ success: true, message: 'Assinatura cancelada com sucesso' });
 
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -127,7 +128,7 @@ router.get('/status', auth, async (req, res) => {
       subscriptionExpires: user.subscriptionExpires
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

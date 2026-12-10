@@ -1,7 +1,8 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 // ✅ LINHA 4 CORRIGIDA — agora com chaves {}
-const { auth } = require('../middleware/auth');
+const { auth, requireAdmin } = require('../middleware/auth');
 const Achievement = require('../models/Achievement');
 const User = require('../models/User');
 
@@ -20,7 +21,7 @@ router.get('/', auth, async (req, res) => {
     
     res.json(enriched);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -72,13 +73,14 @@ router.get('/me', auth, async (req, res) => {
     
     res.json(progress);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
 
 // POST /api/achievements/seed - Criar conquistas padrão (admin)
-router.post('/seed', auth, async (req, res) => {
+// AUDITORIA 27 (item 9): antes, qualquer usuário logado podia semear.
+router.post('/seed', auth, requireAdmin, async (req, res) => {
   try {
     const existingCount = await Achievement.countDocuments();
     if (existingCount > 0) {
@@ -171,7 +173,7 @@ router.post('/seed', auth, async (req, res) => {
     await Achievement.insertMany(defaultAchievements);
     res.json({ message: 'Conquistas criadas com sucesso', count: defaultAchievements.length });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

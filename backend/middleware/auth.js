@@ -25,4 +25,13 @@ const auth = async (req, res, next) => {
   }
 };
 
-module.exports = { auth };
+const requireAdmin = (req, res, next) => {
+  // AUDITORIA 27 (item 9): sem role admin, as rotas "admin" aceitavam
+  // qualquer usuário logado. O admin é definido por ADMIN_EMAIL.
+  if (req.user?.role !== 'admin') {
+    return res.status(403).json({ message: 'Acesso restrito a administradores.' });
+  }
+  next();
+};
+
+module.exports = { auth, requireAdmin };

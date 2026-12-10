@@ -1,8 +1,12 @@
 const express = require('express');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const router = express.Router();
 
 const { auth } = require('../middleware/auth');
+const { loginRateLimiter } = require('../middleware/rateLimit');
+const { sendMailSafe } = require('../utils/mailer');
+const { getErrorMessage } = require('../utils/http');
 const User = require('../models/User');
 
 
@@ -43,9 +47,22 @@ const createToken = (user) => {
   );
 };
 
+// AUDITORIA 27 (item 9): o admin é o e-mail definido em ADMIN_EMAIL no
+// ambiente. Sem ADMIN_EMAIL configurado, ninguém é admin e as rotas admin
+// ficam fechadas (fail closed).
+const promoteAdminIfConfigured = (user) => {
+  if (process.env.ADMIN_EMAIL
+    && user.email === String(process.env.ADMIN_EMAIL).trim().toLowerCase()
+    && user.role !== 'admin') {
+    user.role = 'admin';
+  }
+};
+
+const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
 
 // POST /api/auth/register - Registrar um novo usuário
-router.post('/register', async (req, res) => {
+router.post('/register', loginRateLimiter, async (req, res) => {
   try {
     const { name, email, password } = req.body || {};
     const normalizedName = String(name || '').trim();
@@ -55,8 +72,12 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'Nome, e-mail e senha são obrigatórios.' });
     }
 
-    if (String(password).length < 6) {
-      return res.status(400).json({ message: 'A senha deve ter pelo menos 6 caracteres.' });
+    if (!isValidEmail(normalizedEmail)) {
+      return res.status(400).json({ message: 'Informe um e-mail válido.' });
+    }
+
+    if (String(password).length < 8) {
+      return res.status(400).json({ message: 'A senha deve ter pelo menos 8 caracteres.' });
     }
 
     const existingUser = await User.findOne({ email: normalizedEmail });
@@ -70,19 +91,22 @@ router.post('/register', async (req, res) => {
       password: String(password)
     });
 
+    promoteAdminIfConfigured(user);
+    await user.save();
+
     const token = createToken(user);
     res.status(201).json({
       token,
       user: sanitizeUser(user)
     });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Erro ao cadastrar usuário.' });
+    res.status(500).json({ message: getErrorMessage(error, 'Erro ao cadastrar usuário.') });
   }
 });
 
 
 // POST /api/auth/login - Fazer login
-router.post('/login', async (req, res) => {
+router.post('/login', loginRateLimiter, async (req, res) => {
   try {
     const { email, password } = req.body || {};
     const normalizedEmail = String(email || '').trim().toLowerCase();
@@ -101,13 +125,107 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ message: 'E-mail ou senha inválidos.' });
     }
 
+    // AUDITORIA 27 (item 8): alerta de login estranho. Se o IP mudou desde
+    // o último login, registra o aviso e tenta avisar por e-mail (best-effort,
+    // nunca bloqueia o login se o SMTP estiver fora).
+    const currentIp = req.ip || req.connection?.remoteAddress || 'unknown';
+    const currentUa = req.headers['user-agent'] || '';
+    const strangeLogin = Boolean(user.lastLoginIp) && user.lastLoginIp !== currentIp;
+
+    user.lastLoginIp = currentIp;
+    user.lastLoginAt = new Date();
+    user.lastLoginUserAgent = currentUa;
+    promoteAdminIfConfigured(user);
+    await user.save();
+
+    if (strangeLogin) {
+      console.warn(`⚠️ Login de IP diferente para ${user.email}: IP atual ${currentIp} (anterior ${user.lastLoginIp})`);
+      sendMailSafe({
+        to: user.email,
+        subject: 'Novo login no Meu Caminho de Luz',
+        text: `Olá, ${user.name}.\n\nDetectamos um login na sua conta a partir de um IP diferente do habitual (${currentIp}).\n\nSe foi você, pode ignorar este e-mail. Se não foi, redefina sua senha o quanto antes.\n\nEquipe Meu Caminho de Luz`
+      });
+    }
+
     const token = createToken(user);
     res.json({
       token,
       user: sanitizeUser(user)
     });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Erro ao entrar.' });
+    res.status(500).json({ message: getErrorMessage(error, 'Erro ao entrar.') });
+  }
+});
+
+
+// POST /api/auth/forgot-password - Solicitar redefinição de senha
+// AUDITORIA 27 (item 15): não existia fluxo de "esqueci a senha". O token
+// é aleatório, guardado com hash SHA-256, expira em 30 minutos e é de uso
+// único. A resposta é sempre a mesma, exista a conta ou não (não vazar
+// se o e-mail está cadastrado). Sem SMTP configurado, 503 (mesmo padrão
+// do Stripe neste projeto) — e o 503 vem antes da busca do usuário, para
+// não revelar se o e-mail existe quando o envio está fora.
+router.post('/forgot-password', loginRateLimiter, async (req, res) => {
+  try {
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
+      return res.status(503).json({ message: 'Redefinição por e-mail não configurada neste ambiente.' });
+    }
+
+    const { email } = req.body || {};
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (!normalizedEmail) {
+      return res.status(400).json({ message: 'Informe o e-mail.' });
+    }
+
+    const genericMessage = 'Se existir uma conta com esse e-mail, enviamos o link de redefinição.';
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user) return res.json({ message: genericMessage });
+
+    const token = crypto.randomBytes(32).toString('hex');
+    user.resetPasswordToken = crypto.createHash('sha256').update(token).digest('hex');
+    user.resetPasswordExpires = new Date(Date.now() + 30 * 60 * 1000);
+    await user.save();
+
+    const baseUrl = (process.env.FRONTEND_URL || 'https://meucaminho.onrender.com').replace(/\/$/, '');
+    const resetUrl = `${baseUrl}/reset-password?token=${token}`;
+    await sendMailSafe({
+      to: user.email,
+      subject: 'Redefinir senha — Meu Caminho de Luz',
+      text: `Olá, ${user.name}.\n\nVocê pediu para redefinir a senha da sua conta no Meu Caminho de Luz.\n\nUse este link (válido por 30 minutos, uso único):\n${resetUrl}\n\nSe não foi você, pode ignorar este e-mail.\n\nEquipe Meu Caminho de Luz`
+    });
+
+    return res.json({ message: genericMessage });
+  } catch (error) {
+    res.status(500).json({ message: getErrorMessage(error, 'Erro ao solicitar redefinição.') });
+  }
+});
+
+
+// POST /api/auth/reset-password - Redefinir a senha com o token
+router.post('/reset-password', loginRateLimiter, async (req, res) => {
+  try {
+    const { token, password } = req.body || {};
+    if (!token || !password || String(password).length < 8) {
+      return res.status(400).json({ message: 'Token e senha (mínimo 8 caracteres) são obrigatórios.' });
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(String(token)).digest('hex');
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpires: { $gt: new Date() }
+    });
+    if (!user) {
+      return res.status(400).json({ message: 'Link inválido ou expirado.' });
+    }
+
+    user.password = String(password); // o hook pre('save') gera o hash
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    res.json({ message: 'Senha redefinida com sucesso.' });
+  } catch (error) {
+    res.status(500).json({ message: getErrorMessage(error, 'Erro ao redefinir a senha.') });
   }
 });
 
@@ -122,7 +240,7 @@ router.post('/refresh', auth, async (req, res) => {
     const token = createToken(user);
     res.json({ token, user: sanitizeUser(user) });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Erro ao renovar token.' });
+    res.status(500).json({ message: getErrorMessage(error, 'Erro ao renovar token.') });
   }
 });
 
@@ -139,7 +257,7 @@ router.get('/me', auth, async (req, res) => {
       user: sanitizeUser(user)
     });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Erro ao carregar usuário.' });
+    res.status(500).json({ message: getErrorMessage(error, 'Erro ao carregar usuário.') });
   }
 });
 
@@ -178,7 +296,7 @@ router.patch('/me', auth, async (req, res) => {
       message: 'Dados do usuário atualizados.'
     });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Erro ao atualizar usuário.' });
+    res.status(500).json({ message: getErrorMessage(error, 'Erro ao atualizar usuário.') });
   }
 });
 

@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const TheologyUnit = require('../models/TheologyUnit');
@@ -17,7 +18,7 @@ router.get('/', auth, async (req, res) => {
 
     res.json(filtered);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -37,7 +38,7 @@ router.get('/:id', auth, async (req, res) => {
 
     res.json(unit);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -56,7 +57,7 @@ router.post('/:id/complete', auth, async (req, res) => {
 
     res.json({ success: true, xpEarned: unit.xpReward, newXp: user.xp });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

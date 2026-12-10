@@ -1,8 +1,9 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const nodemailer = require('nodemailer');
 require('dotenv').config();
-const { auth } = require('../middleware/auth');
+const { auth, requireAdmin } = require('../middleware/auth');
 const Feedback = require('../models/Feedback');
 const User = require('../models/User');
 
@@ -87,19 +88,20 @@ router.post('/', auth, async (req, res) => {
     });
 
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
 // 2. Obter estatísticas de feedback (admin)
-router.get('/stats', auth, async (req, res) => {
+// AUDITORIA 27 (item 9): antes, qualquer usuário logado podia ler.
+router.get('/stats', auth, requireAdmin, async (req, res) => {
   try {
     const stats = await Feedback.aggregate([
       { $group: { _id: '$rating', count: { $sum: 1 } } }
     ]);
     res.json(stats);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

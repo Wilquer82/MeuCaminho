@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const Plan = require('../models/Plan');
@@ -10,7 +11,7 @@ router.get('/', auth, async (req, res) => {
     const plans = await Plan.find().populate('lessons', 'title reference order');
     res.json(plans);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -21,7 +22,7 @@ router.get('/:id', auth, async (req, res) => {
     if (!plan) return res.status(404).json({ message: 'Plano não encontrado' });
     res.json(plan);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -35,7 +36,7 @@ router.post('/:id/enroll', auth, async (req, res) => {
     });
     res.status(201).json(progress);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
