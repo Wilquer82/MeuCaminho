@@ -6,8 +6,19 @@ import { archaeologyContent } from '../data/archaeologyContent';
 import { lexiconContent } from '../data/lexiconContent';
 import { curiosityContent } from '../data/curiosityContent';
 import { videosContent } from '../data/videosContent';
+import { reviewStudies } from '../data/reviewStudies';
 
 const moduleMap = {
+  review: {
+    label: 'Review',
+    items: reviewStudies.map((study) => ({
+      id: study.id,
+      title: study.title,
+      summary: study.summary,
+      category: `${study.theme} · ${study.reference} · ~${study.minutes} min · +${study.xpReward} XP`
+    })),
+    accent: '#0ea5e9'
+  },
   teologia: { label: 'Teologia', items: teologiaContent, accent: 'var(--premium)' },
   arqueologia: { label: 'Arqueologia', items: archaeologyContent, accent: '#7c3aed' },
   lexicon: { label: 'Lexicon', items: lexiconContent, accent: '#0d9488' },
@@ -149,7 +160,24 @@ export default function AdditionalContent() {
           </span>
         </div>
 
-        {isOnline && moreLink ? (
+        {activeId === 'review' ? (
+          <div
+            style={{
+              width: '100%',
+              textAlign: 'center',
+              borderRadius: 14,
+              background: 'var(--card)',
+              color: active.accent,
+              border: `1px solid ${active.accent}33`,
+              fontWeight: 900,
+              padding: '12px 14px',
+              marginBottom: 10,
+              boxShadow: '0 10px 20px rgba(15,23,42,0.04)'
+            }}
+          >
+            Estudo completo dentro do app — sem links externos
+          </div>
+        ) : isOnline && moreLink ? (
           <a
             href={moreLink}
             target="_blank"

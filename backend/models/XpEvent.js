@@ -7,7 +7,7 @@ const xpEventSchema = new mongoose.Schema({
   amount: { type: Number, required: true },
   source: {
     type: String,
-    enum: ['lesson', 'bible', 'devotional', 'quiz', 'mission', 'celebrate', 'other'],
+    enum: ['lesson', 'bible', 'devotional', 'quiz', 'mission', 'celebrate', 'review', 'other'],
     default: 'other'
   },
   createdAt: { type: Date, default: Date.now }

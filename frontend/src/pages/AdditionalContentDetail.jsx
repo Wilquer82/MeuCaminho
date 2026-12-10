@@ -6,8 +6,10 @@ import { archaeologyContent } from '../data/archaeologyContent';
 import { lexiconContent } from '../data/lexiconContent';
 import { curiosityContent } from '../data/curiosityContent';
 import { videosContent } from '../data/videosContent';
+import ReviewStudy from './ReviewStudy';
 
 const moduleMap = {
+  review: { label: 'Review', items: [], accent: '#0ea5e9' },
   teologia: { label: 'Teologia', items: teologiaContent, accent: 'var(--premium)' },
   arqueologia: { label: 'Arqueologia', items: archaeologyContent, accent: '#7c3aed' },
   lexicon: { label: 'Lexicon', items: lexiconContent, accent: '#0d9488' },
@@ -35,6 +37,12 @@ export default function AdditionalContentDetail() {
   const active = useMemo(() => moduleMap[module] || moduleMap.teologia, [module]);
   const metadata = additionalContent.find(item => item.id === module) || additionalContent[0];
   const moreLink = metadata?.onlineUrl || null;
+
+  // O Review é um estudo aprofundado com dados ao vivo (API) — não uma
+  // lista estática: renderiza a página própria em vez da coleção.
+  if (module === 'review') {
+    return <ReviewStudy />;
+  }
 
   return (
     <div style={{ padding: '0 18px 100px' }} className="fade-in">
