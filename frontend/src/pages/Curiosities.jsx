@@ -188,7 +188,7 @@ export default function Curiosities() {
               borderRadius: 10,
               border: 'none',
               background: isReadingCompleted ? 'var(--success)' : 'var(--accent)',
-              color: '#fff',
+              color: 'var(--on-accent)',
               fontWeight: 700,
               fontSize: 14,
               cursor: isReadingCompleted ? 'default' : 'pointer',

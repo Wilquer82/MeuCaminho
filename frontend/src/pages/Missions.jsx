@@ -152,7 +152,7 @@ export default function Missions() {
               fontSize: 12, fontWeight: 600, cursor: 'pointer',
               fontFamily: 'inherit',
               background: activeTab === tab.id ? 'var(--accent)' : 'transparent',
-              color: activeTab === tab.id ? '#fff' : 'var(--muted)'
+              color: activeTab === tab.id ? 'var(--on-accent)' : 'var(--muted)'
             }}
           >{tab.label}</button>
         ))}
@@ -222,7 +222,7 @@ export default function Missions() {
               onClick={addCustomMission}
               style={{
                 border: 'none', borderRadius: 10, padding: '12px 14px', background: 'var(--accent)',
-                color: '#fff', fontWeight: 700, cursor: 'pointer'
+                color: 'var(--on-accent)', fontWeight: 700, cursor: 'pointer'
               }}
             >
               Salvar missão
@@ -286,7 +286,7 @@ export default function Missions() {
 
             <div style={{
               height: 6, borderRadius: 3, overflow: 'hidden',
-              background: mission.featured ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.06)'
+              background: mission.featured ? 'rgba(255,255,255,.25)' : 'var(--track)'
             }}>
               <div style={{
                 height: '100%', width: `${mission.progress}%`,

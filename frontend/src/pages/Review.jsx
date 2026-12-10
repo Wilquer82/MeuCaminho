@@ -104,7 +104,7 @@ export default function Review() {
           onClick={resetQuiz}
           style={{
             padding: '12px 28px', borderRadius: 12, border: 'none',
-            background: 'var(--accent)', color: '#fff',
+            background: 'var(--accent)', color: 'var(--on-accent)',
             fontSize: 14, fontWeight: 700, cursor: 'pointer'
           }}
         >
@@ -133,7 +133,7 @@ export default function Review() {
           </button>
         </div>
 
-        <div style={{ height: 6, background: 'rgba(0,0,0,.06)', borderRadius: 3, marginBottom: 20, overflow: 'hidden' }}>
+        <div style={{ height: 6, background: 'var(--track)', borderRadius: 3, marginBottom: 20, overflow: 'hidden' }}>
           <div style={{
             height: '100%', width: `${((currentIdx + 1) / questions.length) * 100}%`,
             background: 'var(--accent)', borderRadius: 3, transition: 'width .3s ease'
@@ -190,7 +190,7 @@ export default function Review() {
           style={{
             width: '100%', padding: 14, borderRadius: 12, border: 'none',
             background: selected === null ? '#cbd5e1' : 'var(--accent)',
-            color: '#fff', fontSize: 15, fontWeight: 700,
+            color: 'var(--on-accent)', fontSize: 15, fontWeight: 700,
             cursor: selected === null ? 'not-allowed' : 'pointer'
           }}
         >

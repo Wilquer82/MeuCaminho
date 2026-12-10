@@ -28,7 +28,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
         onClick={e => e.stopPropagation()}
         className="bounce-in"
         style={{
-          background: '#fff',
+          background: 'var(--card)',
           borderRadius: 24,
           maxWidth: 360,
           width: '100%',
@@ -75,7 +75,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
             onClick={() => handleUpgrade('monthly')}
             style={{
               flex: 1, padding: '14px 8px', borderRadius: 12, border: '2px solid var(--premium)',
-              background: '#fff', color: 'var(--premium)', fontSize: 13, fontWeight: 700,
+              background: 'var(--card)', color: 'var(--premium)', fontSize: 13, fontWeight: 700,
               cursor: 'pointer'
             }}
           >

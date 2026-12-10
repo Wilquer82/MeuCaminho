@@ -93,7 +93,7 @@ export default function Login() {
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <div style={{
           width: 80, height: 80, borderRadius: 24,
-          background: 'linear-gradient(135deg, var(--accent), #1a5c20)',
+          background: 'var(--gradient-accent)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           margin: '0 auto 16px', fontSize: 40, color: '#fff'
         }}>📖</div>
@@ -215,7 +215,7 @@ export default function Login() {
           disabled={loading}
           style={{
             width: '100%', padding: 14, borderRadius: 12, border: 'none',
-            background: 'var(--accent)', color: '#fff',
+            background: 'var(--accent)', color: 'var(--on-accent)',
             fontSize: 15, fontWeight: 700, cursor: loading ? 'wait' : 'pointer',
             opacity: loading ? .6 : 1
           }}

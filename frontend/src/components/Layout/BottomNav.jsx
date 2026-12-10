@@ -16,7 +16,7 @@ export default function BottomNav() {
       bottom: 0,
       left: 0,
       width: '100%',
-      background: 'rgba(255,255,255,0.9)',
+      background: 'var(--card)',
       backdropFilter: 'blur(10px)',
       borderTop: '1px solid var(--border)',
       display: 'flex',

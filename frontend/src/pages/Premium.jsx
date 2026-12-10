@@ -92,7 +92,7 @@ export default function Premium() {
               <span style={{
                 position: 'absolute', top: -10, right: 16,
                 background: plan.highlighted ? 'var(--premium)' : '#fbbf24',
-                color: plan.highlighted ? '#fff' : 'var(--text)',
+                color: plan.highlighted ? 'var(--on-accent)' : 'var(--text)',
                 fontSize: 10, fontWeight: 700, padding: '4px 10px',
                 borderRadius: 12, letterSpacing: '.03em'
               }}>{plan.badge}</span>
@@ -132,7 +132,7 @@ export default function Premium() {
                 background: plan.highlighted
                   ? 'linear-gradient(135deg, var(--premium), #6366f1)'
                   : 'var(--accent)',
-                color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer'
+                color: plan.highlighted ? '#fff' : 'var(--on-accent)', fontSize: 14, fontWeight: 700, cursor: 'pointer'
               }}
             >
               Assinar {plan.name}

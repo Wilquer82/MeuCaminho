@@ -175,7 +175,7 @@ export default function Profile() {
           width: 72, height: 72, borderRadius: '50%',
           background: 'linear-gradient(135deg, var(--accent), #4caf50)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          margin: '0 auto 12px', color: '#fff', fontSize: 28, fontWeight: 700
+          margin: '0 auto 12px', color: 'var(--on-accent)', fontSize: 28, fontWeight: 700
         }}>
           {user.name.charAt(0).toUpperCase()}
         </div>

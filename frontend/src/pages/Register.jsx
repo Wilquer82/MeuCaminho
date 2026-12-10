@@ -134,7 +134,7 @@ export default function Register() {
           disabled={loading}
           style={{
             width: '100%', padding: 14, borderRadius: 12, border: 'none',
-            background: 'var(--accent)', color: '#fff',
+            background: 'var(--accent)', color: 'var(--on-accent)',
             fontSize: 15, fontWeight: 700, cursor: loading ? 'wait' : 'pointer',
             opacity: loading ? .6 : 1
           }}

@@ -60,7 +60,7 @@ export default function AdditionalContentDetail() {
       </div>
 
       <div style={{
-        background: 'linear-gradient(135deg, rgba(139,92,246,0.12) 0%, var(--card) 45%, rgba(255,255,255,0.9) 100%)',
+        background: 'linear-gradient(135deg, rgba(139,92,246,0.12) 0%, var(--card) 45%, var(--card) 100%)',
         border: '1px solid var(--border)',
         borderRadius: 24,
         padding: 18,
@@ -160,7 +160,7 @@ export default function AdditionalContentDetail() {
           <article
             key={item.id}
             style={{
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.92))',
+              background: 'var(--card)',
               border: '1px solid var(--border)',
               borderLeft: `4px solid ${active.accent}`,
               borderRadius: 20,

@@ -126,7 +126,7 @@ export default function MissionSelectionModal({ onSelect, isOpen, onClose }) {
             borderRadius: 12,
             border: 'none',
             background: 'var(--accent)',
-            color: '#fff',
+            color: 'var(--on-accent)',
             fontSize: 15,
             fontWeight: 700,
             cursor: 'pointer'

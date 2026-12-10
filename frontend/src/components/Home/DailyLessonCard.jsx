@@ -54,7 +54,7 @@ export default function DailyLessonCard({ lesson, onStart, loading }) {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0
         }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff">
+          <svg width="16" height="16" viewBox="0 0 24 24" style={{ fill: 'var(--on-accent)' }}>
             <polygon points="5,3 19,12 5,21" />
           </svg>
         </div>

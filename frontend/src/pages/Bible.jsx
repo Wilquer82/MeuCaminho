@@ -1016,7 +1016,7 @@ export default function Bible() {
                     border: '1px solid var(--border)',
                     borderRadius: 999,
                     background: searchFilter === filter ? 'var(--accent)' : 'var(--card)',
-                    color: searchFilter === filter ? '#fff' : 'var(--text)',
+                    color: searchFilter === filter ? 'var(--on-accent)' : 'var(--text)',
                     fontSize: 12,
                     fontWeight: 700,
                     cursor: 'pointer'
@@ -1169,5 +1169,5 @@ const fieldStyle = {
 
 const buttonStyle = {
   width: '100%', border: 0, borderRadius: 10, padding: 14, marginTop: 14,
-  background: 'var(--accent)', color: '#fff', fontWeight: 700, fontSize: 14
+  background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 700, fontSize: 14
 };

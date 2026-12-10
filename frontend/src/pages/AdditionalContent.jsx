@@ -63,7 +63,7 @@ export default function AdditionalContent() {
               padding: '10px 14px',
               borderRadius: 999,
               border: activeId === item.id ? '1px solid transparent' : '1px solid var(--border)',
-              background: activeId === item.id ? item.accent : 'rgba(255,255,255,0.7)',
+              background: activeId === item.id ? item.accent : 'var(--card)',
               color: activeId === item.id ? '#fff' : 'var(--muted)',
               fontSize: 11,
               fontWeight: 800,
@@ -79,7 +79,7 @@ export default function AdditionalContent() {
 
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(139,92,246,0.12) 0%, var(--card) 45%, rgba(255,255,255,0.9) 100%)',
+          background: 'linear-gradient(135deg, rgba(139,92,246,0.12) 0%, var(--card) 45%, var(--card) 100%)',
           border: '1px solid var(--border)',
           borderRadius: 24,
           padding: 18,
@@ -211,7 +211,7 @@ export default function AdditionalContent() {
             key={item.id}
             className="card-tap"
             style={{
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.92))',
+              background: 'var(--card)',
               border: '1px solid var(--border)',
               borderLeft: `4px solid ${active.accent}`,
               borderRadius: 20,
