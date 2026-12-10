@@ -155,6 +155,22 @@ EMAIL_PASSWORD=sua_senha_de_app_gmail
 DEV_EMAIL=seu_email_pessoal@gmail.com
 ```
 
+### 3.1. Produção no Render — variáveis que faltam configurar
+
+> **Só documentação: nenhum valor real está neste README nem no `.env.example`.** Os valores vivem no painel do Render (serviço do back) e são configurados pelo Wilquer. Sem eles, partes do app ficam desligadas — ver a coluna "Sem ela".
+
+| Variável | Para quê | Sem ela |
+|---|---|---|
+| `ADMIN_EMAIL` | E-mail do administrador (ex.: o e-mail do Wilquer). O usuário com esse e-mail vira `admin` no registro/login e é o único que pode usar `POST /api/achievements/seed` e `GET /api/feedback/stats` | Ninguém é admin; as rotas admin ficam fechadas para todo mundo |
+| `EMAIL_USER` | Conta Gmail que envia os e-mails do app (remetente) | Reset de senha e alerta de login não funcionam |
+| `EMAIL_PASSWORD` | Senha de app do Gmail (não a senha da conta; gerar em Conta Google → Segurança → Senhas de app) | Idem acima |
+| `NODE_ENV` | Deve ser `production` no Render | Sem ele, os erros 500 devolvem detalhes internos e o HSTS/CSP do helmet não valem como em produção |
+| `FRONTEND_URL` | `https://meucaminho.onrender.com` (URL do front) | O CORS só libera as origens listadas; o front pode ser rejeitado |
+
+**Como o SMTP funciona hoje (verificado no código):** o app usa `EMAIL_USER` / `EMAIL_PASSWORD` com o serviço Gmail do Nodemailer (`backend/utils/mailer.js`). **Não existem** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` nem `MAIL_FROM` no código — o remetente é o próprio `EMAIL_USER`. Sem `EMAIL_USER` + `EMAIL_PASSWORD`, `POST /auth/forgot-password` devolve **503** ("Redefinição por e-mail não configurada neste ambiente") e os alertas de login estranho só vão para o log, sem e-mail.
+
+**⚠️ JWT_SECRET (item 25 da auditoria) — NÃO foi tocado nesta branch.** Só o Wilquer confirma se o `JWT_SECRET` de produção é longo/aleatório e nunca foi `'test-secret'`; se houver dúvida, ele rotaciona no Render e reinicia o back (todos os usuários precisarão logar de novo). O `server.js` trava na largada se `MONGO_URI` ou `JWT_SECRET` faltarem, e avisa se o `JWT_SECRET` tiver menos de 32 caracteres.
+
 ---
 
 ## 🔌 Principais endpoints da API

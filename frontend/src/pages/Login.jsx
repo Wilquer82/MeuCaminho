@@ -227,6 +227,15 @@ export default function Login() {
           textAlign: 'center', fontSize: 13, color: 'var(--muted)',
           marginTop: 16, marginBottom: 0
         }}>
+          <Link to="/forgot-password" style={{ color: 'var(--accent)', fontWeight: 600 }}>
+            Esqueci minha senha
+          </Link>
+        </p>
+
+        <p style={{
+          textAlign: 'center', fontSize: 13, color: 'var(--muted)',
+          marginTop: 10, marginBottom: 0
+        }}>
           Não tem conta?{' '}
           <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 600 }}>
             Cadastre-se

@@ -24,6 +24,8 @@ import About from './pages/About';
 import Profile from './pages/Profile';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Premium from './pages/Premium';
 import Bible from './pages/Bible';
 
@@ -151,6 +153,8 @@ export default function App() {
         {/* Públicas */}
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+        <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
+        <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
 
         {/* Protegidas */}
         <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />
