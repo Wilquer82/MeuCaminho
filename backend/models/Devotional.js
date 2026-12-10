@@ -25,11 +25,11 @@ const devotionalSchema = new mongoose.Schema({
 });
 
 devotionalSchema.statics.findToday = function() {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  return this.findOne({ date: { $gte: today, $lt: tomorrow } });
+  // Dia civil em America/Sao_Paulo — antes usava meia-noite do servidor
+  // (UTC no Render), então o devocional "virava" às 21h no Brasil.
+  const { getSaoPauloDayRange } = require('../utils/dateKey');
+  const { start, end } = getSaoPauloDayRange();
+  return this.findOne({ date: { $gte: start, $lt: end } });
 };
 
 module.exports = mongoose.model('Devotional', devotionalSchema);

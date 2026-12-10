@@ -41,8 +41,25 @@ function keepRenderAwake() {
   setInterval(ping, 14 * 60 * 1000);
 }
 
-// Middleware globais
-app.use(cors());
+// CORS restrito (sprint 1): antes era app.use(cors()) totalmente aberto.
+// Em produção, só o FRONTEND_URL. Em dev, libera localhost (5173/4173).
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  process.env.RENDER_EXTERNAL_URL,
+  process.env.RENDER_URL,
+  'http://localhost:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:4173'
+].filter(Boolean);
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true); // chamadas sem Origin (curl, app)
+    if (process.env.NODE_ENV !== 'production') return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origem não permitida pelo CORS'));
+  }
+}));
 
 // Servir arquivos estáticos do frontend (produção)
 const frontendDistPath = path.join(__dirname, '../frontend/dist');

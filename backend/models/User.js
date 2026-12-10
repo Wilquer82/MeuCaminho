@@ -1,11 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-const getLocalDateKey = (date = new Date()) => {
-  const value = new Date(date);
-  const localDate = new Date(value.getTime() - value.getTimezoneOffset() * 60000);
-  return localDate.toISOString().slice(0, 10);
-};
+const { getSaoPauloDateKey, getSaoPauloDayStart } = require('../utils/dateKey');
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
@@ -30,6 +26,7 @@ const userSchema = new mongoose.Schema({
   xp: { type: Number, default: 0 },
   level: { type: Number, default: 1 },
   streak: { type: Number, default: 0 },
+  bestStreak: { type: Number, default: 0 },
   lastActive: Date,
 
   // === CATEGORIAS (como "idiomas") ===
@@ -53,6 +50,8 @@ const userSchema = new mongoose.Schema({
   // === RASTREAMENTO ===
   lessonsCompleted: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Lesson' }],
   quizScore: { type: Number, default: 0 },
+  quizAnswered: { type: Number, default: 0 },
+  quizCorrect: { type: Number, default: 0 },
   firstAccess: { type: Boolean, default: true },
   
   // Track last read chapter for each book
@@ -75,8 +74,8 @@ userSchema.methods.getDailyLimit = function() {
 };
 
 userSchema.methods.canStartLesson = function() {
-  const today = new Date().toDateString();
-  const lastDate = new Date(this.dailyLessonsCompleted.date).toDateString();
+  const today = getSaoPauloDateKey();
+  const lastDate = getSaoPauloDateKey(this.dailyLessonsCompleted.date);
   if (today !== lastDate) {
     this.dailyLessonsCompleted = { count: 0, date: new Date() };
     return true;
@@ -85,8 +84,8 @@ userSchema.methods.canStartLesson = function() {
 };
 
 userSchema.methods.incrementDailyLessons = function() {
-  const today = new Date().toDateString();
-  const lastDate = new Date(this.dailyLessonsCompleted.date).toDateString();
+  const today = getSaoPauloDateKey();
+  const lastDate = getSaoPauloDateKey(this.dailyLessonsCompleted.date);
   if (today !== lastDate) {
     this.dailyLessonsCompleted = { count: 1, date: new Date() };
   } else {
@@ -100,25 +99,34 @@ userSchema.methods.isPremium = function() {
 };
 
 userSchema.methods.applyDailyStreak = function() {
-  const todayKey = getLocalDateKey(new Date());
-  const lastActiveKey = this.lastActive ? getLocalDateKey(this.lastActive) : null;
+  const todayStart = getSaoPauloDayStart(new Date());
+  const lastStart = this.lastActive ? getSaoPauloDayStart(this.lastActive) : null;
 
-  if (!lastActiveKey) {
+  if (!lastStart) {
     this.streak = 1;
-  } else if (lastActiveKey === todayKey) {
-    this.streak = this.streak || 1;
   } else {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayKey = getLocalDateKey(yesterday);
-
-    if (lastActiveKey === yesterdayKey) {
+    const gapDays = Math.round((todayStart - lastStart) / 86400000);
+    if (gapDays <= 0) {
+      this.streak = this.streak || 1;
+    } else if (gapDays === 1) {
       this.streak = (this.streak || 0) + 1;
     } else {
-      this.streak = 1;
+      // Dias perdidos: cada dia perdido custa 1 congelador. Se os
+      // congeladores cobrem a falha, a ofensiva continua; senão, zera
+      // (e os congeladores ficam guardados para a próxima).
+      const missedDays = gapDays - 1;
+      if ((this.streakFreezes || 0) >= missedDays) {
+        this.streakFreezes -= missedDays;
+        this.streak = (this.streak || 0) + 1;
+      } else {
+        this.streak = 1;
+      }
     }
   }
 
+  if ((this.streak || 0) > (this.bestStreak || 0)) {
+    this.bestStreak = this.streak;
+  }
   this.lastActive = new Date();
   return this.streak;
 };

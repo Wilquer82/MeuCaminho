@@ -2,6 +2,14 @@ import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import {
+  normalizeBookSlug,
+  bookCacheKey,
+  countSavedChapters,
+  verifyTranslationIntegrity,
+  runWithConcurrency,
+  fetchWithRetry
+} from '../utils/offlineBible';
 
 const CACHE_KEY = 'meucaminho_bible_cache';
 const VERSION_CACHE_KEY = 'meucaminho_bible_version_cache';
@@ -14,39 +22,32 @@ const DOWNLOAD_PROGRESS_KEY = 'bible_download_progress';
 
 const OLD_TESTAMENT_BOOKS = new Set([
   'genesis', 'exodus', 'leviticus', 'numbers', 'deuteronomy',
-  'joshua', 'judges', 'ruth', '1-samuel', '2-samuel', '1-kings', '2-kings',
-  '1-chronicles', '2-chronicles', 'ezra', 'nehemiah', 'esther', 'job',
-  'psalms', 'proverbs', 'ecclesiastes', 'song-of-solomon', 'isaiah',
+  'joshua', 'judges', 'ruth', '1samuel', '2samuel', '1kings', '2kings',
+  '1chronicles', '2chronicles', 'ezra', 'nehemiah', 'esther', 'job',
+  'psalms', 'proverbs', 'ecclesiastes', 'songofsolomon', 'isaiah',
   'jeremiah', 'lamentations', 'ezekiel', 'daniel', 'hosea', 'joel',
   'amos', 'obadiah', 'jonah', 'micah', 'nahum', 'habakkuk', 'zephaniah',
   'haggai', 'zechariah', 'malachi'
 ]);
 
 const NEW_TESTAMENT_BOOKS = new Set([
-  'matthew', 'mark', 'luke', 'john', 'acts', 'romans', '1-corinthians',
-  '2-corinthians', 'galatians', 'ephesians', 'philippians', 'colossians',
-  '1-thessalonians', '2-thessalonians', '1-timothy', '2-timothy', 'titus',
-  'philemon', 'hebrews', 'james', '1-peter', '2-peter', '1-john',
-  '2-john', '3-john', 'jude', 'revelation'
+  'matthew', 'mark', 'luke', 'john', 'acts', 'romans', '1corinthians',
+  '2corinthians', 'galatians', 'ephesians', 'philippians', 'colossians',
+  '1thessalonians', '2thessalonians', '1timothy', '2timothy', 'titus',
+  'philemon', 'hebrews', 'james', '1peter', '2peter', '1john',
+  '2john', '3john', 'jude', 'revelation'
 ]);
 
 function getTestament(bookId) {
-  if (OLD_TESTAMENT_BOOKS.has(bookId)) return 'VT';
-  if (NEW_TESTAMENT_BOOKS.has(bookId)) return 'NT';
+  const id = normalizeBookSlug(bookId);
+  if (OLD_TESTAMENT_BOOKS.has(id)) return 'VT';
+  if (NEW_TESTAMENT_BOOKS.has(id)) return 'NT';
   return 'VT';
 }
 
 function getCachedChapterCache() {
   try {
     return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
-  } catch {
-    return {};
-  }
-}
-
-function getLegacyVersionCache() {
-  try {
-    return JSON.parse(localStorage.getItem(VERSION_CACHE_KEY) || '{}');
   } catch {
     return {};
   }
@@ -78,39 +79,146 @@ function openVersionDatabase() {
   });
 }
 
-async function getVersionCache() {
-  const legacyCache = getLegacyVersionCache();
+// --- Cache offline POR LIVRO (sprint 1, Dor 3) ---
+// Antes: um único put com a Bíblia inteira sob a chave 'all', só no final
+// do download — se a aba morresse antes, o progresso dizia 80% e o
+// conteúdo era zero. Agora: um registro por livro (`nvi:genesis`), gravado
+// assim que o livro termina de baixar. Sem fallback para localStorage:
+// a Bíblia inteira não cabe nos ~5 MB dele.
 
+let legacyMigrated = false;
+
+async function idbGet(store, key) {
+  const database = await openVersionDatabase();
   try {
-    const database = await openVersionDatabase();
-    const cache = await new Promise((resolve, reject) => {
-      const request = database.transaction(VERSION_DB_STORE, 'readonly').objectStore(VERSION_DB_STORE).get('all');
-      request.onsuccess = () => resolve(request.result || {});
+    return await new Promise((resolve, reject) => {
+      const request = database.transaction(store, 'readonly').objectStore(store).get(key);
+      request.onsuccess = () => resolve(request.result ?? null);
       request.onerror = () => reject(request.error);
     });
+  } finally {
     database.close();
-
-    if (Object.keys(cache).length || !Object.keys(legacyCache).length) return cache;
-    await setVersionCache(legacyCache);
-    return legacyCache;
-  } catch {
-    return legacyCache;
   }
 }
 
-async function setVersionCache(cache) {
+async function idbPut(store, key, value) {
+  const database = await openVersionDatabase();
   try {
-    const database = await openVersionDatabase();
     await new Promise((resolve, reject) => {
-      const transaction = database.transaction(VERSION_DB_STORE, 'readwrite');
-      transaction.objectStore(VERSION_DB_STORE).put(cache, 'all');
+      const transaction = database.transaction(store, 'readwrite');
+      transaction.objectStore(store).put(value, key);
       transaction.oncomplete = resolve;
       transaction.onerror = () => reject(transaction.error);
     });
+  } finally {
     database.close();
-  } catch {
-    localStorage.setItem(VERSION_CACHE_KEY, JSON.stringify(cache));
   }
+}
+
+async function idbDelete(store, key) {
+  const database = await openVersionDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction(store, 'readwrite');
+      transaction.objectStore(store).delete(key);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function idbGetAllKeys(store) {
+  const database = await openVersionDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = database.transaction(store, 'readonly').objectStore(store).getAllKeys();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+// Migra o formato antigo (chave única 'all', ou localStorage) para o
+// formato por livro, uma única vez por carregamento da página.
+async function migrateLegacyCache() {
+  if (legacyMigrated) return;
+  legacyMigrated = true;
+  try {
+    const legacy = await idbGet(VERSION_DB_STORE, 'all');
+    const fromStorage = (() => {
+      try { return JSON.parse(localStorage.getItem(VERSION_CACHE_KEY) || '{}'); } catch { return {}; }
+    })();
+    const merged = { ...(fromStorage || {}), ...(legacy || {}) };
+    for (const [translation, version] of Object.entries(merged)) {
+      if (!version?.books) continue;
+      for (const [bookId, chapters] of Object.entries(version.books)) {
+        const key = bookCacheKey(translation, bookId);
+        const existing = await idbGet(VERSION_DB_STORE, key);
+        if (!existing) {
+          await idbPut(VERSION_DB_STORE, key, {
+            translation, bookId: normalizeBookSlug(bookId),
+            chapters, savedAt: version.savedAt || new Date().toISOString(),
+            totalChapters: Object.keys(chapters).length
+          });
+        }
+      }
+    }
+    if (legacy) await idbDelete(VERSION_DB_STORE, 'all');
+    localStorage.removeItem(VERSION_CACHE_KEY);
+  } catch {
+    // Migração é melhor-esforço: o download recria o que faltar.
+  }
+}
+
+async function getBookCache(translation, bookId) {
+  await migrateLegacyCache();
+  return idbGet(VERSION_DB_STORE, bookCacheKey(translation, bookId));
+}
+
+async function setBookCache(translation, bookId, chapters) {
+  const record = {
+    translation,
+    bookId: normalizeBookSlug(bookId),
+    chapters,
+    savedAt: new Date().toISOString(),
+    totalChapters: Object.keys(chapters).length
+  };
+  await idbPut(VERSION_DB_STORE, bookCacheKey(translation, bookId), record);
+  return record;
+}
+
+async function listDownloadedBooks(translation) {
+  await migrateLegacyCache();
+  const keys = await idbGetAllKeys(VERSION_DB_STORE);
+  return keys
+    .filter(key => String(key).startsWith(`${translation}:`))
+    .map(key => String(key).slice(translation.length + 1));
+}
+
+async function getDownloadedTranslations() {
+  await migrateLegacyCache();
+  const keys = await idbGetAllKeys(VERSION_DB_STORE);
+  return [...new Set(keys.map(key => String(key).split(':')[0]))];
+}
+
+async function deleteTranslationCache(translation) {
+  const books = await listDownloadedBooks(translation);
+  await Promise.all(books.map(bookId => idbDelete(VERSION_DB_STORE, bookCacheKey(translation, bookId))));
+}
+
+// Quantos capítulos da tradução já estão salvos (por livro).
+async function countSavedChaptersFor(translation, books) {
+  const savedByBook = {};
+  for (const book of books) {
+    const record = await getBookCache(translation, book.id);
+    savedByBook[normalizeBookSlug(book.id)] = record || { chapters: {} };
+  }
+  const integrity = verifyTranslationIntegrity(savedByBook, books);
+  return { ...integrity, savedByBook };
 }
 
 async function getDownloadProgress(translation) {
@@ -243,18 +351,19 @@ export default function Bible() {
     setMessage('');
 
     try {
-      const versionCache = await getVersionCache();
-      const translationCache = versionCache[translation];
-      
+      const downloadedBooks = await listDownloadedBooks(translation);
+
       let results = [];
 
-      if (translationCache && translationCache.books) {
-        // Search in offline cache
-        for (const [bookId, chapters] of Object.entries(translationCache.books)) {
+      if (downloadedBooks.length) {
+        // Search in offline cache, livro por livro (sem carregar a Bíblia toda)
+        for (const bookId of downloadedBooks) {
+          const record = await getBookCache(translation, bookId);
+          const chapters = record?.chapters || {};
           const testament = getTestament(bookId);
           if (searchFilter !== 'all' && searchFilter !== testament) continue;
 
-          const book = books.find(b => b.id === bookId);
+          const book = books.find(b => b.id === normalizeBookSlug(bookId));
           if (!book) continue;
 
           for (const [chapterNum, chapterData] of Object.entries(chapters)) {
@@ -328,8 +437,8 @@ export default function Bible() {
     const response = await fetch('https://api.midvash.com/v1/books');
     const { data } = await response.json();
     return data.map(book => ({
-      id: book.slug.en,
-      name: book.name['pt-br'],
+      id: normalizeBookSlug(book.slug?.en || book.slug),
+      name: book.name?.['pt-br'] || book.name?.en || book.slug?.en,
       chapters: book.chapters,
       completedChapters: 0
     }));
@@ -337,7 +446,7 @@ export default function Bible() {
 
   async function loadPublicTranslations() {
     const fallbackList = [
-      { id: 'nvi', name: 'Nova Versão Internacional', language: 'pt-BR' },
+      { id: 'nvi', name: 'Nova Versão Internacional (servida como ONBV — a fonte não tem NVI)', language: 'pt-BR' },
       { id: 'ra', name: 'Almeida Revista e Atualizada', language: 'pt-BR' },
       { id: 'acf', name: 'Almeida Corrigida Fiel', language: 'pt-BR' },
       { id: 'ara', name: 'Almeida Revista e Atualizada (ARA)', language: 'pt-BR' },
@@ -438,20 +547,28 @@ export default function Bible() {
 
   useEffect(() => {
     let active = true;
-    getVersionCache().then(versionCache => {
-      if (!active) return;
+    (async () => {
       const cache = getCachedChapterCache();
       const chapterKey = `${translation}:${bookId}:${chapter}`;
       setOfflineSaved(Boolean(cache[chapterKey]));
-      setDownloadedVersions(Object.keys(versionCache));
-      setVersionOfflineSaved(Boolean(versionCache[translation] && Object.keys(versionCache[translation].books || {}).length > 0));
-    });
+      const downloaded = await getDownloadedTranslations();
+      if (!active) return;
+      setDownloadedVersions(downloaded);
+      if (books.length) {
+        const integrity = await countSavedChaptersFor(translation, books);
+        if (!active) return;
+        // "Disponível Offline" só quando a integridade bate (1189 capítulos).
+        setVersionOfflineSaved(integrity.complete);
+        setDownloadProgress(integrity.totalExpected
+          ? Math.round((integrity.totalSaved / integrity.totalExpected) * 100) : 0);
+      }
+    })();
     return () => { active = false; };
-  }, [translation, bookId, chapter]);
+  }, [translation, bookId, chapter, books.length]);
 
   const selectedBook = books.find(book => book.id === bookId);
   const selectedBookIndex = books.findIndex(book => book.id === bookId);
-  const currentVersionIsOffline = downloadedVersions.includes(translation) || versionOfflineSaved;
+  const currentVersionIsOffline = versionOfflineSaved;
 
   function goToNextChapter() {
     if (!selectedBook) return;
@@ -476,8 +593,8 @@ export default function Bible() {
       setLoadingChapter(true);
       setMessage('');
 
-      const versionCache = await getVersionCache();
-      const offlineVersionChapter = versionCache[translation]?.books?.[selectedBookId]?.[selectedChapter];
+      const bookCache = await getBookCache(translation, selectedBookId);
+      const offlineVersionChapter = bookCache?.chapters?.[selectedChapter];
       if (offlineVersionChapter) {
         setReading(offlineVersionChapter);
         setLoadingChapter(false);
@@ -495,8 +612,8 @@ export default function Bible() {
       }
       setReading(data);
     } catch {
-      const versionCache = await getVersionCache();
-      const offlineFallback = versionCache[translation]?.books?.[bookId]?.[chapter];
+      const bookCache = await getBookCache(translation, bookId);
+      const offlineFallback = bookCache?.chapters?.[chapter];
       if (offlineFallback) {
         setReading(offlineFallback);
         setMessage('Carregando capítulo salvo localmente.');
@@ -554,93 +671,120 @@ export default function Bible() {
     saveFavorites(nextFavorites);
   }
 
+  // Download offline POR LIVRO (sprint 1, Dor 3).
+  // Antes: 1.189 requests sequenciais e um único put no final — se a aba
+  // morresse antes, o progresso dizia 80% e o conteúdo era zero.
+  // Agora: 1 request por livro (GET /api/bible/:translation/:book), 5 em
+  // paralelo, cada livro gravado no IndexedDB assim que termina, com
+  // retry por capítulo no fallback. Só marca "Disponível Offline" após
+  // verificar a integridade (capítulos salvos == 1189).
   async function saveFullTranslationOffline() {
     if (!books.length || savingVersion) return;
 
     setSavingVersion(true);
     setHasPartialDownload(false);
     setMessage('Salvando versão da Bíblia para uso offline...');
-    
-    // Solicita wake lock para manter download ativo em background
+
     await requestWakeLock();
 
+    const totalChapters = books.reduce((sum, book) => sum + book.chapters, 0);
+    const savedProgress = await getDownloadProgress(translation);
+    const completedChapters = new Set(savedProgress?.completedChapters || []);
+    const savedByBook = {};
+
+    const refreshProgress = () => {
+      const saved = completedChapters.size;
+      setDownloadProgress(totalChapters > 0 ? Math.round((saved / totalChapters) * 100) : 0);
+    };
+    refreshProgress();
+
     try {
-      const versionCache = await getVersionCache();
-      const existingVersion = versionCache[translation] || { savedAt: new Date().toISOString(), books: {} };
-      const fullVersion = { ...existingVersion, savedAt: new Date().toISOString(), books: { ...existingVersion.books } };
-      
-      // Carrega progresso salvo
-      const savedProgress = await getDownloadProgress(translation);
-      const completedChapters = new Set(savedProgress?.completedChapters || []);
-      let savedChapters = completedChapters.size;
-      const totalChapters = books.reduce((sum, book) => sum + book.chapters, 0);
-      
-      // Atualiza progresso inicial
-      setDownloadProgress(totalChapters > 0 ? Math.round((savedChapters / totalChapters) * 100) : 0);
-
-      for (const book of books) {
-        if (!fullVersion.books[book.id]) {
-          fullVersion.books[book.id] = {};
-        }
-
-        for (let chapterNumber = 1; chapterNumber <= book.chapters; chapterNumber += 1) {
-          const chapterKey = `${book.id}:${chapterNumber}`;
-          
-          // Pula se já foi baixado
-          if (completedChapters.has(chapterKey)) {
-            continue;
-          }
-
-          try {
-            const response = await api.get(`/bible/${book.id}/${chapterNumber}`, { params: { translation } });
-            if (Array.isArray(response.data?.verses) && response.data.verses.length) {
-              fullVersion.books[book.id][chapterNumber] = { ...response.data, storedAt: new Date().toISOString() };
-              savedChapters += 1;
-              completedChapters.add(chapterKey);
-            }
-          } catch {
-            try {
-              const fallbackResponse = await fetch(`https://api.midvash.com/v1/${translation}/${book.id}/${chapterNumber}`);
-              const payload = await fallbackResponse.json();
-              if (fallbackResponse.ok) {
-                const normalized = normalizeChapterData(book.name, book.id, chapterNumber, translation, payload);
-                if (normalized.verses.length) {
-                  fullVersion.books[book.id][chapterNumber] = normalized;
-                  savedChapters += 1;
-                  completedChapters.add(chapterKey);
-                }
-              }
-            } catch {
-              // Ignora capítulos indisponíveis
-            }
-          }
-          
-          // Salva progresso a cada capítulo
-          await setDownloadProgress(translation, {
-            completedChapters: Array.from(completedChapters),
-            lastBookId: book.id,
-            lastChapter: chapterNumber,
-            updatedAt: new Date().toISOString()
-          });
-          
-          // Update progress UI
-          setDownloadProgress(totalChapters > 0 ? Math.round((savedChapters / totalChapters) * 100) : 0);
-        }
+      // Livros já completos no cache são pulados (retomada).
+      const downloadedBooks = new Set(await listDownloadedBooks(translation));
+      for (const bookId of downloadedBooks) {
+        const record = await getBookCache(translation, bookId);
+        if (record) savedByBook[normalizeBookSlug(bookId)] = record;
       }
 
-      if (!savedChapters && completedChapters.size === 0) throw new Error('Nenhum capítulo foi baixado');
-      
-      versionCache[translation] = fullVersion;
-      await setVersionCache(versionCache);
-      await clearDownloadProgress(translation);
-      
-      setDownloadedVersions(Object.keys(versionCache));
-      setVersionOfflineSaved(true);
-      setDownloadProgress(100);
-      setMessage(`Versão ${translation.toUpperCase()} salva para acesso offline.`);
+      await runWithConcurrency(books, 5, async (book) => {
+        const bookId = normalizeBookSlug(book.id);
+        const existing = savedByBook[bookId];
+        if (existing && countSavedChapters(existing) >= book.chapters) {
+          for (let n = 1; n <= book.chapters; n++) completedChapters.add(`${bookId}:${n}`);
+          refreshProgress();
+          return;
+        }
+
+        const chapters = {};
+        try {
+          // Rota nova do backend: o livro inteiro numa requisição.
+          const { data } = await api.get(`/bible/${translation}/${bookId}`, { timeout: 60000 });
+          for (const ch of data.chapters || []) {
+            if (Array.isArray(ch.verses) && ch.verses.length) {
+              chapters[ch.chapter] = {
+                book: book.name, bookId, chapter: ch.chapter,
+                reference: `${book.name} ${ch.chapter}`,
+                verses: ch.verses, translation,
+                translationName: data.translationName || translation.toUpperCase(),
+                servedTranslation: data.servedTranslation,
+                completed: false, xpReward: 10,
+                storedAt: new Date().toISOString()
+              };
+              completedChapters.add(`${bookId}:${ch.chapter}`);
+            }
+          }
+        } catch {
+          // Fallback: capítulo por capítulo, em paralelo, com retry.
+          const chapterNumbers = Array.from({ length: book.chapters }, (_, i) => i + 1);
+          await runWithConcurrency(chapterNumbers, 5, async (chapterNumber) => {
+            const chapterKey = `${bookId}:${chapterNumber}`;
+            if (completedChapters.has(chapterKey)) return;
+            try {
+              const chapterData = await fetchWithRetry(async () => {
+                const response = await api.get(`/bible/${bookId}/${chapterNumber}`, { params: { translation }, timeout: 15000 });
+                if (!Array.isArray(response.data?.verses) || !response.data.verses.length) {
+                  throw new Error('Capítulo vazio');
+                }
+                return response.data;
+              }, 3, 500);
+              chapters[chapterNumber] = { ...chapterData, storedAt: new Date().toISOString() };
+              completedChapters.add(chapterKey);
+            } catch {
+              // Capítulo indisponível: fica fora; a integridade final acusa.
+            }
+          });
+        }
+
+        if (Object.keys(chapters).length) {
+          const record = await setBookCache(translation, bookId, chapters);
+          savedByBook[bookId] = record;
+        }
+        await setDownloadProgress(translation, {
+          completedChapters: Array.from(completedChapters),
+          lastBookId: bookId,
+          updatedAt: new Date().toISOString()
+        });
+        refreshProgress();
+      });
+
+      const integrity = verifyTranslationIntegrity(savedByBook, books);
+      setDownloadedVersions(await getDownloadedTranslations());
+
+      if (integrity.complete) {
+        await clearDownloadProgress(translation);
+        setVersionOfflineSaved(true);
+        setDownloadProgress(100);
+        setMessage(`Versão ${translation.toUpperCase()} salva para acesso offline (${integrity.totalSaved} capítulos).`);
+      } else if (integrity.totalSaved > 0) {
+        // Parcial: NÃO marca como disponível; o botão "Continuar" retoma.
+        setVersionOfflineSaved(false);
+        setHasPartialDownload(true);
+        setMessage(`Download incompleto: ${integrity.totalSaved} de ${integrity.totalExpected} capítulos. Toque em "Continuar download" para retomar.`);
+      } else {
+        throw new Error('Nenhum capítulo foi baixado');
+      }
     } catch (error) {
       setMessage('Não foi possível baixar esta tradução. Verifique a conexão e tente novamente.');
-      setDownloadProgress(0);
     } finally {
       setSavingVersion(false);
       releaseWakeLock();
@@ -648,11 +792,10 @@ export default function Bible() {
   }
 
   async function removeFullTranslationOffline() {
-    const versionCache = await getVersionCache();
-    delete versionCache[translation];
-    await setVersionCache(versionCache);
-    setDownloadedVersions(Object.keys(versionCache));
+    await deleteTranslationCache(translation);
+    setDownloadedVersions(await getDownloadedTranslations());
     setVersionOfflineSaved(false);
+    setDownloadProgress(0);
     setMessage(`Versão ${translation.toUpperCase()} removida do cache offline.`);
   }
 
@@ -672,7 +815,7 @@ export default function Bible() {
         </select>
         <select value={translation} onChange={event => setTranslation(event.target.value)} style={{ ...fieldStyle, gridColumn: '1 / -1' }}>
           {translations.map(version => {
-            const isAvailableOffline = downloadedVersions.includes(version.id);
+            const isAvailableOffline = version.id === translation && versionOfflineSaved;
             const isCurrentVersion = version.id === translation;
             const suffix = isAvailableOffline ? ' • Já baixada offline' : isCurrentVersion ? ' • Não salva offline' : '';
             return (

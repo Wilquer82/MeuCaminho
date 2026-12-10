@@ -3,6 +3,10 @@ const router = express.Router();
 const { auth } = require('../middleware/auth');
 const Mission = require('../models/Mission');
 const User = require('../models/User');
+const XpEvent = require('../models/XpEvent');
+const Devotional = require('../models/Devotional');
+const { addXp } = require('../utils/xp');
+const { getSaoPauloDayRange } = require('../utils/dateKey');
 
 // GET /api/missions — Listar missões
 router.get('/', auth, async (req, res) => {
@@ -20,14 +24,22 @@ router.get('/', auth, async (req, res) => {
 router.get('/me/today', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
-    const today = new Date().toDateString();
-    
+    const { start, end } = getSaoPauloDayRange();
+    const xpTodayAgg = await XpEvent.aggregate([
+      { $match: { user: user._id, createdAt: { $gte: start, $lt: end } } },
+      { $group: { _id: null, total: { $sum: '$amount' } } }
+    ]);
+    const devotional = await Devotional.findToday();
+    const devotionalCompleted = devotional
+      ? devotional.completedBy.some(id => id.toString() === req.user._id.toString())
+      : false;
+
     res.json({
       missionPlan: user.selectedMissionPlan || 'free',
       lessonsCompletedToday: user.dailyLessonsCompleted?.count || 0,
       streakToday: user.streak || 0,
-      xpToday: 0, // Será calculado conforme completa tarefas
-      devotionalCompleted: false // Será atualizado quando completar
+      xpToday: xpTodayAgg[0]?.total || 0,
+      devotionalCompleted
     });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -38,7 +50,7 @@ router.get('/me/today', auth, async (req, res) => {
 router.post('/:id/celebrate', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
-    user.xp += 5;
+    await addXp(user, 5, 'celebrate');
     await user.save();
     res.json({ success: true, xpEarned: 5, newXp: user.xp });
   } catch (err) {
@@ -56,14 +68,18 @@ router.post('/:id/complete', auth, async (req, res) => {
 
     const user = await User.findById(req.user._id);
     const xpReward = 50; // XP base para completar missão
+
+    await addXp(user, xpReward, 'mission');
     
-    user.xp += xpReward;
-    user.level = Math.floor(user.xp / 2000) + 1;
-    
-    // Registrar conclusão
+    // Registrar conclusão no formato do schema ({user, completedAt}).
+    // Antes dava push do id puro, que não casava com o schema e não era
+    // contado por GET /progress/stats.
     if (!mission.completedBy) mission.completedBy = [];
-    if (!mission.completedBy.includes(req.user._id)) {
-      mission.completedBy.push(req.user._id);
+    const alreadyRegistered = mission.completedBy.some(
+      entry => entry?.user?.toString() === req.user._id.toString()
+    );
+    if (!alreadyRegistered) {
+      mission.completedBy.push({ user: req.user._id, completedAt: new Date() });
     }
     
     await user.save();

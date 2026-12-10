@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import api from '../services/api';
+import StatsPanel from '../components/Profile/StatsPanel';
 import { requestNotificationPermission, scheduleDailyReadingReminder } from '../utils/mobileNotifications';
 
 export default function Profile() {
@@ -235,6 +236,9 @@ export default function Profile() {
           )}
         </div>
       )}
+
+      {/* Painel de métricas (sprint 1) */}
+      <StatsPanel />
 
       <div style={{
         background: 'var(--card)',

@@ -3,9 +3,61 @@ const router = express.Router();
 const { auth } = require('../middleware/auth');
 const BibleReading = require('../models/BibleReading');
 const User = require('../models/User');
+const { normalizeBookSlug } = require('../utils/slug');
+const { addXp } = require('../utils/xp');
+
+// Tradução realmente servida pela fonte Midvash.
+// VERIFICADO em 10/12/2026: GET /v1/nvi/genesis/1 responde
+// versionNotice 'Version "nvi" is not available in this API. Served "onbv"'.
+// O app rotulava o texto como NVI — agora o rótulo é o da tradução servida.
+const SERVED_TRANSLATION_NAMES = {
+  onbv: 'ONBV — Open Nova Bíblia Viva',
+  nvi: 'NVI — Nova Versão Internacional'
+};
+
+function resolveServedTranslation(requested, payload) {
+  const notice = payload?.versionNotice || payload?.meta?.versionNotice || '';
+  const match = String(notice).match(/Served\s+"([^"]+)"/i);
+  if (match) return match[1].toLowerCase();
+  // Sem aviso explícito, NVI é sabidamente substituída por ONBV na Midvash.
+  if (String(requested).toLowerCase() === 'nvi') return 'onbv';
+  return String(requested).toLowerCase();
+}
+
+function servedTranslationName(served) {
+  return SERVED_TRANSLATION_NAMES[served] || served.toUpperCase();
+}
+
+async function fetchWithTimeout(url, ms = 15000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchChapterFromMidvash(translation, apiBookId, chapter) {
+  const response = await fetchWithTimeout(
+    `https://api.midvash.com/v1/${translation}/${apiBookId}/${chapter}`
+  );
+  if (!response.ok) throw new Error('Fonte bíblica indisponível');
+  const payload = await response.json();
+  const { data } = payload;
+  return {
+    chapter,
+    verses: (data.verses || []).map((text, index) => ({
+      verse: Number(data.verse || 1) + index,
+      text
+    })),
+    servedTranslation: resolveServedTranslation(translation, payload)
+  };
+}
+
 
 const fallbackTranslations = [
-  { id: 'nvi', name: 'Nova Versão Internacional', language: 'pt-BR' },
+  { id: 'nvi', name: 'Nova Versão Internacional (servida como ONBV — a fonte não tem NVI)', language: 'pt-BR' },
   { id: 'ra', name: 'Almeida Revista e Atualizada', language: 'pt-BR' },
   { id: 'acf', name: 'Almeida Corrigida Fiel', language: 'pt-BR' },
   { id: 'ara', name: 'Almeida Revista e Atualizada (ARA)', language: 'pt-BR' },
@@ -140,8 +192,55 @@ router.get('/translations', auth, async (req, res) => {
   }
 });
 
+// GET /api/bible/:translation/:book — Livro inteiro numa requisição.
+// O download offline antigo fazia 1 request por capítulo (1.189 no total);
+// com esta rota são 66 requests (1 por livro), com capítulos em paralelo.
+router.get('/:translation/:book', auth, async (req, res, next) => {
+  // /genesis/1 é capítulo, não livro: deixa a rota de capítulo tratar.
+  if (/^\d+$/.test(req.params.book)) return next();
+  const book = books.find(item => item.id === normalizeBookSlug(req.params.book));
+  const translation = String(req.params.translation || 'nvi').toLowerCase();
+  if (!book) {
+    return res.status(400).json({ message: 'Livro inválido' });
+  }
+  try {
+    const apiBookId = book.apiId || book.id;
+    const chapterNumbers = Array.from({ length: book.chapters }, (_, i) => i + 1);
+    const chapters = [];
+    const CONCURRENCY = 5;
+    for (let i = 0; i < chapterNumbers.length; i += CONCURRENCY) {
+      const batch = chapterNumbers.slice(i, i + CONCURRENCY);
+      const results = await Promise.allSettled(
+        batch.map(ch => fetchChapterFromMidvash(translation, apiBookId, ch))
+      );
+      for (const result of results) {
+        if (result.status === 'fulfilled' && result.value.verses.length) {
+          chapters.push(result.value);
+        }
+      }
+    }
+    if (!chapters.length) {
+      return res.status(502).json({ message: 'Não foi possível carregar este livro agora' });
+    }
+    const served = chapters[0].servedTranslation || translation;
+    res.json({
+      book: book.name,
+      bookId: book.id,
+      chapters: chapters.sort((a, b) => a.chapter - b.chapter),
+      totalChapters: book.chapters,
+      chaptersLoaded: chapters.length,
+      translation,
+      servedTranslation: served,
+      translationName: servedTranslationName(served),
+      source: 'Midvash'
+    });
+  } catch (err) {
+    res.status(502).json({ message: 'Não foi possível carregar este livro agora' });
+  }
+});
+
 router.get('/:book/:chapter', auth, async (req, res) => {
-  const book = books.find(item => item.id === req.params.book);
+  const book = books.find(item => item.id === normalizeBookSlug(req.params.book));
   const chapter = Number(req.params.chapter);
 
   if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters) {
@@ -151,9 +250,11 @@ router.get('/:book/:chapter', auth, async (req, res) => {
   try {
     const translation = req.query.translation || 'nvi';
     const apiBookId = book.apiId || book.id;
-    const response = await fetch(`https://api.midvash.com/v1/${translation}/${apiBookId}/${chapter}`);
+    const response = await fetchWithTimeout(`https://api.midvash.com/v1/${translation}/${apiBookId}/${chapter}`);
     if (!response.ok) throw new Error('Fonte bíblica indisponível');
-    const { data, meta } = await response.json();
+    const payload = await response.json();
+    const { data } = payload;
+    const servedTranslation = resolveServedTranslation(translation, payload);
     const reading = await BibleReading.exists({ user: req.user._id, book: book.id, chapter });
 
     // Update book progress
@@ -176,7 +277,8 @@ router.get('/:book/:chapter', auth, async (req, res) => {
       reference: `${book.name} ${chapter}`,
       verses: data.verses.map((text, index) => ({ verse: data.verse + index, text })),
       translation,
-      translationName: translation.toUpperCase(),
+      servedTranslation,
+      translationName: servedTranslationName(servedTranslation),
       source: 'Midvash',
       completed: Boolean(reading),
       xpReward: 10
@@ -200,7 +302,7 @@ router.post('/:book/:chapter/complete', auth, async (req, res) => {
 
     if (!existing) {
       await BibleReading.create({ user: user._id, book: book.id, chapter });
-      user.xp += 10;
+      await addXp(user, 10, 'bible');
       user.applyDailyStreak();
       await user.save();
     }
