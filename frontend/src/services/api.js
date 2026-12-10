@@ -28,8 +28,13 @@ function resolveApiBaseUrl() {
     return productionApiUrl;
   }
 
+  // A API mora no backend dedicado (meucaminhoback.onrender.com): o host
+  // do front (meucaminho.onrender.com) NÃO serve /api — POST /api/auth/login
+  // lá devolve 200 vazio, o login "passa" sem token e o guarda devolve o
+  // usuário para /login (o "pisca e volta"). Por isso o fallback também
+  // aponta para o backend, e não para `https://${currentHost}/api`.
   if (currentHost && !isLocalHost) {
-    return `https://${currentHost}/api`;
+    return productionApiUrl;
   }
 
   return localApiUrl;
