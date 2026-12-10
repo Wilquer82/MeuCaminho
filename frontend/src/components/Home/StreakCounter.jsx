@@ -10,7 +10,7 @@ export default function StreakCounter({ streak, bestStreak }) {
       border: '1px solid var(--accent2)'
     }}>
       <span className="flicker" style={{ fontSize: 16 }}>🔥</span>
-      <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent2)' }}>
+      <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent2-text)' }}>
         {streak} dias
       </span>
       {bestStreak && bestStreak > streak && (

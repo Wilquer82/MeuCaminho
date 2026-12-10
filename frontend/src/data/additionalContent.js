@@ -14,6 +14,7 @@ export const additionalContent = [
     source: 'Conteúdo local em JSON / CMS',
     description: 'Credos, doutrinas e estudos sistemáticos com estrutura leve e organizada.',
     accent: 'var(--premium)',
+    accentDark: '#7c3aed', /* pílula no escuro: branco sobre #7c3aed = 5,70:1 (decisão §7.2) */
     onlineLabel: 'Mais em Teologia',
     onlineUrl: 'https://www.bibliaonline.com.br/'
   },
@@ -24,6 +25,7 @@ export const additionalContent = [
     source: 'Bible Odyssey',
     description: 'Contexto histórico, geografia, cultura e achados arqueológicos relevantes.',
     accent: '#7c3aed',
+    accentDark: '#7c3aed', /* já passa: branco sobre #7c3aed = 5,70:1 */
     onlineLabel: 'Mais em Arqueologia',
     onlineUrl: 'https://www.bibleodyssey.org/'
   },
@@ -34,6 +36,7 @@ export const additionalContent = [
     source: 'BibleProject Lexicon',
     description: 'Estudo de termos originais em hebraico e grego com apoio lexical.',
     accent: '#0d9488',
+    accentDark: '#0f766e', /* pílula no escuro: branco sobre #0f766e = 5,47:1 (decisão §7.2) */
     onlineLabel: 'Mais em Lexicon',
     onlineUrl: 'https://bibleproject.com/'
   },
@@ -44,6 +47,7 @@ export const additionalContent = [
     source: 'Got Questions',
     description: 'Perguntas e respostas bíblicas em formato curto, claro e acessível.',
     accent: '#f59e0b',
+    accentDark: '#b45309', /* pílula no escuro: branco sobre #b45309 = 5,02:1 (decisão §7.2) */
     onlineLabel: 'Mais em Curiosidades',
     onlineUrl: 'https://www.gotquestions.org/'
   },
@@ -54,6 +58,7 @@ export const additionalContent = [
     source: 'BibleProject • YouTube',
     description: 'Conteúdo visual por tema, livro e contexto com playlist leve e offline-ready.',
     accent: '#ef4444',
+    accentDark: '#b91c1c', /* pílula no escuro: branco sobre #b91c1c = 6,47:1 (decisão §7.2) */
     onlineLabel: 'Mais vídeos',
     onlineUrl: 'https://www.youtube.com/results?search_query=bible+project'
   },
@@ -64,6 +69,7 @@ export const additionalContent = [
     source: 'Conteúdo local em JSON',
     description: 'Visão geral de livros bíblicos, temas centrais e trilhas de leitura.',
     accent: '#14b8a6',
+    accentDark: '#0f766e', /* pílula no escuro: branco sobre #0f766e = 5,47:1 (decisão §7.2) */
     onlineLabel: 'Mais estudos de livro',
     onlineUrl: 'https://www.bibliaonline.com.br/'
   },
@@ -74,6 +80,7 @@ export const additionalContent = [
     source: 'Conteúdo local em JSON',
     description: 'Devocionais curtos, oração e passos práticos para viver a fé no cotidiano.',
     accent: '#f97316',
+    accentDark: '#c2410c', /* pílula no escuro: branco sobre #c2410c = 5,18:1 (decisão §7.2) */
     onlineLabel: 'Mais práticas',
     onlineUrl: 'https://www.desiringgod.org/'
   }

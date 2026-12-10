@@ -877,7 +877,7 @@ export default function Bible() {
             style={{
               ...buttonStyle,
               marginTop: 0,
-              background: 'var(--accent2)',
+              background: 'var(--accent2-text)',
               flex: 1
             }}
           >
@@ -1063,7 +1063,7 @@ export default function Bible() {
                         padding: '2px 6px',
                         borderRadius: 4,
                         background: result.testament === 'VT' ? 'rgba(139,92,246,0.15)' : 'rgba(16,185,129,0.15)',
-                        color: result.testament === 'VT' ? 'var(--premium)' : 'var(--success)'
+                        color: result.testament === 'VT' ? 'var(--premium-text)' : 'var(--success)'
                       }}>
                         {result.testament}
                       </span>
@@ -1102,7 +1102,7 @@ export default function Bible() {
                 <h2 style={{ fontSize: 20, margin: 0 }}>{reading.reference}</h2>
                 <span style={{ color: 'var(--muted)', fontSize: 11 }}>{reading.translationName}</span>
               </div>
-              <span style={{ color: reading.completed ? 'var(--success)' : 'var(--accent2)', fontSize: 12, fontWeight: 700 }}>
+              <span style={{ color: reading.completed ? 'var(--success)' : 'var(--accent2-text)', fontSize: 12, fontWeight: 700 }}>
                 {reading.completed ? 'CONCLUÍDO' : `+${reading.xpReward} XP`}
               </span>
             </div>
@@ -1150,7 +1150,7 @@ export default function Bible() {
             <button type="button" onClick={completeReading} disabled={reading.completed} style={{ ...buttonStyle, flex: 1, opacity: reading.completed ? .6 : 1 }}>
               {reading.completed ? 'Leitura concluída' : 'Concluir leitura e ganhar XP'}
             </button>
-            <button type="button" onClick={goToNextChapter} style={{ ...buttonStyle, flex: 1, background: 'var(--accent2)' }}>
+            <button type="button" onClick={goToNextChapter} style={{ ...buttonStyle, flex: 1, background: 'var(--accent2-text)' }}>
               Próximo capítulo
             </button>
           </div>

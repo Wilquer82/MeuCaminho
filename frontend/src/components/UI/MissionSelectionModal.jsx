@@ -28,7 +28,7 @@ export default function MissionSelectionModal({ onSelect, isOpen, onClose }) {
       description: 'Novo Testamento',
       duration: '6 meses',
       icon: '📚',
-      color: '#8b5cf6'
+      color: 'var(--premium-text)'
     },
     {
       id: 'annual',

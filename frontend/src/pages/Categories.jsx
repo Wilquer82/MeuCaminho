@@ -154,9 +154,9 @@ const categoryBooks = {
 };
 
 const categories = [
-  { id: 'pentateuco', name: 'Pentateuco', icon: '📜', color: 'var(--accent2)', progress: 65, books: 'Gênesis a Deuteronômio · 5 livros', booksList: categoryBooks.pentateuco },
+  { id: 'pentateuco', name: 'Pentateuco', icon: '📜', color: 'var(--accent2-text)', progress: 65, books: 'Gênesis a Deuteronômio · 5 livros', booksList: categoryBooks.pentateuco },
   { id: 'juizes', name: 'Juízes & Reinado', icon: '⚔️', color: '#ba3b5b', progress: 30, books: 'Josué a 2 Crônicas · 9 livros', booksList: categoryBooks.juizes },
-  { id: 'poeticos', name: 'Livros Poéticos', icon: '🎵', color: 'var(--premium)', progress: 85, books: 'Jó, Salmos, Provérbios, Eclesiastes, Cantares', booksList: categoryBooks.poeticos },
+  { id: 'poeticos', name: 'Livros Poéticos', icon: '🎵', color: 'var(--premium-text)', progress: 85, books: 'Jó, Salmos, Provérbios, Eclesiastes, Cantares', booksList: categoryBooks.poeticos },
   { id: 'profetas', name: 'Profetas & Exílio', icon: '🔮', color: '#ba3b5b', progress: 20, books: 'Isaías a Malaquias · 17 livros', booksList: categoryBooks.profetas },
   { id: 'evangelhos', name: 'Evangelhos', icon: '✨', color: '#0d9488', progress: 45, books: 'Mateus, Marcos, Lucas, João', booksList: categoryBooks.evangelhos },
   { id: 'cartas', name: 'Cartas & Atos', icon: '✉️', color: '#ea580c', progress: 15, books: 'Atos, Romanos a Judas · 22 livros', booksList: categoryBooks.cartas },
@@ -347,7 +347,7 @@ export default function Categories() {
       }} />
 
       <p style={{
-        fontSize: 11, fontWeight: 700, color: 'var(--premium)',
+        fontSize: 11, fontWeight: 700, color: 'var(--premium-text)',
         margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.08em'
       }}>📚 Curso Extra · Teologia</p>
 
@@ -446,7 +446,7 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
                       width: 40, height: 40, borderRadius: '50%',
                       background: done ? 'var(--accent)' : isNext ? 'var(--card)' : 'var(--bg)',
                       border: done ? '2px solid var(--accent)' : isNext ? '3px solid var(--accent2)' : '2px solid var(--border)',
-                      color: done ? 'var(--on-accent)' : isNext ? 'var(--accent2)' : 'var(--muted)',
+                      color: done ? 'var(--on-accent)' : isNext ? 'var(--accent2-text)' : 'var(--muted)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 15, fontWeight: 800,
                       boxShadow: isNext ? '0 4px 0 rgba(217,119,6,.35)' : done ? '0 4px 0 rgba(29,90,45,.35)' : 'none'

@@ -4,8 +4,8 @@ import { useAuth } from '../context/AuthContext';
 
 const levels = [
   { id: 'basico', name: 'Revisão Básica', icon: '📖', color: 'var(--accent)', desc: 'Perguntas simples · 5 questões', xp: 15 },
-  { id: 'intermediario', name: 'Revisão Intermediária', icon: '💡', color: 'var(--accent2)', desc: 'Citações e contexto · 8 questões', xp: 25 },
-  { id: 'avancado', name: 'Revisão Avançada', icon: '🎓', color: 'var(--premium)', desc: 'Hebraico e contexto histórico · 10 questões', xp: 40 }
+  { id: 'intermediario', name: 'Revisão Intermediária', icon: '💡', color: 'var(--accent2-text)', desc: 'Citações e contexto · 8 questões', xp: 25 },
+  { id: 'avancado', name: 'Revisão Avançada', icon: '🎓', color: 'var(--premium-text)', desc: 'Hebraico e contexto histórico · 10 questões', xp: 40 }
 ];
 
 export default function Review() {
@@ -223,7 +223,7 @@ export default function Review() {
           borderRadius: 14, padding: 12, textAlign: 'center'
         }}>
           <p style={{ fontSize: 10, color: 'var(--muted)', margin: 0, textTransform: 'uppercase' }}>Sequência</p>
-          <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent2)', margin: 0 }}>8</p>
+          <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent2-text)', margin: 0 }}>8</p>
           <p style={{ fontSize: 10, color: 'var(--muted)', margin: 0 }}>acertos</p>
         </div>
       </div>

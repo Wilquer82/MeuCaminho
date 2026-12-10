@@ -144,6 +144,24 @@ test('reset de senha com token válido troca a senha e o token é de uso único'
   assert.equal(reuse.status, 400);
 });
 
+test('reset de senha com token expirado é rejeitado (400)', async () => {
+  await register('user5@teste.com', 'senhaAntiga123');
+  const user = await User.findOne({ email: 'user5@teste.com' });
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  user.resetPasswordToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+  user.resetPasswordExpires = new Date(Date.now() - 60 * 1000); // expirou há 1 min
+  await user.save();
+
+  const reset = await post('/api/auth/reset-password', { token: rawToken, password: 'senhaNova123' });
+  assert.equal(reset.status, 400);
+  const body = await reset.json();
+  assert.match(body.message, /inválido ou expirado/i);
+
+  // A senha antiga continua valendo.
+  const login = await post('/api/auth/login', { email: 'user5@teste.com', password: 'senhaAntiga123' });
+  assert.equal(login.status, 200);
+});
+
 test('rotas protegidas sem token devolvem 401', async () => {
   assert.equal((await get('/api/auth/me')).status, 401);
   assert.equal((await post('/api/achievements/seed', {})).status, 401);

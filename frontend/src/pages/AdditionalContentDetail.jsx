@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { additionalContent, studyContent, practiceContent } from '../data/additionalContent';
 import { teologiaContent } from '../data/teologiaContent';
 import { archaeologyContent } from '../data/archaeologyContent';
@@ -9,14 +10,19 @@ import { videosContent } from '../data/videosContent';
 import ReviewStudy from './ReviewStudy';
 
 const moduleMap = {
-  review: { label: 'Review', items: [], accent: '#0ea5e9' },
-  teologia: { label: 'Teologia', items: teologiaContent, accent: 'var(--premium)' },
-  arqueologia: { label: 'Arqueologia', items: archaeologyContent, accent: '#7c3aed' },
-  lexicon: { label: 'Lexicon', items: lexiconContent, accent: '#0d9488' },
-  curiosidades: { label: 'Curiosidades', items: curiosityContent, accent: '#f59e0b' },
-  videos: { label: 'Vídeos', items: videosContent, accent: '#ef4444' },
-  estudos: { label: 'Estudos de livro', items: studyContent, accent: '#14b8a6' },
-  pratica: { label: 'Prática espiritual', items: practiceContent, accent: '#f97316' }
+  // accent: fundo no claro · accentDark: fundo no escuro (decisão §7.2 — texto branco
+  // sobre accentDark: teologia/arqueologia 5,70:1, lexicon/estudos 5,47:1,
+  // curiosidades 5,02:1, vídeos 6,47:1, prática 5,18:1).
+  // Teologia usa var(--premium-text) como accent: no claro é #7c3aed (texto 5,70:1
+  // e fundo de pílula 5,70:1) e no escuro #a78bfa (texto 6,01:1) — decisão §7.3.
+  review: { label: 'Review', items: [], accent: '#0ea5e9', accentDark: '#0369a1' },
+  teologia: { label: 'Teologia', items: teologiaContent, accent: 'var(--premium-text)', accentDark: '#7c3aed' },
+  arqueologia: { label: 'Arqueologia', items: archaeologyContent, accent: '#7c3aed', accentDark: '#7c3aed' },
+  lexicon: { label: 'Lexicon', items: lexiconContent, accent: '#0d9488', accentDark: '#0f766e' },
+  curiosidades: { label: 'Curiosidades', items: curiosityContent, accent: '#f59e0b', accentDark: '#b45309' },
+  videos: { label: 'Vídeos', items: videosContent, accent: '#ef4444', accentDark: '#b91c1c' },
+  estudos: { label: 'Estudos de livro', items: studyContent, accent: '#14b8a6', accentDark: '#0f766e' },
+  pratica: { label: 'Prática espiritual', items: practiceContent, accent: '#f97316', accentDark: '#c2410c' }
 };
 
 export default function AdditionalContentDetail() {
@@ -34,7 +40,12 @@ export default function AdditionalContentDetail() {
     };
   }, []);
 
+  const { theme } = useAuth();
+  const isDark = theme === 'dark';
+
   const active = useMemo(() => moduleMap[module] || moduleMap.teologia, [module]);
+  // Fundo com conteúdo branco (ícone): variante escura só no tema escuro (§7.2).
+  const activeBg = isDark ? (active.accentDark || active.accent) : active.accent;
   const metadata = additionalContent.find(item => item.id === module) || additionalContent[0];
   const moreLink = metadata?.onlineUrl || null;
 
@@ -89,7 +100,7 @@ export default function AdditionalContentDetail() {
             width: 52,
             height: 52,
             borderRadius: 16,
-            background: `linear-gradient(135deg, ${active.accent}, rgba(255,255,255,0.16))`,
+            background: `linear-gradient(135deg, ${activeBg}, rgba(255,255,255,0.16))`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

@@ -98,7 +98,7 @@ export default function About() {
 
       {/* Contato Dev */}
       <div style={{
-        background: 'linear-gradient(135deg, var(--premium), #6366f1)',
+        background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
         borderRadius: 16, padding: 18, marginBottom: 20, color: '#fff'
       }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 8px' }}>💌 Fale com o desenvolvedor</h2>
@@ -108,7 +108,10 @@ export default function About() {
         </p>
         <a href="mailto:verbovivo.app@gmail.com" style={{
           display: 'inline-block', padding: '10px 20px', borderRadius: 10,
-          background: '#fff', color: 'var(--premium)', textDecoration: 'none',
+          background: '#fff', color: '#7c3aed', textDecoration: 'none',
+          // Roxo fixo #7c3aed: o fundo do botão é branco fixo nos dois temas,
+          // então var(--premium-text) falharia no escuro (#a78bfa sobre #fff = 2,87:1).
+          // #7c3aed sobre #fff: 5,70:1 nos dois temas.
           fontSize: 13, fontWeight: 700
         }}>📧 fox.tail.cons@gmail.com</a>
       </div>
