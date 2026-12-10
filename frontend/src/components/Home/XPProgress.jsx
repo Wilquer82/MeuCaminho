@@ -12,7 +12,7 @@ export default function XPProgress({ xp, level, nextLevelXp = 2000 }) {
 
   return (
     <div style={{
-      background: 'linear-gradient(135deg, var(--accent), #1a5c20)',
+      background: 'var(--gradient-accent)',
       borderRadius: 18,
       padding: 16,
       color: '#fff',

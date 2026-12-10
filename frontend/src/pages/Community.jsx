@@ -110,7 +110,7 @@ export default function Community() {
         <div style={{
           position: 'fixed', top: '50%', left: '50%',
           transform: 'translate(-50%, -50%)',
-          background: 'var(--accent)', color: '#fff',
+          background: 'var(--accent)', color: 'var(--on-accent)',
           padding: '14px 20px', borderRadius: 14, fontSize: 14, fontWeight: 600,
           zIndex: 1000, boxShadow: '0 10px 40px rgba(41,122,46,.4)',
           animation: 'bounceIn .3s ease'

@@ -240,7 +240,7 @@ export default function Categories() {
             width: '100%',
             border: 'none',
             borderRadius: 10,
-            background: 'linear-gradient(135deg, var(--accent), #1a5c20)',
+            background: 'var(--gradient-accent)',
             color: '#fff',
             fontWeight: 700,
             padding: '10px 12px',
@@ -252,7 +252,7 @@ export default function Categories() {
       </div>
 
       <div className="card-tap" style={{
-        background: 'linear-gradient(135deg, var(--accent), #1a5c20)',
+        background: 'var(--gradient-accent)',
         borderRadius: 16, padding: 14, marginBottom: 14, color: '#fff',
         cursor: 'pointer'
       }}>
@@ -355,7 +355,7 @@ export default function Categories() {
         className="card-tap"
         onClick={() => navigate('/extras')}
         style={{
-          background: 'linear-gradient(135deg, var(--premium-soft), #fff)',
+          background: 'linear-gradient(135deg, var(--premium-soft), var(--card))',
           border: '1px solid var(--premium)', borderRadius: 14,
           padding: 12, display: 'flex', alignItems: 'center', gap: 10,
           cursor: 'pointer'
@@ -420,7 +420,7 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
           <p style={{
             fontSize: 11, color: 'var(--muted)', margin: '2px 0 6px'
           }}>{category.books}</p>
-          <div style={{ height: 4, background: 'rgba(0,0,0,.06)', borderRadius: 2, overflow: 'hidden' }}>
+          <div style={{ height: 4, background: 'var(--track)', borderRadius: 2, overflow: 'hidden' }}>
             <div style={{
               height: '100%', width: `${progress}%`,
               background: category.color, borderRadius: 2
@@ -444,9 +444,9 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
                     title={lesson.title}
                     style={{
                       width: 40, height: 40, borderRadius: '50%',
-                      background: done ? 'var(--accent)' : isNext ? '#fff' : 'var(--bg)',
+                      background: done ? 'var(--accent)' : isNext ? 'var(--card)' : 'var(--bg)',
                       border: done ? '2px solid var(--accent)' : isNext ? '3px solid var(--accent2)' : '2px solid var(--border)',
-                      color: done ? '#fff' : isNext ? 'var(--accent2)' : 'var(--muted)',
+                      color: done ? 'var(--on-accent)' : isNext ? 'var(--accent2)' : 'var(--muted)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 15, fontWeight: 800,
                       boxShadow: isNext ? '0 4px 0 rgba(217,119,6,.35)' : done ? '0 4px 0 rgba(29,90,45,.35)' : 'none'
@@ -461,7 +461,7 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
               );
             })}
           </div>
-          <div style={{ height: 6, background: 'rgba(0,0,0,.06)', borderRadius: 3, overflow: 'hidden', marginTop: 8 }}>
+          <div style={{ height: 6, background: 'var(--track)', borderRadius: 3, overflow: 'hidden', marginTop: 8 }}>
             <div style={{ height: '100%', width: `${sortedLessons.length ? Math.round((completedCount / sortedLessons.length) * 100) : 0}%`, background: 'var(--accent)', borderRadius: 3 }} />
           </div>
         </div>

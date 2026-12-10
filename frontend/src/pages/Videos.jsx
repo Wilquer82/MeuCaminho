@@ -254,7 +254,7 @@ export default function Videos() {
                 padding: '6px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600,
                 border: filter === f.id ? '1px solid transparent' : '1px solid var(--border)',
                 background: filter === f.id ? 'var(--accent)' : 'var(--card)',
-                color: filter === f.id ? '#fff' : 'var(--muted)',
+                color: filter === f.id ? 'var(--on-accent)' : 'var(--muted)',
                 cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit'
               }}
             >{f.label}</button>
@@ -277,7 +277,7 @@ export default function Videos() {
                 padding: '6px 12px', borderRadius: 20, fontSize: 12, fontWeight: 600,
                 border: bookFilter === f.id ? '1px solid transparent' : '1px solid var(--border)',
                 background: bookFilter === f.id ? 'var(--premium)' : 'var(--card)',
-                color: bookFilter === f.id ? '#fff' : 'var(--muted)',
+                color: bookFilter === f.id ? 'var(--on-accent)' : 'var(--muted)',
                 cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit'
               }}
             >{f.label}</button>
@@ -310,7 +310,7 @@ export default function Videos() {
               padding: '4px 10px',
               fontSize: 12,
               fontWeight: 700,
-              color: '#dc2626'
+              color: 'var(--danger)'
             }}>
               +{Math.min(watchedVideos.length * 5, 50)} XP
             </div>
@@ -383,7 +383,7 @@ export default function Videos() {
             }}>{featured.duration}</span>
             <span style={{
               position: 'absolute', top: 8, right: 10,
-              background: 'var(--accent)', color: '#fff',
+              background: 'var(--accent)', color: 'var(--on-accent)',
               fontSize: 9, fontWeight: 700, padding: '3px 8px', borderRadius: 8
             }}>YOUTUBE</span>
           </div>
@@ -454,7 +454,7 @@ export default function Videos() {
         background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)',
         textAlign: 'center'
       }}>
-        <p style={{ fontSize: 11, color: '#ef4444', margin: 0, fontWeight: 600 }}>
+        <p style={{ fontSize: 11, color: 'var(--danger)', margin: 0, fontWeight: 600 }}>
           ▶️ Todos os vídeos abrem no YouTube
         </p>
         <p style={{ fontSize: 10, color: 'var(--muted)', margin: '4px 0 0' }}>

@@ -46,7 +46,7 @@ export default function About() {
       <div style={{ textAlign: 'center', padding: '24px 0 16px' }}>
         <div style={{
           width: 72, height: 72, borderRadius: 20,
-          background: 'linear-gradient(135deg, var(--accent), #1a5c20)',
+          background: 'var(--gradient-accent)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           margin: '0 auto 14px', fontSize: 36, color: '#fff'
         }}>📖</div>
@@ -59,12 +59,12 @@ export default function About() {
         borderRadius: 16, padding: 18, marginBottom: 20
       }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 10px' }}>Sobre o app</h2>
-        <p style={{ fontSize: 14, lineHeight: 1.7, color: '#334155', margin: 0 }}>
+        <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--text)', margin: 0 }}>
           O <strong>Meu Caminho de Luz</strong> é um aplicativo gamificado de leitura bíblica.
           Nossa missão é tornar a leitura da
           Palavra de Deus um hábito diário prazeroso e consistente.
         </p>
-        <p style={{ fontSize: 14, lineHeight: 1.7, color: '#334155', margin: '12px 0 0' }}>
+        <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--text)', margin: '12px 0 0' }}>
           Com planos de leitura estruturados, sistema de XP e conquistas,
           missões em dupla, vídeos do BibleProject, módulo de Teologia Básica
           e dicas de hebraico, queremos ajudar você a crescer na fé a cada dia.
@@ -208,7 +208,7 @@ export default function About() {
           disabled={sending}
           style={{
             width: '100%', padding: 14, borderRadius: 12, border: 'none',
-            background: 'var(--accent)', color: '#fff',
+            background: 'var(--accent)', color: 'var(--on-accent)',
             fontSize: 14, fontWeight: 700,
             cursor: sending ? 'not-allowed' : 'pointer',
             opacity: sending ? .6 : 1

@@ -23,7 +23,7 @@ export default function DailyMissionBoard() {
 
   return (
     <div style={{
-      background: 'linear-gradient(135deg, #f0fdf4, #dbeafe)',
+      background: 'var(--mission-bg)',
       borderRadius: 14,
       padding: 16,
       marginBottom: 16,
@@ -47,11 +47,11 @@ export default function DailyMissionBoard() {
         gap: 10
       }}>
         <div style={{
-          background: '#fff',
+          background: 'var(--card)',
           borderRadius: 10,
           padding: 12,
           textAlign: 'center',
-          border: '1px solid #e5e7eb'
+          border: '1px solid var(--border)'
         }}>
           <div style={{ fontSize: 24, marginBottom: 4 }}>📖</div>
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
@@ -63,11 +63,11 @@ export default function DailyMissionBoard() {
         </div>
 
         <div style={{
-          background: '#fff',
+          background: 'var(--card)',
           borderRadius: 10,
           padding: 12,
           textAlign: 'center',
-          border: '1px solid #e5e7eb'
+          border: '1px solid var(--border)'
         }}>
           <div style={{ fontSize: 24, marginBottom: 4 }}>❓</div>
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
@@ -84,7 +84,7 @@ export default function DailyMissionBoard() {
         fontSize: 11,
         color: 'var(--muted)',
         padding: '8px 10px',
-        background: '#f3f4f6',
+        background: 'var(--track)',
         borderRadius: 8,
         textAlign: 'center'
       }}>

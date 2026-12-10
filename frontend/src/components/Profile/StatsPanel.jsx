@@ -48,7 +48,7 @@ export default function StatsPanel() {
           <span style={{ fontSize: 13, fontWeight: 700 }}>📖 Bíblia lida</span>
           <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>{stats.biblePercentage || 0}%</span>
         </div>
-        <div style={{ height: 8, background: 'rgba(0,0,0,.08)', borderRadius: 4, overflow: 'hidden' }}>
+        <div style={{ height: 8, background: 'var(--track)', borderRadius: 4, overflow: 'hidden' }}>
           <div style={{ height: '100%', width: `${stats.biblePercentage || 0}%`, background: 'linear-gradient(90deg, var(--accent), #4caf50)', borderRadius: 4 }} />
         </div>
         <p style={{ fontSize: 11, color: 'var(--muted)', margin: '6px 0 0' }}>

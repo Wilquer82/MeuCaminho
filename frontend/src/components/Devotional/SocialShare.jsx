@@ -140,7 +140,7 @@ export default function SocialShare({ devotional, lesson, xp, streak }) {
           >
             <div style={{
               width: 48, height: 48, borderRadius: '50%',
-              background: 'var(--muted)', color: '#fff',
+              background: 'var(--muted)', color: 'var(--bg)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 20, marginBottom: 4
             }}>⋮</div>

@@ -235,7 +235,7 @@ export default function Theology() {
               borderRadius: 10,
               border: 'none',
               background: isReadingCompleted ? 'var(--success)' : 'var(--premium)',
-              color: '#fff',
+              color: 'var(--on-accent)',
               fontWeight: 700,
               fontSize: 14,
               cursor: isReadingCompleted ? 'default' : 'pointer',
@@ -296,16 +296,16 @@ function UnitCard({ unit, isPremium, isSelected, onSelect, isCompleted }) {
   const styles = {
     completed: {
       bg: 'var(--card)', border: '1px solid var(--accent)',
-      iconBg: 'var(--accent)', iconColor: '#fff'
+      iconBg: 'var(--accent)', iconColor: 'var(--on-accent)'
     },
     current: {
-      bg: 'linear-gradient(135deg, var(--premium-soft), #fff)',
+      bg: 'linear-gradient(135deg, var(--premium-soft), var(--card))',
       border: '1px solid var(--premium)',
-      iconBg: 'var(--premium)', iconColor: '#fff'
+      iconBg: 'var(--premium)', iconColor: 'var(--on-accent)'
     },
     locked: {
       bg: 'var(--card)', border: '1px solid var(--border)',
-      iconBg: 'rgba(0,0,0,.06)', iconColor: 'var(--muted)', opacity: isLocked ? .6 : 1
+      iconBg: 'var(--track)', iconColor: 'var(--muted)', opacity: isLocked ? .6 : 1
     }
   };
 
@@ -316,7 +316,7 @@ function UnitCard({ unit, isPremium, isSelected, onSelect, isCompleted }) {
       className="card-tap"
       onClick={() => !isLocked && onSelect()}
       style={{
-        background: isSelected ? 'linear-gradient(135deg, var(--premium-soft), #fff)' : s.bg, 
+        background: isSelected ? 'linear-gradient(135deg, var(--premium-soft), var(--card))' : s.bg, 
         border: isSelected ? '2px solid var(--premium)' : s.border,
         borderRadius: 14, padding: 12, marginBottom: 10,
         display: 'flex', alignItems: 'center', gap: 10,

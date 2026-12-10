@@ -134,7 +134,7 @@ export default function App() {
                 borderRadius: 10,
                 padding: '10px 12px',
                 background: 'var(--accent)',
-                color: '#fff',
+                color: 'var(--on-accent)',
                 fontWeight: 700,
                 cursor: 'pointer'
               }}

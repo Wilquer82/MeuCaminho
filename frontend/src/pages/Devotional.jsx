@@ -91,14 +91,14 @@ export default function Devotional() {
         </h1>
         <span style={{
           display: 'inline-block', fontSize: 11, fontWeight: 600,
-          background: 'var(--accent)', color: '#fff',
+          background: 'var(--accent)', color: 'var(--on-accent)',
           padding: '4px 12px', borderRadius: 20
         }}>{devotional.category}</span>
       </div>
 
       {/* Versículo em destaque */}
       <div style={{
-        background: 'linear-gradient(135deg, var(--accent), #1a5c20)',
+        background: 'var(--gradient-accent)',
         borderRadius: 20, padding: 24, marginBottom: 20, color: '#fff',
         position: 'relative', overflow: 'hidden'
       }}>
@@ -123,7 +123,7 @@ export default function Devotional() {
       {/* Reflexão */}
       <div style={{ marginBottom: 20 }}>
         <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 10px' }}>📖 Reflexão</h3>
-        <p style={{ fontSize: 14, lineHeight: 1.75, color: '#334155', margin: 0 }}>
+        <p style={{ fontSize: 14, lineHeight: 1.75, color: 'var(--text)', margin: 0 }}>
           {devotional.reflection}
         </p>
       </div>
@@ -148,7 +148,7 @@ export default function Devotional() {
       {devotional.prayer && (
         <div style={{
           background: 'var(--accent-soft)',
-          border: '1px solid rgba(41,122,46,.2)',
+          border: '1px solid var(--accent-border)',
           borderRadius: 16, padding: 16, marginBottom: 20
         }}>
           <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', margin: '0 0 8px' }}>
@@ -170,8 +170,8 @@ export default function Devotional() {
         style={{
           width: '100%', marginTop: 20, padding: 16, borderRadius: 14,
           border: 'none', fontSize: 15, fontWeight: 700, cursor: completed ? 'default' : 'pointer',
-          background: completed ? '#e5e7eb' : 'var(--accent)',
-          color: completed ? 'var(--muted)' : '#fff'
+          background: completed ? 'var(--track)' : 'var(--accent)',
+          color: completed ? 'var(--muted)' : 'var(--on-accent)'
         }}
       >
         {completed ? '✓ Devocional concluído (+10 XP)' : 'Marcar como lido +10 XP'}
