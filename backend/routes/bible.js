@@ -3,9 +3,28 @@ const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const BibleReading = require('../models/BibleReading');
+const ReadingSession = require('../models/ReadingSession');
 const User = require('../models/User');
 const { normalizeBookSlug } = require('../utils/slug');
 const { addXp } = require('../utils/xp');
+
+// Minutos de leitura: o front mede o tempo na página do capítulo e envia
+// segundos inteiros (1–3600 por envio). Cada envio vira um ReadingSession;
+// GET /progress/stats soma os segundos e devolve minutos. Não há sessão
+// aberta/fechada com startedAt/endedAt: um doc por pedaço de leitura evita
+// sessão pendurada quando a aba morre ou o app vai para o fundo.
+function parseReadingSeconds(value) {
+  const seconds = Math.floor(Number(value));
+  if (!Number.isFinite(seconds) || seconds < 1 || seconds > 3600) return null;
+  return seconds;
+}
+
+async function recordReadingTime(userId, book, chapter, seconds) {
+  const valid = parseReadingSeconds(seconds);
+  if (valid === null) return null;
+  await ReadingSession.create({ user: userId, book, chapter, seconds: valid });
+  return valid;
+}
 
 // Tradução realmente servida pela fonte Midvash.
 // VERIFICADO em 10/12/2026: GET /v1/nvi/genesis/1 responde
@@ -289,6 +308,25 @@ router.get('/:book/:chapter', auth, async (req, res) => {
   }
 });
 
+router.post('/:book/:chapter/reading-time', auth, async (req, res) => {
+  const book = books.find(item => item.id === req.params.book);
+  const chapter = Number(req.params.chapter);
+
+  if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters) {
+    return res.status(400).json({ message: 'Livro ou capítulo inválido' });
+  }
+
+  try {
+    const seconds = await recordReadingTime(req.user._id, book.id, chapter, req.body?.seconds);
+    if (seconds === null) {
+      return res.status(400).json({ message: 'Informe seconds entre 1 e 3600.' });
+    }
+    res.json({ success: true, secondsRecorded: seconds });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
 router.post('/:book/:chapter/complete', auth, async (req, res) => {
   const book = books.find(item => item.id === req.params.book);
   const chapter = Number(req.params.chapter);
@@ -308,7 +346,14 @@ router.post('/:book/:chapter/complete', auth, async (req, res) => {
       await user.save();
     }
 
-    res.json({ success: true, xpEarned: existing ? 0 : 10, newXp: user.xp, newStreak: user.streak });
+    // Tempo lido nesta visualização do capítulo, se o front mediu.
+    // Registra mesmo quando o capítulo já estava concluído (releitura
+    // também é tempo de leitura); segundos inválidos são só ignorados.
+    const secondsRecorded = await recordReadingTime(
+      req.user._id, book.id, chapter, req.body?.readingSeconds
+    );
+
+    res.json({ success: true, xpEarned: existing ? 0 : 10, newXp: user.xp, newStreak: user.streak, secondsRecorded });
   } catch (err) {
     if (err.code === 11000) {
       const user = await User.findById(req.user._id);

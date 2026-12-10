@@ -338,6 +338,25 @@ export default function Bible() {
   const [savingVersion, setSavingVersion] = useState(false);
   const [downloadedVersions, setDownloadedVersions] = useState([]);
   const [favorites, setFavorites] = useState(() => getFavorites());
+
+  // Minutos de leitura: marca quando o capítulo passa a ser exibido.
+  // Ao concluir, os segundos vão junto no POST complete; ao trocar de
+  // capítulo (ou sair da página) sem concluir, o tempo é enviado pelo
+  // POST reading-time — só a partir de 30 s, e uma única vez por capítulo.
+  const readingStartedAt = useRef(null);
+  const readingReported = useRef(false);
+
+  async function reportReadingTime() {
+    if (readingReported.current || !readingStartedAt.current) return;
+    const seconds = Math.floor((Date.now() - readingStartedAt.current) / 1000);
+    if (seconds < 30) return;
+    readingReported.current = true;
+    try {
+      await api.post(`/bible/${bookId}/${chapter}/reading-time`, { seconds });
+    } catch {
+      // Best-effort: falhar aqui não pode atrapalhar a leitura.
+    }
+  }
   const [offlineModeEnabled, setOfflineModeEnabled] = useState(() => localStorage.getItem(OFFLINE_MODE_KEY) === 'true');
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [hasPartialDownload, setHasPartialDownload] = useState(false);
@@ -558,7 +577,11 @@ export default function Bible() {
 
   useEffect(() => {
     if (!bookId) return;
+    readingStartedAt.current = Date.now();
+    readingReported.current = false;
     loadChapter(bookId, chapter);
+    // Ao trocar de capítulo/sair da página, registra o tempo lido aqui.
+    return () => { reportReadingTime(); };
   }, [bookId, chapter, translation]);
 
   useEffect(() => {
@@ -645,7 +668,14 @@ export default function Bible() {
   async function completeReading() {
     if (!reading || reading.completed) return;
     try {
-      const { data } = await api.post(`/bible/${bookId}/${chapter}/complete`);
+      const seconds = readingStartedAt.current
+        ? Math.floor((Date.now() - readingStartedAt.current) / 1000)
+        : 0;
+      const { data } = await api.post(
+        `/bible/${bookId}/${chapter}/complete`,
+        seconds > 0 ? { readingSeconds: seconds } : {}
+      );
+      readingReported.current = true;
       setReading(previous => ({ ...previous, completed: true }));
       setBooks(previous => previous.map(book => (
         book.id === bookId

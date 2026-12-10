@@ -35,7 +35,9 @@ export default function StatsPanel() {
     { icon: '📖', label: 'Capítulos lidos', value: `${stats.chaptersRead || 0} / ${stats.totalChapters || 1189}` },
     { icon: '🎯', label: 'Acerto no quiz', value: stats.quizAccuracy === null ? '—' : `${stats.quizAccuracy}%` },
     { icon: '✅', label: 'Missões cumpridas', value: stats.missionsCompleted ?? 0 },
-    { icon: '🥇', label: 'Posição na liga', value: stats.leagueTotal ? `#${stats.leaguePosition} de ${stats.leagueTotal}` : `#${stats.leaguePosition}` }
+    { icon: '⏱️', label: 'Minutos de leitura', value: stats.readingMinutes ?? 0 },
+    { icon: '🥇', label: 'Posição na liga', value: stats.leagueTotal ? `#${stats.leaguePosition} de ${stats.leagueTotal}` : `#${stats.leaguePosition}` },
+    { icon: stats.leagueTier === 'Ouro' ? '🥇' : stats.leagueTier === 'Prata' ? '🥈' : '🥉', label: 'Liga semanal', value: stats.leagueTier || 'Bronze' }
   ];
 
   return (

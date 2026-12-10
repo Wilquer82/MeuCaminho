@@ -4,10 +4,12 @@ const router = express.Router();
 const { auth } = require('../middleware/auth');
 const Progress = require('../models/Progress');
 const BibleReading = require('../models/BibleReading');
+const ReadingSession = require('../models/ReadingSession');
 const XpEvent = require('../models/XpEvent');
 const Mission = require('../models/Mission');
 const User = require('../models/User');
 const { getSaoPauloDayStart } = require('../utils/dateKey');
+const { tierForXpWeek } = require('../utils/league');
 
 const TOTAL_CHAPTERS = 1189;
 
@@ -104,6 +106,16 @@ router.get('/weekly-xp', auth, async (req, res) => {
   }
 });
 
+async function sumReadingSeconds(userId, since) {
+  const match = { user: userId };
+  if (since) match.createdAt = { $gte: since };
+  const agg = await ReadingSession.aggregate([
+    { $match: match },
+    { $group: { _id: null, total: { $sum: '$seconds' } } }
+  ]);
+  return agg[0]?.total || 0;
+}
+
 // GET /api/progress/stats — Painel de métricas estilo Duolingo/YouVersion
 router.get('/stats', auth, async (req, res) => {
   try {
@@ -112,13 +124,15 @@ router.get('/stats', auth, async (req, res) => {
 
     const todayStart = getSaoPauloDayStart();
     const weekStart = new Date(todayStart.getTime() - 6 * 86400000);
-    const [xpToday, xpWeek, totalChaptersRead, missionsCompleted, usersAhead, totalUsers] = await Promise.all([
+    const [xpToday, xpWeek, totalChaptersRead, missionsCompleted, usersAhead, totalUsers, readingSecondsTotal, readingSecondsWeek] = await Promise.all([
       sumXpSince(user._id, todayStart),
       sumXpSince(user._id, weekStart),
       BibleReading.countDocuments({ user: user._id }),
       Mission.countDocuments({ 'completedBy.user': user._id }),
       User.countDocuments({ xp: { $gt: user.xp || 0 } }),
-      User.countDocuments({})
+      User.countDocuments({}),
+      sumReadingSeconds(user._id),
+      sumReadingSeconds(user._id, weekStart)
     ]);
 
     const quizAnswered = user.quizAnswered || 0;
@@ -138,6 +152,9 @@ router.get('/stats', auth, async (req, res) => {
       quizCorrect: user.quizCorrect || 0,
       quizAccuracy: quizAnswered ? Math.round(((user.quizCorrect || 0) / quizAnswered) * 100) : null,
       missionsCompleted,
+      readingMinutes: Math.floor(readingSecondsTotal / 60),
+      readingMinutesWeek: Math.floor(readingSecondsWeek / 60),
+      leagueTier: tierForXpWeek(xpWeek),
       leaguePosition: usersAhead + 1,
       leagueTotal: totalUsers
     });
