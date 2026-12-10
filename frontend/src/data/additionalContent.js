@@ -1,5 +1,13 @@
 export const additionalContent = [
   {
+    id: 'review',
+    title: 'Review',
+    icon: '🔍',
+    source: 'Estudo aprofundado dentro do app',
+    description: 'Estudo aprofundado de uma passagem: texto bíblico, contexto histórico, léxico original e perguntas de reflexão — tudo dentro do app, sem sair daqui.',
+    accent: '#0ea5e9'
+  },
+  {
     id: 'teologia',
     title: 'Teologia',
     icon: '📚',
