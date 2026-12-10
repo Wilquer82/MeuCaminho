@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const Progress = require('../models/Progress');
@@ -51,7 +52,7 @@ router.get('/me', auth, async (req, res) => {
       .populate('completedLessons', 'title reference');
     res.json(progress);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -64,7 +65,7 @@ router.get('/category/:category', auth, async (req, res) => {
     }).populate('completedLessons');
     res.json(progress || { completedLessons: [], percentage: 0 });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -88,7 +89,7 @@ router.get('/summary', auth, async (req, res) => {
       bookProgress: user?.bookProgress || []
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -99,7 +100,7 @@ router.get('/weekly-xp', auth, async (req, res) => {
     const xpWeek = await sumXpSince(req.user._id, weekStart);
     res.json({ xpWeek, weekStart });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -141,7 +142,7 @@ router.get('/stats', auth, async (req, res) => {
       leagueTotal: totalUsers
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -158,7 +159,7 @@ router.get('/activity', auth, async (req, res) => {
 
     res.json([...new Set(readings.map(reading => new Date(reading.completedAt).getDate()))]);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

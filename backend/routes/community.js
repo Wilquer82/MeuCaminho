@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const User = require('../models/User');
@@ -10,7 +11,7 @@ router.get('/friends', auth, async (req, res) => {
       .populate('friends', 'name xp streak level');
     res.json(user.friends);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -23,7 +24,7 @@ router.get('/leaderboard', auth, async (req, res) => {
       .limit(20);
     res.json(users);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -40,7 +41,7 @@ router.post('/friends/:id/add', auth, async (req, res) => {
 
     res.json({ success: true, friends: user.friends });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -52,7 +53,7 @@ router.post('/friends/:id/celebrate', auth, async (req, res) => {
     await user.save();
     res.json({ success: true, xpEarned: 5, newXp: user.xp });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -70,7 +71,7 @@ router.get('/search', auth, async (req, res) => {
 
     res.json(users);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

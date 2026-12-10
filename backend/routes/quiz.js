@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const { authRateLimiter } = require('../middleware/rateLimit');
@@ -52,7 +53,7 @@ router.get('/', auth, async (req, res) => {
 
     res.json(sanitized);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -86,7 +87,7 @@ router.post('/answer', auth, authRateLimiter, async (req, res) => {
     });
 
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

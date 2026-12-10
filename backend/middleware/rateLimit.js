@@ -20,6 +20,34 @@ const checkDailyLimit = async (req, res, next) => {
 
 const rateLimitMap = new Map();
 
+// Limite estrito para login/cadastro: 10 tentativas por IP a cada 15 min.
+// AUDITORIA 27 (item 10): o authRateLimiter genérico só protegia as rotas
+// de conclusão/quiz — /login e /register aceitavam tentativas ilimitadas
+// (força bruta). Em memória: vale para 1 instância (o Render free roda 1);
+// com mais instâncias, migrar o contador para o Mongo/Redis.
+const loginAttempts = new Map();
+
+const loginRateLimiter = (req, res, next) => {
+  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000; // 15 minutos
+  const maxAttempts = 10;
+
+  const record = loginAttempts.get(ip);
+  if (!record || now > record.resetTime) {
+    loginAttempts.set(ip, { count: 1, resetTime: now + windowMs });
+    return next();
+  }
+
+  record.count++;
+  if (record.count > maxAttempts) {
+    res.set('Retry-After', Math.ceil((record.resetTime - now) / 1000));
+    return res.status(429).json({ message: 'Muitas tentativas de login. Tente novamente em alguns minutos.' });
+  }
+
+  next();
+};
+
 // Simple in-memory rate limiter for auth/quiz routes
 const authRateLimiter = (req, res, next) => {
   const ip = req.ip || req.connection.remoteAddress;
@@ -47,4 +75,10 @@ const authRateLimiter = (req, res, next) => {
   next();
 };
 
-module.exports = { checkDailyLimit, authRateLimiter };
+module.exports = {
+  checkDailyLimit,
+  authRateLimiter,
+  loginRateLimiter,
+  // Só para testes (limpa o contador entre cenários).
+  __resetLoginAttempts: () => loginAttempts.clear()
+};

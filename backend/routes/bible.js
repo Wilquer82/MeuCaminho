@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const BibleReading = require('../models/BibleReading');
@@ -157,7 +158,7 @@ router.get('/books', auth, async (req, res) => {
       completedChapters: completed.filter(item => item.book === book.id).length
     })));
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -313,7 +314,7 @@ router.post('/:book/:chapter/complete', auth, async (req, res) => {
       const user = await User.findById(req.user._id);
       return res.json({ success: true, xpEarned: 0, newXp: user.xp, newStreak: user.streak });
     }
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

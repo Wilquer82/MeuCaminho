@@ -4,7 +4,7 @@ const http = require('http');
 (async () => {
   const mongo = await MongoMemoryServer.create();
   process.env.MONGO_URI = mongo.getUri();
-  process.env.JWT_SECRET = 'test-secret';
+  process.env.JWT_SECRET = require('crypto').randomBytes(32).toString('hex'); // segredo efêmero, só para este processo de teste
   process.env.PORT = '3456';
 
   require('./server.js');

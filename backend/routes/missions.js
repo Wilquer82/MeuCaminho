@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const Mission = require('../models/Mission');
@@ -16,7 +17,7 @@ router.get('/', auth, async (req, res) => {
     const missions = await Mission.find(filter).sort({ createdAt: -1 });
     res.json(missions);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -42,7 +43,7 @@ router.get('/me/today', auth, async (req, res) => {
       devotionalCompleted
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -54,7 +55,7 @@ router.post('/:id/celebrate', auth, async (req, res) => {
     await user.save();
     res.json({ success: true, xpEarned: 5, newXp: user.xp });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -93,7 +94,7 @@ router.post('/:id/complete', auth, async (req, res) => {
       missionCompleted: mission.title
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

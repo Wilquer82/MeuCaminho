@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const Curiosity = require('../models/Curiosity');
@@ -11,7 +12,7 @@ router.get('/', auth, async (req, res) => {
     const curiosities = await Curiosity.find(filter).sort({ createdAt: -1 });
     res.json(curiosities);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -27,7 +28,7 @@ router.get('/random', auth, async (req, res) => {
     }
     res.json(curiosity);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 

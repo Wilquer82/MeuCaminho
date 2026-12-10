@@ -1,4 +1,5 @@
 const express = require('express');
+const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const { checkDailyLimit, authRateLimiter } = require('../middleware/rateLimit');
@@ -19,7 +20,7 @@ router.get('/', auth, async (req, res) => {
     const lessons = await Lesson.find(filter).sort({ unit: 1, order: 1 });
     res.json(lessons);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -56,7 +57,7 @@ router.get('/today', auth, checkDailyLimit, async (req, res) => {
       isReview: !nextLesson
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -69,7 +70,7 @@ router.get('/:id', auth, async (req, res) => {
     }
     res.json(lesson);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
@@ -132,7 +133,7 @@ router.post('/:id/complete', auth, authRateLimiter, checkDailyLimit, async (req,
     });
 
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
