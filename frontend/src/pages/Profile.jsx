@@ -190,7 +190,7 @@ export default function Profile() {
         }}>
           <Stat label="XP" value={(user.xp || 0).toLocaleString('pt-BR')} />
           <Stat label="Capítulos" value={readingStats.totalChaptersRead} />
-          <Stat label="Streak" value={`${user.streak || 0} dias`} color="var(--accent2)" />
+          <Stat label="Streak" value={`${user.streak || 0} dias`} color="var(--accent2-text)" />
           <Stat label="Congeladores" value={user.streakFreezes || 2} />
         </div>
       </div>
@@ -214,7 +214,7 @@ export default function Profile() {
           background: 'var(--premium-soft)', border: '1px solid var(--premium)',
           borderRadius: 16, padding: 16, marginBottom: 20, textAlign: 'center'
         }}>
-          <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--premium)', margin: '0 0 4px' }}>
+          <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--premium-text)', margin: '0 0 4px' }}>
             💎 Premium Ativo
           </p>
           {subscriptionStatus.subscriptionExpires && (

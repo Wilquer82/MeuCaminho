@@ -301,13 +301,13 @@ export default function Missions() {
             }}>
               <span style={{
                 fontSize: 10, fontWeight: 700,
-                color: mission.featured ? 'rgba(255,255,255,.9)' : 'var(--accent2)'
+                color: mission.featured ? 'rgba(255,255,255,.9)' : 'var(--accent2-text)'
               }}>
                 {mission.category}
               </span>
               <span style={{
                 fontSize: 10, fontWeight: 700,
-                color: mission.featured ? 'rgba(255,255,255,.9)' : 'var(--accent2)'
+                color: mission.featured ? 'rgba(255,255,255,.9)' : 'var(--accent2-text)'
               }}>
                 🏅 {mission.reward}
               </span>

@@ -142,7 +142,7 @@ export default function Theology() {
 
       {/* Cabeçalho do curso */}
       <div style={{
-        background: 'linear-gradient(135deg, var(--premium), #5b21b6)',
+        background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
         borderRadius: 16, padding: 16, marginBottom: 14, color: '#fff'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
@@ -173,7 +173,7 @@ export default function Theology() {
         }}>
           <span style={{ fontSize: 20 }}>🔒</span>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--premium)', margin: 0 }}>
+            <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--premium-text)', margin: 0 }}>
               Conteúdo Premium
             </p>
             <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0 }}>
@@ -195,7 +195,7 @@ export default function Theology() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
             <div>
               <p style={{
-                fontSize: 11, fontWeight: 700, color: 'var(--premium)',
+                fontSize: 11, fontWeight: 700, color: 'var(--premium-text)',
                 margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '.05em'
               }}>
                 Unidade {selectedUnit.id}
@@ -234,7 +234,7 @@ export default function Theology() {
               padding: 12,
               borderRadius: 10,
               border: 'none',
-              background: isReadingCompleted ? 'var(--success)' : 'var(--premium)',
+              background: isReadingCompleted ? 'var(--success)' : 'var(--premium-text)',
               color: 'var(--on-accent)',
               fontWeight: 700,
               fontSize: 14,
@@ -276,7 +276,7 @@ export default function Theology() {
         marginTop: 14, padding: 12, borderRadius: 12,
         background: 'var(--premium-soft)', border: '1px solid rgba(139,92,246,.2)'
       }}>
-        <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--premium)', margin: '0 0 4px' }}>
+        <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--premium-text)', margin: '0 0 4px' }}>
           📚 FONTES LEGÍTIMAS E GRATUITAS
         </p>
         <p style={{ fontSize: 11, margin: 0, lineHeight: 1.5 }}>

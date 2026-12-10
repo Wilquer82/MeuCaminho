@@ -363,6 +363,15 @@ export function AuthProvider({ children }) {
     if (typeof window !== 'undefined') {
       localStorage.setItem('theme', theme);
     }
+    // Decisão §7.4: theme-color / background-color acompanham o tema.
+    // Valores documentados (index.html nasce com os valores do tema claro):
+    //   claro: theme-color #1d5a2d (verde da marca) / background-color #f4f1ea (creme do splash)
+    //   escuro: theme-color #101713 / background-color #101713 (= --bg do tema escuro)
+    // O manifest.webmanifest mantém os valores claros (estático, sem JS).
+    const themeColor = theme === 'dark' ? '#101713' : '#1d5a2d';
+    const backgroundColor = theme === 'dark' ? '#101713' : '#f4f1ea';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
+    document.querySelector('meta[name="background-color"]')?.setAttribute('content', backgroundColor);
   }, [theme]);
 
   useEffect(() => {

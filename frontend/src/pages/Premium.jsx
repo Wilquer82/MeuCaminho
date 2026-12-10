@@ -60,7 +60,7 @@ export default function Premium() {
       <div style={{ textAlign: 'center', padding: '24px 0 20px' }}>
         <div style={{
           width: 64, height: 64, borderRadius: '50%',
-          background: 'linear-gradient(135deg, var(--premium), #6366f1)',
+          background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           margin: '0 auto 14px', fontSize: 32, color: '#fff',
           boxShadow: '0 8px 24px rgba(139,92,246,.4)'
@@ -91,8 +91,11 @@ export default function Premium() {
             {plan.badge && (
               <span style={{
                 position: 'absolute', top: -10, right: 16,
-                background: plan.highlighted ? 'var(--premium)' : '#fbbf24',
-                color: plan.highlighted ? 'var(--on-accent)' : 'var(--text)',
+                background: plan.highlighted ? 'linear-gradient(135deg, #7c3aed, #4f46e5)' : '#fbbf24',
+                // Branco sobre o gradiente novo: 5,70–6,29:1 nos dois temas.
+                // Texto escuro fixo sobre o âmbar #fbbf24: 10,69:1 nos dois temas
+                // (var(--text) daria 1,50:1 no escuro).
+                color: plan.highlighted ? '#fff' : '#0f172a',
                 fontSize: 10, fontWeight: 700, padding: '4px 10px',
                 borderRadius: 12, letterSpacing: '.03em'
               }}>{plan.badge}</span>
@@ -100,14 +103,14 @@ export default function Premium() {
 
             <h3 style={{
               fontSize: 18, fontWeight: 700, margin: '0 0 4px',
-              color: plan.highlighted ? 'var(--premium)' : 'var(--text)'
+              color: plan.highlighted ? 'var(--premium-text)' : 'var(--text)'
             }}>{plan.name}</h3>
 
             <div style={{ marginBottom: 12 }}>
               <span style={{ fontSize: 28, fontWeight: 700 }}>{plan.price}</span>
               <span style={{ fontSize: 13, color: 'var(--muted)' }}>{plan.period}</span>
               {plan.monthlyEquivalent && (
-                <p style={{ fontSize: 11, color: 'var(--premium)', margin: '2px 0 0', fontWeight: 600 }}>
+                <p style={{ fontSize: 11, color: 'var(--premium-text)', margin: '2px 0 0', fontWeight: 600 }}>
                   {plan.monthlyEquivalent}
                 </p>
               )}
@@ -130,7 +133,7 @@ export default function Premium() {
               style={{
                 width: '100%', padding: 14, borderRadius: 12, border: 'none',
                 background: plan.highlighted
-                  ? 'linear-gradient(135deg, var(--premium), #6366f1)'
+                  ? 'linear-gradient(135deg, #7c3aed, #4f46e5)'
                   : 'var(--accent)',
                 color: plan.highlighted ? '#fff' : 'var(--on-accent)', fontSize: 14, fontWeight: 700, cursor: 'pointer'
               }}

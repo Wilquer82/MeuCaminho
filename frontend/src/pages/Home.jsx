@@ -220,7 +220,7 @@ export default function Home() {
       {/* Missão mensal */}
       <Link to="/bible?book=psalms&chapter=1" style={{ textDecoration: 'none' }}>
         <div className="card-tap" style={{
-          background: 'linear-gradient(135deg,var(--premium),#5b21b6)',
+          background: 'linear-gradient(135deg,#7c3aed,#4f46e5)',
           borderRadius: 16, padding: 14, marginBottom: 14, color: '#fff',
           cursor: 'pointer'
         }}>
@@ -268,7 +268,7 @@ export default function Home() {
               </p>
             </div>
             <span style={{
-              fontSize: 11, fontWeight: 700, color: 'var(--accent2)',
+              fontSize: 11, fontWeight: 700, color: 'var(--accent2-text)',
               background: 'var(--accent2-soft)', padding: '4px 10px', borderRadius: 12
             }}>+50 XP</span>
           </div>

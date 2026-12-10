@@ -10,6 +10,8 @@
   --accent2-soft: rgba(217, 119, 6, .14);
   --border: rgba(15, 23, 42, .08);
   --premium: #8b5cf6;
+  --premium-text: #7c3aed; /* texto sobre cartão/fundo claro: 5,70:1 (decisão §7.3) */
+  --accent2-text: #b45309; /* texto sobre cartão/fundo claro: 5,02:1 (decisão §7.3) */
   --premium-soft: rgba(139, 92, 246, .12);
   --success: #059669;
   --danger: #dc2626;
@@ -37,7 +39,9 @@
   --success: #34d399;
   --danger: #f87171;
   --premium: #a78bfa;
+  --premium-text: #a78bfa; /* texto sobre cartão escuro: 6,01:1 — #7c3aed do claro daria 2,87:1 aqui */
   --accent2: #f59e0b;
+  --accent2-text: #f59e0b; /* texto sobre cartão escuro: 7,61:1 — #b45309 do claro daria 3,26:1 aqui */
   --accent-border: rgba(91, 190, 98, .35);
   --track: rgba(255, 255, 255, .10);
   --gradient-accent: linear-gradient(135deg, var(--accent-strong), #1a5c20);
@@ -166,7 +170,9 @@ input, textarea, select {
 .card-tap { transition: transform .12s ease; }
 
 .gradient-premium {
-  background: linear-gradient(135deg, #8b5cf6, #6366f1, #8b5cf6);
+  /* Decisão §7.1: #7c3aed→#4f46e5 nos dois temas — branco sobre ele: 5,70–6,29:1
+     (o gradiente antigo #8b5cf6→#6366f1 dava 4,23–4,47:1, abaixo dos 4,5:1) */
+  background: linear-gradient(135deg, #7c3aed, #4f46e5, #7c3aed);
   background-size: 200% 200%;
   animation: premiumShine 3s ease infinite;
 }

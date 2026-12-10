@@ -47,7 +47,7 @@ export default function StreakCalendar() {
     let border = '1px solid var(--border)';
 
     if (isCompleted) { bg = 'var(--accent)'; color = 'var(--on-accent)'; border = 'none'; }
-    else if (isToday) { bg = 'var(--accent2)'; color = 'var(--on-accent)'; border = 'none'; }
+    else if (isToday) { bg = 'var(--accent2-text)'; color = 'var(--on-accent)'; border = 'none'; }
     else if (isFrozen) { bg = '#3b82f6'; color = '#fff'; border = 'none'; }
     else if (isMissed) { bg = 'rgba(220,38,38,.1)'; color = 'var(--danger)'; border = '1px solid rgba(220,38,38,.3)'; }
     else if (isFuture) { bg = 'transparent'; border = '1px dashed var(--border)'; color = 'var(--muted)'; }
@@ -70,8 +70,11 @@ export default function StreakCalendar() {
 
       {/* Card do Streak */}
       <div style={{
-        background: 'linear-gradient(135deg, var(--accent2), #b45309)',
-        borderRadius: 18, padding: 18, marginBottom: 14, color: 'var(--on-accent)',
+        background: 'linear-gradient(135deg, #b45309, #92400e)',
+        borderRadius: 18, padding: 18, marginBottom: 14, color: '#fff',
+        // Âmbar fixo nos dois temas: branco sobre #b45309 = 5,02:1 e sobre #92400e = 7,09:1.
+        // O gradiente antigo (var(--accent2) → #b45309) com on-accent falhava no claro
+        // (branco sobre #d97706 = 3,19:1) e no escuro (#101713 sobre #b45309 = 3,26:1).
         textAlign: 'center', position: 'relative', overflow: 'hidden'
       }}>
         <span className="flicker" style={{ fontSize: 40, display: 'block', marginBottom: 4 }}>🔥</span>
