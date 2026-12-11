@@ -5,9 +5,9 @@ import api from '../services/api';
 const categories = [
   { id: '', name: 'Todas', color: 'var(--accent)' },
   { id: 'histórica', name: '🏛️ Histórica', color: 'var(--accent2-text)' },
-  { id: 'cultural', name: '🌾 Cultural', color: '#0d9488' },
+  { id: 'cultural', name: '🌾 Cultural', color: '#0f766e' },
   { id: 'hebraico', name: '📜 Hebraico', color: 'var(--premium-text)' },
-  { id: 'geográfica', name: '🗺️ Geográfica', color: '#ea580c' }
+  { id: 'geográfica', name: '🗺️ Geográfica', color: '#9a3412' }
 ];
 
 export default function Curiosities() {
@@ -91,9 +91,9 @@ export default function Curiosities() {
             key={cat.id}
             onClick={() => setActiveCat(cat.id)}
             style={{
-              padding: '7px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600,
+              padding: '10px 14px', minHeight: 44, borderRadius: 20, fontSize: 12, fontWeight: 600,
               border: activeCat === cat.id ? '1px solid transparent' : '1px solid var(--border)',
-              background: activeCat === cat.id ? `${cat.color}1a` : 'var(--card)',
+              background: activeCat === cat.id ? `color-mix(in srgb, ${cat.color} 12%, transparent)` : 'var(--card)',
               color: activeCat === cat.id ? cat.color : 'var(--muted)',
               cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit'
             }}
@@ -112,13 +112,13 @@ export default function Curiosities() {
             cursor: 'pointer'
           }}>
           <span style={{
-            fontSize: 10, fontWeight: 700, background: 'rgba(255,255,255,.2)',
+            fontSize: 11, fontWeight: 700, background: 'rgba(255,255,255,.2)',
             padding: '3px 10px', borderRadius: 10
           }}>📜 {items[0].category?.toUpperCase() || 'HEBRAICO'}</span>
           <h3 style={{ fontSize: 15, fontWeight: 700, margin: '10px 0 6px' }}>
             {items[0].title}
           </h3>
-          <p style={{ fontSize: 12, opacity: .9, margin: 0, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 12, margin: 0, lineHeight: 1.5 }}>
             {items[0].content.substring(0, 120)}...
           </p>
         </div>
@@ -147,7 +147,7 @@ export default function Curiosities() {
             </div>
             {isReadingCompleted && (
               <span style={{
-                fontSize: 18, fontWeight: 700, color: 'var(--success)',
+                fontSize: 18, fontWeight: 700, color: 'var(--success-text)',
                 background: 'rgba(16, 185, 129, 0.1)',
                 padding: '4px 8px',
                 borderRadius: 6
@@ -202,7 +202,7 @@ export default function Curiosities() {
             <p style={{
               marginTop: 10,
               fontSize: 12,
-              color: message.includes('+') ? 'var(--success)' : 'var(--danger)',
+              color: message.includes('+') ? 'var(--success-text)' : 'var(--danger)',
               textAlign: 'center',
               fontWeight: 600
             }}>
@@ -224,18 +224,18 @@ export default function Curiosities() {
             background: 'var(--card)', border: '1px solid var(--border)',
             borderRadius: 14, padding: 14, marginBottom: 10,
             display: 'flex', gap: 10, cursor: 'pointer',
-            opacity: completedReadings.includes(item.id) ? 0.7 : 1
+            opacity: completedReadings.includes(item.id) ? 0.88 : 1
           }}
         >
           <div style={{
             width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-            background: `${getCategoryColor(item.category)}1a`,
+            background: `color-mix(in srgb, ${getCategoryColor(item.category)} 12%, transparent)`,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 18
           }}>{getCategoryIcon(item.category)}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{
-              fontSize: 10, color: getCategoryColor(item.category),
+              fontSize: 11, color: getCategoryColor(item.category),
               fontWeight: 700, margin: '0 0 3px', textTransform: 'uppercase', letterSpacing: '.05em'
             }}>{item.category}</p>
             <p style={{ fontSize: 13, fontWeight: 700, margin: '0 0 5px' }}>{item.title}</p>
@@ -246,7 +246,7 @@ export default function Curiosities() {
             }}>{item.content || item.summary}</p>
           </div>
           {completedReadings.includes(item.id) && (
-            <span style={{ color: 'var(--success)', fontSize: 18, marginLeft: 8 }}>✓</span>
+            <span style={{ color: 'var(--success-text)', fontSize: 18, marginLeft: 8 }}>✓</span>
           )}
         </div>
       ))}
@@ -257,9 +257,9 @@ export default function Curiosities() {
 function getCategoryColor(cat) {
   const map = {
     'histórica': 'var(--accent2-text)',
-    'cultural': '#0d9488',
+    'cultural': '#0f766e',
     'hebraico': 'var(--premium-text)',
-    'geográfica': '#ea580c',
+    'geográfica': '#9a3412',
     'arqueológica': '#ba3b5b'
   };
   return map[cat] || 'var(--accent)';

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
+import { biblePercentValue, formatBiblePercent, formatDayCount } from '../../utils/format';
 
 // Painel de métricas estilo Duolingo/YouVersion (sprint 1).
 // Fonte única: GET /progress/stats. Sem dados fixos/mock.
@@ -28,8 +29,8 @@ export default function StatsPanel() {
     { icon: '⚡', label: 'XP total', value: (stats.xp || 0).toLocaleString('pt-BR') },
     { icon: '📅', label: 'XP na semana', value: (stats.xpWeek || 0).toLocaleString('pt-BR') },
     { icon: '🎯', label: 'XP hoje', value: (stats.xpToday || 0).toLocaleString('pt-BR') },
-    { icon: '🔥', label: 'Ofensiva atual', value: `${stats.streak || 0} dias` },
-    { icon: '🏆', label: 'Recorde de ofensiva', value: `${stats.bestStreak || 0} dias` },
+    { icon: '🔥', label: 'Ofensiva atual', value: formatDayCount(stats.streak || 0) },
+    { icon: '🏆', label: 'Recorde de ofensiva', value: formatDayCount(stats.bestStreak || 0) },
     { icon: '🧊', label: 'Congeladores', value: stats.streakFreezes ?? 0 },
     { icon: '📚', label: 'Lições concluídas', value: stats.lessonsCompleted ?? 0 },
     { icon: '📖', label: 'Capítulos lidos', value: `${stats.chaptersRead || 0} / ${stats.totalChapters || 1189}` },
@@ -48,10 +49,10 @@ export default function StatsPanel() {
       <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 14, marginBottom: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>📖 Bíblia lida</span>
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>{stats.biblePercentage || 0}%</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>{formatBiblePercent(stats.chaptersRead || 0, stats.totalChapters || 1189)}</span>
         </div>
         <div style={{ height: 8, background: 'var(--track)', borderRadius: 4, overflow: 'hidden' }}>
-          <div style={{ height: '100%', width: `${stats.biblePercentage || 0}%`, background: 'linear-gradient(90deg, var(--accent), #4caf50)', borderRadius: 4 }} />
+          <div style={{ height: '100%', width: `${formatBiblePercent(stats.chaptersRead || 0, stats.totalChapters || 1189)}`, background: 'linear-gradient(90deg, var(--accent), #4caf50)', borderRadius: 4 }} />
         </div>
         <p style={{ fontSize: 11, color: 'var(--muted)', margin: '6px 0 0' }}>
           {stats.chaptersRead || 0} de {stats.totalChapters || 1189} capítulos
@@ -63,7 +64,7 @@ export default function StatsPanel() {
           <div key={card.label} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 8px', textAlign: 'center' }}>
             <div style={{ fontSize: 18 }}>{card.icon}</div>
             <p style={{ fontSize: 14, fontWeight: 700, margin: '4px 0 2px' }}>{card.value}</p>
-            <p style={{ fontSize: 9, color: 'var(--muted)', margin: 0, lineHeight: 1.2 }}>{card.label}</p>
+            <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0, lineHeight: 1.2 }}>{card.label}</p>
           </div>
         ))}
       </div>

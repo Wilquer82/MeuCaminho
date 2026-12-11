@@ -153,14 +153,14 @@ export default function Theology() {
             fontSize: 22
           }}>🎓</div>
           <div>
-            <p style={{ fontSize: 10, opacity: .8, margin: 0, textTransform: 'uppercase', letterSpacing: '.05em' }}>Curso</p>
+            <p style={{ fontSize: 11, margin: 0, textTransform: 'uppercase', letterSpacing: '.05em' }}>Curso</p>
             <p style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Teologia Sistemática</p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 20 }}>
-          <div><p style={{ fontSize: 10, opacity: .7, margin: 0 }}>Unidades</p><p style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>10</p></div>
-          <div><p style={{ fontSize: 10, opacity: .7, margin: 0 }}>Progresso</p><p style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>1/10</p></div>
-          <div><p style={{ fontSize: 10, opacity: .7, margin: 0 }}>Fonte</p><p style={{ fontSize: 11, fontWeight: 600, margin: 0 }}>BibleProject + Credos</p></div>
+          <div><p style={{ fontSize: 11, margin: 0 }}>Unidades</p><p style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>10</p></div>
+          <div><p style={{ fontSize: 11, margin: 0 }}>Progresso</p><p style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>1/10</p></div>
+          <div><p style={{ fontSize: 11, margin: 0 }}>Fonte</p><p style={{ fontSize: 11, fontWeight: 600, margin: 0 }}>BibleProject + Credos</p></div>
         </div>
       </div>
 
@@ -206,7 +206,7 @@ export default function Theology() {
             </div>
             {isReadingCompleted && (
               <span style={{
-                fontSize: 18, fontWeight: 700, color: 'var(--success)',
+                fontSize: 18, fontWeight: 700, color: 'var(--success-text)',
                 background: 'rgba(16, 185, 129, 0.1)',
                 padding: '4px 8px',
                 borderRadius: 6
@@ -249,7 +249,7 @@ export default function Theology() {
             <p style={{
               marginTop: 10,
               fontSize: 12,
-              color: message.includes('+') ? 'var(--success)' : 'var(--danger)',
+              color: message.includes('+') ? 'var(--success-text)' : 'var(--danger)',
               textAlign: 'center',
               fontWeight: 600
             }}>
@@ -276,7 +276,7 @@ export default function Theology() {
         marginTop: 14, padding: 12, borderRadius: 12,
         background: 'var(--premium-soft)', border: '1px solid rgba(139,92,246,.2)'
       }}>
-        <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--premium-text)', margin: '0 0 4px' }}>
+        <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--premium-text)', margin: '0 0 4px' }}>
           📚 FONTES LEGÍTIMAS E GRATUITAS
         </p>
         <p style={{ fontSize: 11, margin: 0, lineHeight: 1.5 }}>
@@ -342,7 +342,7 @@ function UnitCard({ unit, isPremium, isSelected, onSelect, isCompleted }) {
         </p>
       </div>
       {isCompleted && (
-        <span style={{ color: 'var(--success)', fontSize: 16, fontWeight: 700 }}>✓</span>
+        <span style={{ color: 'var(--success-text)', fontSize: 16, fontWeight: 700 }}>✓</span>
       )}
     </div>
   );

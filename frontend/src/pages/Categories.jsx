@@ -165,8 +165,8 @@ const categories = [
   { id: 'juizes', name: 'Juízes & Reinado', icon: '⚔️', color: '#ba3b5b', progress: 30, books: 'Josué a 2 Crônicas · 9 livros', booksList: categoryBooks.juizes },
   { id: 'poeticos', name: 'Livros Poéticos', icon: '🎵', color: 'var(--premium-text)', progress: 85, books: 'Jó, Salmos, Provérbios, Eclesiastes, Cantares', booksList: categoryBooks.poeticos },
   { id: 'profetas', name: 'Profetas & Exílio', icon: '🔮', color: '#ba3b5b', progress: 20, books: 'Isaías a Malaquias · 17 livros', booksList: categoryBooks.profetas },
-  { id: 'evangelhos', name: 'Evangelhos', icon: '✨', color: '#0d9488', progress: 45, books: 'Mateus, Marcos, Lucas, João', booksList: categoryBooks.evangelhos },
-  { id: 'cartas', name: 'Cartas & Atos', icon: '✉️', color: '#ea580c', progress: 15, books: 'Atos, Romanos a Judas · 22 livros', booksList: categoryBooks.cartas },
+  { id: 'evangelhos', name: 'Evangelhos', icon: '✨', color: '#0f766e', progress: 45, books: 'Mateus, Marcos, Lucas, João', booksList: categoryBooks.evangelhos },
+  { id: 'cartas', name: 'Cartas & Atos', icon: '✉️', color: '#9a3412', progress: 15, books: 'Atos, Romanos a Judas · 22 livros', booksList: categoryBooks.cartas },
   { id: 'apocalipse', name: 'Apocalipse', icon: '📖', color: '#7c3aed', progress: 0, books: 'Apocalipse · 1 livro', booksList: categoryBooks.apocalipse },
   { id: 'teologia', name: 'Teologia', icon: '🎓', color: 'var(--premium-text)', progress: 0, books: 'Doutrina a partir de João 1', booksList: categoryBooks.teologia }
 ];
@@ -267,11 +267,17 @@ export default function Categories() {
         </button>
       </div>
 
-      <div className="card-tap" style={{
-        background: 'var(--gradient-accent)',
-        borderRadius: 16, padding: 14, marginBottom: 14, color: '#fff',
-        cursor: 'pointer'
-      }}>
+      <button
+        type="button"
+        onClick={() => setActive('poeticos')}
+        aria-label="Abrir Livros Poéticos"
+        style={{
+          display: 'block', width: '100%', textAlign: 'left', fontFamily: 'inherit',
+          background: 'var(--gradient-accent)', border: 'none',
+          borderRadius: 16, padding: 14, marginBottom: 14, color: '#fff',
+          cursor: 'pointer'
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{
             width: 44, height: 44, borderRadius: 12,
@@ -280,19 +286,19 @@ export default function Categories() {
             fontSize: 22, flexShrink: 0
           }}>🎵</div>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 10, opacity: .8, margin: 0, textTransform: 'uppercase', letterSpacing: '.05em' }}>
-              Curso atual
+            <p style={{ fontSize: 11, margin: 0, textTransform: 'uppercase', letterSpacing: '.05em' }}>
+              Continuar explorando
             </p>
             <p style={{ fontSize: 15, fontWeight: 700, margin: '2px 0 0' }}>
               Poéticos · Salmos
             </p>
           </div>
           <span style={{
-            fontSize: 11, fontWeight: 600,
+            fontSize: 11, fontWeight: 700,
             background: 'rgba(255,255,255,.25)', padding: '4px 10px', borderRadius: 10
-          }}>Unidade 3</span>
+          }}>{categoryProgress(categories[2])}% lido</span>
         </div>
-      </div>
+      </button>
 
       <div style={{
         background: 'var(--card)', border: '1px solid var(--border)',
@@ -315,7 +321,7 @@ export default function Categories() {
                 borderRadius: '4px 4px 0 0', height: `${categoryProgressValue}%`,
                 minHeight: categoryProgressValue > 0 ? 4 : 2, opacity: 1
               }} />
-              <span style={{ fontSize: 9, color: 'var(--muted)' }}>
+              <span style={{ fontSize: 11, color: 'var(--muted)' }}>
                 {cat.name.slice(0, 4)}
               </span>
             </div>;
@@ -379,10 +385,11 @@ export default function Categories() {
         />
       ))}
 
-      <div
-        className="card-tap"
+      <button
+        type="button"
         onClick={() => navigate('/extras')}
         style={{
+          width: '100%', textAlign: 'left', fontFamily: 'inherit', color: 'var(--text)',
           background: 'linear-gradient(135deg, var(--premium-soft), var(--card))',
           border: '1px solid var(--premium)', borderRadius: 14,
           padding: 12, display: 'flex', alignItems: 'center', gap: 10,
@@ -391,20 +398,20 @@ export default function Categories() {
       >
         <div style={{
           width: 42, height: 42, borderRadius: 12,
-          background: 'var(--premium)', color: '#fff',
+          background: 'var(--premium-text)', color: '#fff',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 20, flexShrink: 0
         }}>🎓</div>
         <div style={{ flex: 1 }}>
           <p style={{ fontSize: 14, fontWeight: 700, margin: 0 }}>Teologia Básica</p>
           <p style={{ fontSize: 11, color: 'var(--muted)', margin: '2px 0 6px' }}>
-            10 unidades doutrinárias
+            Doutrina a partir de João 1 · ver em Extras
           </p>
           <div style={{ height: 4, background: 'var(--premium-soft)', borderRadius: 2, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: '10%', background: 'var(--premium)', borderRadius: 2 }} />
+            <div style={{ height: '100%', width: `${categoryProgress(categories[7])}%`, background: 'var(--premium)', borderRadius: 2 }} />
           </div>
         </div>
-      </div>
+      </button>
     </div>
   );
 }
@@ -472,10 +479,20 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
         cursor: 'pointer'
       }}
     >
-      <div onClick={onClick} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-expanded={active}
+        aria-label={`${category.name}, ${progress}% lido`}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 10, width: '100%',
+          background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+          fontFamily: 'inherit', textAlign: 'left', color: 'var(--text)'
+        }}
+      >
         <div style={{
           width: 42, height: 42, borderRadius: 12,
-          background: `${category.color}1a`,
+          background: `color-mix(in srgb, ${category.color} 12%, transparent)`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 20, flexShrink: 0
         }}>{category.icon}</div>
@@ -486,8 +503,8 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
               color: 'var(--text)'
             }}>{category.name}</p>
             <span style={{
-              fontSize: 9, fontWeight: 600,
-              background: `${category.color}1a`, color: category.color,
+              fontSize: 11, fontWeight: 700,
+              background: `color-mix(in srgb, ${category.color} 12%, transparent)`, color: category.color,
               padding: '2px 7px', borderRadius: 8
             }}>{progress}%</span>
           </div>
@@ -501,7 +518,7 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
             }} />
           </div>
         </div>
-      </div>
+      </button>
 
       {active && sortedLessons.length > 0 && (
         <div style={{ marginTop: 12 }}>
@@ -529,7 +546,7 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
                         ? `Concluir lição: ${lesson.title}`
                         : `Lição bloqueada: ${lesson.title}`}
                     style={{
-                      width: 40, height: 40, borderRadius: '50%',
+                      width: 44, height: 44, borderRadius: '50%',
                       background: done ? 'var(--accent)' : isNext ? 'var(--card)' : 'var(--bg)',
                       border: done ? '2px solid var(--accent)' : isNext ? '3px solid var(--accent2)' : '2px solid var(--border)',
                       color: done ? 'var(--on-accent)' : isNext ? 'var(--accent2-text)' : 'var(--muted)',
@@ -598,7 +615,7 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
                 fontWeight: 700,
                 cursor: 'pointer',
                 textAlign: 'left',
-                minHeight: 42,
+                minHeight: 44,
                 boxShadow: '0 1px 0 rgba(15,23,42,0.04)'
               }}
             >

@@ -113,7 +113,7 @@ export default function Devotional() {
           "{devotional.bibleText}"
         </p>
         <p style={{
-          fontSize: 13, opacity: .85, textAlign: 'right',
+          fontSize: 13, textAlign: 'right',
           margin: 0, position: 'relative', zIndex: 1, fontWeight: 600
         }}>
           — {devotional.bibleReference} ({devotional.bibleVersion})

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-export default function DailyReminder({ hasCompletedDaily }) {
+export default function DailyReminder({ hasCompletedDaily, pendingLabel = 'sua lição diária' }) {
   const [timeLeft, setTimeLeft] = useState('');
   const [isLate, setIsLate] = useState(false);
 
@@ -51,8 +51,8 @@ export default function DailyReminder({ hasCompletedDaily }) {
       <div style={{ fontSize: 24 }}>⏰</div>
       <div style={{ flex: 1 }}>
         <p style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>Não perca sua ofensiva!</p>
-        <p style={{ margin: '2px 0 0', fontSize: 12, opacity: 0.9 }}>
-          Complete sua lição diária para salvar o dia.
+        <p style={{ margin: '2px 0 0', fontSize: 12, opacity: 1 }}>
+          Complete {pendingLabel} para salvar o dia.
         </p>
       </div>
       <div style={{

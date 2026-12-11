@@ -214,17 +214,17 @@ export default function Review() {
           background: 'var(--card)', border: '1px solid var(--border)',
           borderRadius: 14, padding: 12, textAlign: 'center'
         }}>
-          <p style={{ fontSize: 10, color: 'var(--muted)', margin: 0, textTransform: 'uppercase' }}>Revisadas</p>
+          <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0, textTransform: 'uppercase' }}>Revisadas</p>
           <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)', margin: 0 }}>147</p>
-          <p style={{ fontSize: 10, color: 'var(--muted)', margin: 0 }}>versículos</p>
+          <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0 }}>versículos</p>
         </div>
         <div style={{
           background: 'var(--card)', border: '1px solid var(--border)',
           borderRadius: 14, padding: 12, textAlign: 'center'
         }}>
-          <p style={{ fontSize: 10, color: 'var(--muted)', margin: 0, textTransform: 'uppercase' }}>Sequência</p>
+          <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0, textTransform: 'uppercase' }}>Sequência</p>
           <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent2-text)', margin: 0 }}>8</p>
-          <p style={{ fontSize: 10, color: 'var(--muted)', margin: 0 }}>acertos</p>
+          <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0 }}>acertos</p>
         </div>
       </div>
 

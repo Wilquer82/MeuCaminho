@@ -48,7 +48,7 @@ export default function StreakCalendar() {
 
     if (isCompleted) { bg = 'var(--accent)'; color = 'var(--on-accent)'; border = 'none'; }
     else if (isToday) { bg = 'var(--accent2-text)'; color = 'var(--on-accent)'; border = 'none'; }
-    else if (isFrozen) { bg = '#3b82f6'; color = '#fff'; border = 'none'; }
+    else if (isFrozen) { bg = '#1d4ed8'; color = '#fff'; border = 'none'; }
     else if (isMissed) { bg = 'rgba(220,38,38,.1)'; color = 'var(--danger)'; border = '1px solid rgba(220,38,38,.3)'; }
     else if (isFuture) { bg = 'transparent'; border = '1px dashed var(--border)'; color = 'var(--muted)'; }
 
@@ -81,7 +81,7 @@ export default function StreakCalendar() {
         <p style={{ fontSize: 36, fontWeight: 700, margin: 0, lineHeight: 1 }}>
           {user?.streak || 0}
         </p>
-        <p style={{ fontSize: 13, opacity: .9, margin: 0 }}>dias seguidos</p>
+        <p style={{ fontSize: 13, margin: 0 }}>{(user?.streak || 0) === 1 ? 'dia seguido' : 'dias seguidos'}</p>
       </div>
 
       {/* Congeladores */}
@@ -102,7 +102,7 @@ export default function StreakCalendar() {
           </p>
         </div>
         <span style={{
-          fontSize: 12, fontWeight: 700, color: '#3b82f6',
+          fontSize: 12, fontWeight: 700, color: 'var(--info-text)',
           background: 'rgba(59,130,246,.12)', padding: '4px 10px', borderRadius: 10
         }}>x{user?.streakFreezes || 2}</span>
       </div>
@@ -118,14 +118,14 @@ export default function StreakCalendar() {
         }}>
           <button
             onClick={() => setCurrentMonth(new Date(year, month - 1, 1))}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18 }}
+            aria-label="Mês anterior" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, minWidth: 44, minHeight: 44 }}
           >‹</button>
           <span style={{ fontSize: 14, fontWeight: 700 }}>
             {monthNames[month]} {year}
           </span>
           <button
             onClick={() => setCurrentMonth(new Date(year, month + 1, 1))}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18 }}
+            aria-label="Próximo mês" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, minWidth: 44, minHeight: 44 }}
           >›</button>
         </div>
 
@@ -135,7 +135,7 @@ export default function StreakCalendar() {
         }}>
           {weekdays.map((d, i) => (
             <div key={i} style={{
-              textAlign: 'center', fontSize: 10, fontWeight: 600, color: 'var(--muted)'
+              textAlign: 'center', fontSize: 11, fontWeight: 600, color: 'var(--muted)'
             }}>{d}</div>
           ))}
         </div>
@@ -158,7 +158,7 @@ export default function StreakCalendar() {
         }}>
           <LegendItem color="var(--accent)" label="Completo" />
           <LegendItem color="var(--accent2)" label="Hoje" />
-          <LegendItem color="#3b82f6" label="Congelado" />
+          <LegendItem color="#1d4ed8" label="Congelado" />
           <LegendItem color="var(--border)" label="Pendente" dashed />
         </div>
       </div>
@@ -174,7 +174,7 @@ function LegendItem({ color, label, dashed }) {
         width: 14, height: 14, borderRadius: 4, background: color,
         border: dashed ? `1px dashed ${color}` : 'none'
       }} />
-      <span style={{ fontSize: 10, color: 'var(--muted)' }}>{label}</span>
+      <span style={{ fontSize: 11, color: 'var(--muted)' }}>{label}</span>
     </div>
   );
 }

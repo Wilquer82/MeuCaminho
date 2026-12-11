@@ -25,7 +25,7 @@ const videos = [
     category: 'AT',
     subcategory: 'Pentateuco',
     book: 'Êxodo',
-    color: '#2d7eb5',
+    color: '#0369a1',
     description: 'A jornada de libertação do povo de Israel sob a liderança de Moisés.'
   },
   {
@@ -49,7 +49,7 @@ const videos = [
     category: 'AT',
     subcategory: 'Sabedoria',
     book: 'Provérbios',
-    color: '#d4a574',
+    color: '#92400e',
     description: 'Sabedoria prática para viver uma vida de forma a agradar a Deus.'
   },
   {
@@ -73,7 +73,7 @@ const videos = [
     category: 'NT',
     subcategory: 'Evangelhos',
     book: 'Lucas',
-    color: '#10b981',
+    color: 'var(--success-text)',
     description: 'Lucas conta a história de Jesus com ênfase nos necessitados e excluídos.'
   },
   {
@@ -85,7 +85,7 @@ const videos = [
     category: 'NT',
     subcategory: 'Evangelhos',
     book: 'João',
-    color: '#0ea5e9',
+    color: '#0369a1',
     description: 'João apresenta Jesus como a Palavra de Deus encarnada.'
   },
   {
@@ -97,7 +97,7 @@ const videos = [
     category: 'NT',
     subcategory: 'Epístolas',
     book: 'Romanos',
-    color: '#f59e0b',
+    color: '#b45309',
     description: 'Paulo explica como a graça de Deus através de Jesus nos justifica.'
   },
   {
@@ -109,7 +109,7 @@ const videos = [
     category: 'NT',
     subcategory: 'Profecia',
     book: 'Apocalipse',
-    color: '#ef4444',
+    color: '#b91c1c',
     description: 'Apocalipse revela o destino final de Deus para sua criação.'
   },
   {
@@ -133,7 +133,7 @@ const videos = [
     category: 'Teologia',
     subcategory: 'Salvação',
     book: 'Teologia',
-    color: '#06b6d4',
+    color: '#0e7490',
     description: 'Uma explicação clara da mensagem central do Evangelho.'
   },
   {
@@ -251,7 +251,7 @@ export default function Videos() {
               key={f.id}
               onClick={() => setFilter(f.id)}
               style={{
-                padding: '6px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600,
+                padding: '10px 14px', minHeight: 44, borderRadius: 20, fontSize: 12, fontWeight: 600,
                 border: filter === f.id ? '1px solid transparent' : '1px solid var(--border)',
                 background: filter === f.id ? 'var(--accent)' : 'var(--card)',
                 color: filter === f.id ? 'var(--on-accent)' : 'var(--muted)',
@@ -274,7 +274,7 @@ export default function Videos() {
               key={f.id}
               onClick={() => setBookFilter(f.id)}
               style={{
-                padding: '6px 12px', borderRadius: 20, fontSize: 12, fontWeight: 600,
+                padding: '10px 12px', minHeight: 44, borderRadius: 20, fontSize: 12, fontWeight: 600,
                 border: bookFilter === f.id ? '1px solid transparent' : '1px solid var(--border)',
                 background: bookFilter === f.id ? 'var(--premium-text)' : 'var(--card)',
                 color: bookFilter === f.id ? 'var(--on-accent)' : 'var(--muted)',
@@ -324,7 +324,7 @@ export default function Videos() {
               padding: 10,
               borderRadius: 10,
               border: 'none',
-              background: '#ef4444',
+              background: '#b91c1c',
               color: '#fff',
               fontWeight: 700,
               fontSize: 13,
@@ -338,7 +338,7 @@ export default function Videos() {
             <p style={{
               marginTop: 8,
               fontSize: 11,
-              color: message.includes('+') ? 'var(--success)' : 'var(--danger)',
+              color: message.includes('+') ? 'var(--success-text)' : 'var(--danger)',
               textAlign: 'center',
               fontWeight: 600
             }}>
@@ -361,7 +361,7 @@ export default function Videos() {
         >
           <div style={{
             height: 180,
-            background: `linear-gradient(135deg, ${featured.color}, ${featured.color}cc)`,
+            background: `linear-gradient(135deg, ${featured.color}, color-mix(in srgb, ${featured.color} 75%, #000))`,
             position: 'relative', display: 'flex',
             alignItems: 'center', justifyContent: 'center'
           }}>
@@ -379,16 +379,16 @@ export default function Videos() {
             <span style={{
               position: 'absolute', bottom: 8, left: 10,
               background: 'rgba(0,0,0,.6)', color: '#fff',
-              fontSize: 10, padding: '2px 6px', borderRadius: 4
+              fontSize: 11, padding: '3px 7px', borderRadius: 4
             }}>{featured.duration}</span>
             <span style={{
               position: 'absolute', top: 8, right: 10,
               background: 'var(--accent)', color: 'var(--on-accent)',
-              fontSize: 9, fontWeight: 700, padding: '3px 8px', borderRadius: 8
+              fontSize: 11, fontWeight: 700, padding: '4px 8px', borderRadius: 8
             }}>YOUTUBE</span>
           </div>
           <div style={{ padding: 14 }}>
-            <p style={{ fontSize: 10, color: featured.color, fontWeight: 700, margin: '0 0 3px' }}>
+            <p style={{ fontSize: 11, color: featured.color, fontWeight: 700, margin: '0 0 3px' }}>
               {featured.book.toUpperCase()} · {featured.subcategory.toUpperCase()}
             </p>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 6px' }}>
@@ -418,7 +418,7 @@ export default function Videos() {
         >
           <div style={{
             width: 90, height: 58, borderRadius: 8, flexShrink: 0,
-            background: `linear-gradient(135deg, ${video.color}, ${video.color}cc)`,
+            background: `linear-gradient(135deg, ${video.color}, color-mix(in srgb, ${video.color} 75%, #000))`,
             position: 'relative', display: 'flex',
             alignItems: 'center', justifyContent: 'center'
           }}>
@@ -428,12 +428,12 @@ export default function Videos() {
             <span style={{
               position: 'absolute', bottom: 3, right: 3,
               background: 'rgba(0,0,0,.7)', color: '#fff',
-              fontSize: 9, padding: '1px 4px', borderRadius: 3
+              fontSize: 11, padding: '2px 6px', borderRadius: 3
             }}>{video.duration}</span>
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{
-              fontSize: 9, color: video.color, fontWeight: 700,
+              fontSize: 11, color: video.color, fontWeight: 700,
               margin: '0 0 2px', textTransform: 'uppercase'
             }}>{video.book} · {video.subcategory}</p>
             <h4 style={{
@@ -457,7 +457,7 @@ export default function Videos() {
         <p style={{ fontSize: 11, color: 'var(--danger)', margin: 0, fontWeight: 600 }}>
           ▶️ Todos os vídeos abrem no YouTube
         </p>
-        <p style={{ fontSize: 10, color: 'var(--muted)', margin: '4px 0 0' }}>
+        <p style={{ fontSize: 11, color: 'var(--muted)', margin: '4px 0 0' }}>
           Conteúdo oficial do Bible Project · youtube.com/@bibleproject
         </p>
       </div>

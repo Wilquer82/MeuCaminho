@@ -72,7 +72,7 @@ export default function Challenge() {
   const inputStyle = {
     width: '100%', boxSizing: 'border-box', padding: '12px 14px',
     borderRadius: 12, border: '1px solid var(--border)',
-    background: 'var(--card)', color: 'var(--text)', fontSize: 14
+    background: 'var(--card)', color: 'var(--text)', fontSize: 16, minHeight: 48
   };
 
   return (
@@ -120,9 +120,9 @@ export default function Challenge() {
 
       {!user && (
         <p style={{ fontSize: 14, margin: '0 0 16px' }}>
-          <Link to="/register">Criar conta grátis</Link>
+          <Link to="/register" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 6px' }}>Criar conta grátis</Link>
           {' · '}
-          <Link to="/login">Já tenho conta</Link>
+          <Link to="/login" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 6px' }}>Já tenho conta</Link>
         </p>
       )}
 
@@ -142,7 +142,7 @@ export default function Challenge() {
               aria-checked={list === option.value}
               onClick={() => setList(option.value)}
               style={{
-                flex: 1, padding: '10px 8px', borderRadius: 12, cursor: 'pointer',
+                flex: 1, padding: '12px 8px', minHeight: 48, borderRadius: 12, cursor: 'pointer',
                 border: list === option.value ? '2px solid var(--accent)' : '1px solid var(--border)',
                 background: list === option.value ? 'var(--accent-soft)' : 'transparent',
                 color: 'var(--text)', fontWeight: 700, fontSize: 13
@@ -155,6 +155,7 @@ export default function Challenge() {
 
         <input
           style={inputStyle}
+          aria-label="Seu nome (opcional)"
           placeholder="Seu nome (opcional)"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -162,6 +163,7 @@ export default function Challenge() {
         />
         <input
           style={inputStyle}
+          aria-label="Seu e-mail"
           placeholder="Seu e-mail"
           type="email"
           required
@@ -200,7 +202,7 @@ export default function Challenge() {
         {status && (
           <p role="status" style={{
             fontSize: 13, margin: 0, lineHeight: 1.5,
-            color: status.ok ? 'var(--accent)' : 'var(--danger)'
+            color: status.ok ? 'var(--success-text)' : 'var(--danger)'
           }}>
             {status.message}
           </p>
@@ -223,7 +225,7 @@ export default function Challenge() {
             target="_blank"
             rel="noreferrer"
             style={{
-              display: 'inline-block', marginTop: 12, padding: '12px 18px',
+              display: 'inline-flex', alignItems: 'center', minHeight: 48, marginTop: 12, padding: '12px 18px',
               borderRadius: 12, background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
               color: '#fff', fontWeight: 800, fontSize: 14, textDecoration: 'none'
             }}

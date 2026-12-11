@@ -11,7 +11,7 @@ const navItems = [
 
 export default function BottomNav() {
   return (
-    <nav style={{
+    <nav aria-label="Navegação principal" style={{
       position: 'fixed',
       bottom: 0,
       left: 0,
@@ -36,9 +36,9 @@ export default function BottomNav() {
             flexDirection: 'column',
             alignItems: 'center',
             gap: 2,
-            padding: '4px 0',
+            padding: '6px 0', minHeight: 56,
             color: isActive ? 'var(--accent)' : 'var(--muted)',
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: isActive ? 700 : 600,
             textDecoration: 'none',
             transition: 'all .2s ease'

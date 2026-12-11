@@ -28,6 +28,7 @@ export default function Home() {
   const [lessonFeedback, setLessonFeedback] = useState(null);
   const [lessonLoadError, setLessonLoadError] = useState(null);
   const [verseOfDay, setVerseOfDay] = useState(null);
+  const [loadingVerse, setLoadingVerse] = useState(true);
   const [showMissionModal, setShowMissionModal] = useState(false);
   const [shareFeedback, setShareFeedback] = useState(null);
 
@@ -109,6 +110,8 @@ export default function Home() {
       setVerseOfDay(data);
     } catch {
       setVerseOfDay(null);
+    } finally {
+      setLoadingVerse(false);
     }
   };
 
@@ -190,8 +193,17 @@ export default function Home() {
 
   const firstName = (user.name || 'você').split(' ')[0];
 
-  const hasCompletedDaily = user.dailyLessonsCompleted?.count > 0
-    && isSaoPauloToday(user.dailyLessonsCompleted.date);
+  const lessonDoneToday = Boolean(getLessonStatus(todayLesson).completedToday)
+    || (user.dailyLessonsCompleted?.count > 0
+      && isSaoPauloToday(user.dailyLessonsCompleted.date));
+  const devotionalDoneToday = Boolean(verseOfDay?.completedByUser);
+  const dailyStateKnown = !loadingLesson && !loadingVerse && Boolean(todayLesson) && Boolean(verseOfDay);
+  const hasCompletedDaily = lessonDoneToday && devotionalDoneToday;
+  const pendingDailyLabel = !devotionalDoneToday && !lessonDoneToday
+    ? 'o devocional e a lição de hoje'
+    : !devotionalDoneToday
+      ? 'o devocional de hoje'
+      : 'a lição de hoje';
 
   return (
     <div style={{ padding: '0 18px 100px' }} className="fade-in">
@@ -219,6 +231,21 @@ export default function Home() {
       <XPProgress xp={user.xp || 0} level={user.level || 1} />
 
       {/* Versículo do dia (YouVersion) */}
+      {loadingVerse && !verseOfDay && (
+        <div
+          role="status"
+          aria-label="Carregando versículo do dia"
+          style={{
+            background: 'var(--card)', border: '1px solid var(--border)',
+            borderRadius: 16, padding: 14, marginBottom: 14
+          }}
+        >
+          <div className="skeleton" style={{ height: 14, width: '38%', marginBottom: 10 }} />
+          <div className="skeleton" style={{ height: 16, width: '88%', marginBottom: 8 }} />
+          <div className="skeleton" style={{ height: 14, width: '46%' }} />
+          <span className="sr-only">Carregando versículo do dia</span>
+        </div>
+      )}
       {verseOfDay && (
         <Link to="/devotional" style={{ textDecoration: 'none' }}>
           <div className="card-tap" style={{
@@ -282,7 +309,7 @@ export default function Home() {
       </div>
 
       {/* Alerta de Fim de Dia */}
-      <DailyReminder hasCompletedDaily={hasCompletedDaily} />
+      {dailyStateKnown && <DailyReminder hasCompletedDaily={hasCompletedDaily} pendingLabel={pendingDailyLabel} />}
 
       {/* Lição de hoje */}
       <div style={{ marginBottom: 14 }}>
@@ -318,12 +345,12 @@ export default function Home() {
         <QuickAction to="/extras" icon="✨" label="Extras" color="var(--accent2-soft)" />
       </div>
 
-      {/* Missão mensal */}
+      {/* Missão mensal: mesma descrição do quadro de missões, sem progresso inventado */}
       <Link to="/bible?book=psalms&chapter=1" style={{ textDecoration: 'none' }}>
         <div className="card-tap" style={{
           background: 'linear-gradient(135deg,#7c3aed,#4f46e5)',
           borderRadius: 16, padding: 14, marginBottom: 14, color: '#fff',
-          cursor: 'pointer'
+          cursor: 'pointer', minHeight: 44
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <span style={{ fontSize: 16 }}>🏆</span>
@@ -332,19 +359,11 @@ export default function Home() {
               background: 'rgba(255,255,255,.2)', padding: '3px 10px', borderRadius: 10
             }}>MISSÃO MENSAL</span>
           </div>
-          <p style={{ fontSize: 14, fontWeight: 600, margin: '0 0 8px' }}>
-            Ler 8 capítulos dos Salmos
+          <p style={{ fontSize: 14, fontWeight: 600, margin: '0 0 4px' }}>
+            Missão Mensal: 1 livro
           </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{
-              flex: 1, height: 6, background: 'rgba(255,255,255,.2)', borderRadius: 3, overflow: 'hidden'
-            }}>
-              <div style={{ height: '100%', width: '62%', background: '#fbbf24', borderRadius: 3 }} />
-            </div>
-            <span style={{ fontSize: 11, fontWeight: 600 }}>5/8</span>
-          </div>
-          <p style={{ fontSize: 10, opacity: .8, margin: '6px 0 0' }}>
-            Recompensa: Medalha + 100 XP
+          <p style={{ fontSize: 12, margin: 0, lineHeight: 1.5 }}>
+            Escolha um livro e avance um pouco a cada dia. Toque para começar pelos Salmos.
           </p>
         </div>
       </Link>
@@ -380,9 +399,9 @@ export default function Home() {
       <div className="card-tap" style={{
         borderRadius: 16, padding: 16, marginTop: 14, color: '#fff',
         cursor: 'default', textAlign: 'center',
-        background: 'linear-gradient(135deg, rgba(20, 83, 45, 0.9), rgba(34, 197, 94, 0.8))'
+        background: 'linear-gradient(135deg, #14532d, #166534)'
       }}>
-        <p style={{ fontSize: 11, opacity: .9, margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '.1em' }}>
+        <p style={{ fontSize: 11, margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '.1em' }}>
           Versão de Teste
         </p>
         <p style={{ fontSize: 14, fontWeight: 700, margin: 0 }}>
@@ -395,7 +414,7 @@ export default function Home() {
 }
 
 const shareButtonStyle = {
-  padding: '9px 12px', borderRadius: 999, cursor: 'pointer',
+  padding: '11px 14px', minHeight: 44, borderRadius: 999, cursor: 'pointer',
   border: '1px solid var(--border)', background: 'transparent',
   color: 'var(--text)', fontSize: 12, fontWeight: 700
 };
@@ -405,7 +424,7 @@ function QuickAction({ to, icon, label, color }) {
     <Link to={to} style={{ textDecoration: 'none' }}>
       <div className="card-tap" style={{
         background: 'var(--card)', border: '1px solid var(--border)',
-        borderRadius: 14, padding: '10px 6px', textAlign: 'center',
+        borderRadius: 14, padding: '10px 6px', textAlign: 'center', minHeight: 68,
         cursor: 'pointer'
       }}>
         <div style={{
@@ -413,7 +432,7 @@ function QuickAction({ to, icon, label, color }) {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           margin: '0 auto 6px', fontSize: 16
         }}>{icon}</div>
-        <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text)' }}>{label}</span>
+        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text)' }}>{label}</span>
       </div>
     </Link>
   );

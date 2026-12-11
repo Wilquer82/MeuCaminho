@@ -16,7 +16,22 @@ export default function LeagueCard() {
     return () => { active = false; };
   }, []);
 
-  if (!league) return null;
+  if (!league) {
+    return (
+      <div
+        role="status"
+        aria-label="Carregando liga semanal"
+        style={{
+          background: 'var(--card)', border: '1px solid var(--border)',
+          borderRadius: 14, padding: 14, marginBottom: 16
+        }}
+      >
+        <div className="skeleton" style={{ height: 18, width: '46%', marginBottom: 10 }} />
+        <div className="skeleton" style={{ height: 14, width: '72%' }} />
+        <span className="sr-only">Carregando liga semanal</span>
+      </div>
+    );
+  }
 
   return (
     <div style={{

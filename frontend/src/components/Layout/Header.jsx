@@ -30,13 +30,13 @@ export default function Header() {
         type="button"
         onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
         aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
-        style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--card)', padding: '6px 8px', fontSize: 16 }}
+        style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--card)', padding: '8px 10px', minWidth: 44, minHeight: 44, fontSize: 16 }}
       >{theme === 'dark' ? '☀️' : '🌙'}</button>
       <Link to="/devotional" style={{
         display: 'flex',
         alignItems: 'center',
         gap: 6,
-        padding: '6px 12px',
+        padding: '10px 14px', minHeight: 44,
         borderRadius: 20,
         background: 'var(--accent-soft)',
         color: 'var(--accent)',

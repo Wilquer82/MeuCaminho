@@ -234,7 +234,7 @@ export default function ReviewStudy() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
               <div style={{ flex: 1 }}>
-                <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '.08em', color: ACCENT, margin: '0 0 4px', fontWeight: 900 }}>
+                <p style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.08em', color: ACCENT, margin: '0 0 4px', fontWeight: 900 }}>
                   {study.theme} · {study.reference}
                 </p>
                 <h3 style={{ fontSize: 17, fontWeight: 900, margin: '0 0 6px', lineHeight: 1.3 }}>{study.title}</h3>
@@ -245,7 +245,7 @@ export default function ReviewStudy() {
               </div>
               <span style={{
                 fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap',
-                color: study.completed ? 'var(--success)' : ACCENT,
+                color: study.completed ? 'var(--success-text)' : ACCENT,
                 background: study.completed ? 'rgba(34,197,94,0.12)' : `${ACCENT}1a`,
                 padding: '5px 10px', borderRadius: 10
               }}>

@@ -92,7 +92,7 @@ export default function ResetPassword() {
           <div style={{
             background: 'rgba(16, 185, 129, 0.1)',
             border: '1px solid rgba(16, 185, 129, 0.3)',
-            color: 'var(--success)',
+            color: 'var(--success-text)',
             padding: 10, borderRadius: 10,
             fontSize: 13, marginBottom: 14, textAlign: 'center', lineHeight: 1.5
           }}>
@@ -148,7 +148,7 @@ export default function ResetPassword() {
                 style={{
                   width: '100%', padding: 12, borderRadius: 10,
                   border: '1px solid var(--border)', background: 'var(--bg)',
-                  fontSize: 14, boxSizing: 'border-box'
+                  fontSize: 16, minHeight: 48, boxSizing: 'border-box'
                 }}
               />
             </div>
@@ -167,7 +167,7 @@ export default function ResetPassword() {
                 style={{
                   width: '100%', padding: 12, borderRadius: 10,
                   border: '1px solid var(--border)', background: 'var(--bg)',
-                  fontSize: 14, boxSizing: 'border-box'
+                  fontSize: 16, minHeight: 48, boxSizing: 'border-box'
                 }}
               />
             </div>
