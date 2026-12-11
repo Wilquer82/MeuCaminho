@@ -19,6 +19,7 @@ let server;
 let base;
 let token;
 let userId;
+let firstLessonId;
 
 test.before(async () => {
   mongod = await MongoMemoryServer.create();
@@ -61,6 +62,7 @@ test('GET /lessons/today devolve lição com dateKey de SP e progride', async ()
   const lesson = await res.json();
   assert.equal(lesson.dateKey, getSaoPauloDateKey());
   assert.equal(lesson.title, 'Lição 1');
+  firstLessonId = lesson._id;
 
   const complete = await fetch(`${base}/api/lessons/${lesson._id}/complete`, {
     method: 'POST', headers: authHeaders()
@@ -85,6 +87,26 @@ test('GET /progress/stats reflete a lição concluída', async () => {
   assert.equal(stats.xpToday, 20);
   assert.equal(stats.streak, 1);
   assert.equal(stats.biblePercentage, 0);
+});
+
+test('repetir a conclusão da lição não concede XP de novo', async () => {
+  const res = await fetch(`${base}/api/lessons/${firstLessonId}/complete`, {
+    method: 'POST', headers: authHeaders()
+  });
+  assert.equal(res.status, 200);
+  const done = await res.json();
+  assert.equal(done.alreadyCompleted, true);
+  assert.equal(done.xpEarned, 0);
+  assert.equal(done.newXp, 20);
+});
+
+test('concluir lição com id inválido devolve erro claro, não 500', async () => {
+  const res = await fetch(`${base}/api/lessons/undefined/complete`, {
+    method: 'POST', headers: authHeaders()
+  });
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.match(body.message, /Lição inválida/);
 });
 
 test('GET /devotional/today devolve o devocional do dia em SP', async () => {
