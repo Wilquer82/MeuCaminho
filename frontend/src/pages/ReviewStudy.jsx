@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import BibleProjectVideo from '../components/UI/BibleProjectVideo';
+import { findVideoById, reviewVideoByStudy } from '../data/bibleProjectVideos';
 
 const ACCENT = '#0ea5e9';
 
@@ -18,6 +20,17 @@ export default function ReviewStudy() {
   const [reflection, setReflection] = useState('');
   const [completing, setCompleting] = useState(false);
   const [completed, setCompleted] = useState(null);
+  const [watchedVideos, setWatchedVideos] = useState(() => new Set());
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/videos/watched')
+      .then(({ data }) => {
+        if (!cancelled && Array.isArray(data)) setWatchedVideos(new Set(data.map((item) => item.videoId)));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,6 +131,17 @@ export default function ReviewStudy() {
               Texto bíblico indisponível no momento ({active.reference}). O contexto, o léxico e as perguntas abaixo continuam disponíveis — tente abrir o estudo novamente quando estiver online.
             </p>
           </div>
+        )}
+
+        {findVideoById(reviewVideoByStudy[active.id]) && (
+          <>
+            {sectionTitle('▶ Vídeo BibleProject')}
+            <BibleProjectVideo
+              video={findVideoById(reviewVideoByStudy[active.id])}
+              watched={watchedVideos.has(reviewVideoByStudy[active.id])}
+              onWatched={(videoId) => setWatchedVideos((prev) => new Set(prev).add(videoId))}
+            />
+          </>
         )}
 
         {sectionTitle('🏛️ Contexto histórico')}

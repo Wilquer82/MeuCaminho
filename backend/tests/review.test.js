@@ -86,8 +86,8 @@ test('GET /review/studies lista os estudos com completed=false', async () => {
   const res = await fetch(`${base}/api/review/studies`, { headers: authHeaders() });
   assert.equal(res.status, 200);
   const studies = await res.json();
-  assert.equal(studies.length, 4);
-  assert.deepEqual(studies.map(s => s.id), ['salmo-23', 'joao-3-16', 'genesis-1-1-5', 'romanos-8-28']);
+  assert.equal(studies.length, 8);
+  assert.deepEqual(studies.map(s => s.id), ['salmo-23', 'joao-3-16', 'genesis-1-1-5', 'romanos-8-28', 'isaias-40-31', 'mateus-5-3-10', 'filipenses-4-6-7', 'hebreus-11-1']);
   assert.ok(studies.every(s => s.completed === false));
   assert.ok(studies.every(s => s.xpReward === 30));
 });

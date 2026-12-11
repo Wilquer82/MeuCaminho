@@ -202,6 +202,196 @@ const reviewStudies = [
       'Se o propósito de Deus vem antes das circunstâncias, o que você pode entregar a ele hoje em vez de tentar controlar?'
     ]
   }
+  ,
+  {
+    id: 'isaias-40-31',
+    title: 'Os que esperam no Senhor renovam as forças',
+    theme: 'Renovação',
+    reference: 'Isaías 40:31',
+    minutes: 8,
+    xpReward: REVIEW_XP,
+    passage: {
+      bibleApiQuery: 'isaiah 40:31',
+      midvash: { book: 'isaiah', chapter: 40, from: 31, to: 31 }
+    },
+    summary:
+      'Para um povo cansado no exílio, Isaías anuncia que esperar no Senhor não é passividade: é a fonte de forças renovadas.',
+    context: [
+      'Isaías 40 abre a parte do livro dirigida aos exilados na Babilônia, gente que se perguntava se Deus os tinha esquecido (Isaías 40:27).',
+      'O capítulo contrasta a fragilidade humana — "toda a carne é erva" — com o Deus que não se cansa nem se fatiga (v. 28).',
+      'A imagem da águia não promete voo sem esforço: promete fôlego novo para continuar caminhando sem desfalecer.'
+    ],
+    lexicon: [
+      {
+        term: 'קָוָה',
+        transliteration: 'qavah',
+        language: 'Hebraico',
+        meaning: 'esperar, aguardar com expectativa',
+        note: '"Os que esperam" é qavah: esperar como quem estica uma corda em tensão — expectativa ativa, não resignação.'
+      },
+      {
+        term: 'כֹּחַ',
+        transliteration: 'koach',
+        language: 'Hebraico',
+        meaning: 'força, vigor',
+        note: '"Renovarão as forças": koach é o vigor para o caminho de cada dia, não só para grandes feitos.'
+      },
+      {
+        term: 'נֶשֶׁר',
+        transliteration: 'nesher',
+        language: 'Hebraico',
+        meaning: 'águia',
+        note: 'A águia sobe aproveitando as correntes de ar: a imagem é de força recebida, não fabricada.'
+      }
+    ],
+    reflections: [
+      'Esperar em Deus, aqui, é tensão expectante. Em que área você tem confundido espera com desistência?',
+      'O texto promete andar sem se fatigar, não só voar. O que seria "força renovada" na sua rotina comum desta semana?',
+      'Quem são os "jovens" cansados ao seu redor que precisam ouvir que Deus não se cansa deles?'
+    ]
+  },
+  {
+    id: 'mateus-5-3-10',
+    title: 'Bem-aventurados os pobres de espírito',
+    theme: 'Reino de Deus',
+    reference: 'Mateus 5:3–10',
+    minutes: 10,
+    xpReward: REVIEW_XP,
+    passage: {
+      bibleApiQuery: 'matthew 5:3-10',
+      midvash: { book: 'matthew', chapter: 5, from: 3, to: 10 }
+    },
+    summary:
+      'Jesus abre o Sermão do Monte invertendo a lógica do mundo: felizes são os pobres de espírito, os que choram, os mansos e os perseguidos por causa da justiça.',
+    context: [
+      'O Sermão do Monte (Mateus 5–7) é o ensino de Jesus sobre a vida no Reino. Ele começa não com ordens, mas com bênçãos.',
+      '"Pobres de espírito" são os que reconhecem que não têm nada para apresentar a Deus — a porta de entrada do Reino é a dependência.',
+      'Cada bem-aventurança liga uma condição presente a uma promessa futura: o Reino já chegou, mas ainda não em plenitude.'
+    ],
+    lexicon: [
+      {
+        term: 'μακάριος',
+        transliteration: 'makarios',
+        language: 'Grego',
+        meaning: 'bem-aventurado, feliz de verdade',
+        note: 'Makarios não é euforia: é a felicidade profunda de quem está no lugar certo diante de Deus, mesmo chorando.'
+      },
+      {
+        term: 'πτωχός',
+        transliteration: 'ptōchos',
+        language: 'Grego',
+        meaning: 'pobre, mendigo, dependente',
+        note: 'Ptōchos é o pobre que só pode pedir. "Pobres de espírito" chegam a Deus de mãos vazias — e recebem o Reino.'
+      },
+      {
+        term: 'πραΰς',
+        transliteration: 'praus',
+        language: 'Grego',
+        meaning: 'manso, gentil com força sob controle',
+        note: 'Praus descrevia um cavalo domado: força que não se impõe. Os mansos herdam a terra, não os violentos.'
+      }
+    ],
+    reflections: [
+      'Qual bem-aventurança mais confronta o seu jeito de medir sucesso?',
+      'O que muda quando a felicidade é definida por Jesus, e não pelas circunstâncias?',
+      'Ser "pacificador" custa algo. Onde você pode praticar isso nesta semana?'
+    ]
+  },
+  {
+    id: 'filipenses-4-6-7',
+    title: 'Não andeis ansiosos por coisa alguma',
+    theme: 'Paz',
+    reference: 'Filipenses 4:6–7',
+    minutes: 8,
+    xpReward: REVIEW_XP,
+    passage: {
+      bibleApiQuery: 'philippians 4:6-7',
+      midvash: { book: 'philippians', chapter: 4, from: 6, to: 7 }
+    },
+    summary:
+      'Preso e sem saber o desfecho, Paulo ensina o antídoto da ansiedade: oração com gratidão, e a paz de Deus guardando coração e mente.',
+    context: [
+      'Paulo escreveu Filipenses da prisão (Filipenses 1:13). O ensino sobre ansiedade não vem de quem tinha a vida resolvida.',
+      'A receita não é "não sinta nada": é levar tudo a Deus em oração, súplica e ação de graças — gratidão antes da resposta.',
+      'A paz prometida "excede todo o entendimento" e funciona como sentinela: guarda coração e pensamentos em Cristo.'
+    ],
+    lexicon: [
+      {
+        term: 'μεριμνάω',
+        transliteration: 'merimnaō',
+        language: 'Grego',
+        meaning: 'estar ansioso, preocupado',
+        note: 'Merimnaō é a mente dividida em pedaços pelas preocupações. Paulo troca a divisão pela entrega em oração.'
+      },
+      {
+        term: 'εἰρήνη',
+        transliteration: 'eirēnē',
+        language: 'Grego',
+        meaning: 'paz, inteireza',
+        note: 'Eirēnē carrega o sentido de shalom: não só calma, mas a vida inteira guardada por Deus.'
+      },
+      {
+        term: 'φρουρέω',
+        transliteration: 'phroureō',
+        language: 'Grego',
+        meaning: 'guardar como sentinela',
+        note: '"Guardará os vossos corações" usa linguagem militar: a paz de Deus monta guarda sobre a mente ansiosa.'
+      }
+    ],
+    reflections: [
+      'Qual preocupação você tem carregado sozinho em vez de apresentar a Deus?',
+      'Como praticar gratidão antes da resposta muda o jeito de orar?',
+      'A paz guarda "coração e mente". Qual dos dois tem sido mais atacado em você?'
+    ]
+  },
+  {
+    id: 'hebreus-11-1',
+    title: 'A fé é o firme fundamento',
+    theme: 'Fé',
+    reference: 'Hebreus 11:1',
+    minutes: 8,
+    xpReward: REVIEW_XP,
+    passage: {
+      bibleApiQuery: 'hebrews 11:1',
+      midvash: { book: 'hebrews', chapter: 11, from: 1, to: 1 }
+    },
+    summary:
+      'O capítulo dos heróis da fé começa definindo fé: certeza do que se espera e convicção do que não se vê — confiança ancorada no caráter de Deus.',
+    context: [
+      'Hebreus foi escrito para cristãos cansados e tentados a desistir. O capítulo 11 responde com uma galeria de quem perseverou.',
+      'A definição não é "acreditar sem evidência": é tratar as promessas de Deus como realidade presente, antes de vê-las.',
+      'Cada exemplo seguinte (Abel, Noé, Abraão, Moisés) mostra fé agindo: obedecer, sair, esperar, atravessar.'
+    ],
+    lexicon: [
+      {
+        term: 'πίστις',
+        transliteration: 'pistis',
+        language: 'Grego',
+        meaning: 'fé, confiança',
+        note: 'Pistis é confiança apoiada numa pessoa fiel — a fé bíblica tem objeto: Deus e a sua palavra.'
+      },
+      {
+        term: 'ὑπόστασις',
+        transliteration: 'hypostasis',
+        language: 'Grego',
+        meaning: 'fundamento, substância, garantia',
+        note: '"Firme fundamento" é hypostasis: aquilo que está por baixo sustentando — a fé dá substância ao que se espera.'
+      },
+      {
+        term: 'ἔλεγχος',
+        transliteration: 'elenchos',
+        language: 'Grego',
+        meaning: 'prova, convicção',
+        note: '"Prova das coisas que não se veem": elenchos é a convicção que funciona como evidência para quem crê.'
+      }
+    ],
+    reflections: [
+      'Em que promessa de Deus você precisa se apoiar hoje, antes de ver o resultado?',
+      'Qual personagem de Hebreus 11 mais se parece com o seu momento atual?',
+      'Fé que age: qual é o próximo passo concreto de obediência para você?'
+    ]
+  }
+
 ];
 
 function findStudy(id) {

@@ -8,6 +8,7 @@ import { lexiconContent } from '../data/lexiconContent';
 import { curiosityContent } from '../data/curiosityContent';
 import { videosContent } from '../data/videosContent';
 import ReviewStudy from './ReviewStudy';
+import WordStudies from './WordStudies';
 
 const moduleMap = {
   // accent: fundo no claro · accentDark: fundo no escuro (decisão §7.2 — texto branco
@@ -55,6 +56,12 @@ export default function AdditionalContentDetail() {
   // lista estática: renderiza a página própria em vez da coleção.
   if (module === 'review') {
     return <ReviewStudy />;
+  }
+
+  // O Lexicon aprofundado também é estudo com dados ao vivo (Strong's +
+  // versículo ARC 1911) e quiz com XP — página própria, sem link externo.
+  if (module === 'lexicon') {
+    return <WordStudies />;
   }
 
   return (
