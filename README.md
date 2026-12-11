@@ -175,7 +175,9 @@ DEV_EMAIL=seu_email_pessoal@gmail.com
 
 ### 3.2. Popular lições em produção (sem apagar nada)
 
-O catálogo de lições vive em `backend/data/lessons.js`. Para inserir/atualizar as lições no banco de produção **sem apagar usuários nem progresso**, rode no shell do serviço do back no Render (onde `MONGO_URI` já existe):
+O catálogo de lições vive em `backend/data/lessons.js`. **Em produção não precisa de shell** (o plano grátis do Render não tem CLI/shell): a cada inicialização do backend — inclusive no deploy — o catálogo é sincronizado automaticamente com o banco (`backend/utils/lessonsSync.js`), inserindo/atualizando lições **sem apagar usuários nem progresso** e logando o resumo (`inseridas/atualizadas/inalteradas`). Se a sincronização falhar, o servidor sobe mesmo assim e o erro vai para o log. Para desligar, defina `LESSONS_AUTO_UPSERT=false` nas variáveis do serviço do back.
+
+Quem tiver shell pode conferir/gravar na mão com o mesmo upsert:
 
 ```bash
 cd backend

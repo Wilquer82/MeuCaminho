@@ -6,6 +6,7 @@ const https = require('https');
 const path = require('path');
 require('dotenv').config();
 const conectarDB = require('./config/db');
+const { syncLessonsOnStartup } = require('./utils/lessonsSync');
 
 const app = express();
 
@@ -160,7 +161,12 @@ const PORT = process.env.PORT || 3000;
 
 async function startServer() {
   await conectarDB();
-app.listen(PORT, '0.0.0.0', () => {
+  // Catálogo de lições sincronizado na inicialização (upsert idempotente,
+  // preserva completedBy/progresso): produção no Render grátis não tem
+  // shell para rodar o script manual. Falha aqui não derruba o servidor;
+  // desligar com LESSONS_AUTO_UPSERT=false.
+  await syncLessonsOnStartup();
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 API Meu Caminho de Luz rodando na porta ${PORT}`);
     console.log(`📊 Health check: /health`);
     keepRenderAwake();
