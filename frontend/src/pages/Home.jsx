@@ -8,7 +8,8 @@ import {
   appendCompletedLessonId,
   completeLesson,
   getLessonErrorMessage,
-  getLessonId
+  getLessonId,
+  getLessonStatus
 } from '../utils/lessonCompletion';
 import XPProgress from '../components/Home/XPProgress';
 import StreakCounter from '../components/Home/StreakCounter';
@@ -99,6 +100,7 @@ export default function Home() {
 
   const handleStartLesson = async () => {
     if (completingLesson) return;
+    if (!getLessonStatus(todayLesson).canComplete) return;
 
     if (!getLessonId(todayLesson)) {
       setLessonFeedback({
@@ -124,7 +126,9 @@ export default function Home() {
       setLessonFeedback({
         type: 'success',
         message: data.xpEarned > 0
-          ? `Lição concluída! +${data.xpEarned} XP`
+          ? data.repaired
+            ? `Lição reparada! +${data.xpEarned} XP creditados`
+            : `Lição concluída! +${data.xpEarned} XP`
           : 'Esta lição já estava concluída.'
       });
       await loadTodayLesson({ silent: true });

@@ -428,7 +428,9 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
       setLessonFeedback({
         type: 'success',
         message: data.xpEarned > 0
-          ? `Lição concluída! +${data.xpEarned} XP`
+          ? data.repaired
+            ? `Lição reparada! +${data.xpEarned} XP creditados`
+            : `Lição concluída! +${data.xpEarned} XP`
           : 'Esta lição já estava concluída.'
       });
     } catch (err) {

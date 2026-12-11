@@ -171,6 +171,18 @@ DEV_EMAIL=seu_email_pessoal@gmail.com
 
 **⚠️ JWT_SECRET (item 25 da auditoria) — NÃO foi tocado nesta branch.** Só o Wilquer confirma se o `JWT_SECRET` de produção é longo/aleatório e nunca foi `'test-secret'`; se houver dúvida, ele rotaciona no Render e reinicia o back (todos os usuários precisarão logar de novo). O `server.js` trava na largada se `MONGO_URI` ou `JWT_SECRET` faltarem, e avisa se o `JWT_SECRET` tiver menos de 32 caracteres.
 
+### 3.2. Popular lições em produção (sem apagar nada)
+
+O catálogo de lições vive em `backend/data/lessons.js`. Para inserir/atualizar as lições no banco de produção **sem apagar usuários nem progresso**, rode no shell do serviço do back no Render (onde `MONGO_URI` já existe):
+
+```bash
+cd backend
+node scripts/upsert-lessons.js          # dry-run: só mostra o que faria
+node scripts/upsert-lessons.js --apply  # grava (upsert por categoria+unidade+ordem)
+```
+
+O upsert é idempotente e preserva `completedBy`. **Nunca rode `node seed.js` em produção**: o seed apaga coleções, incluindo usuários.
+
 ---
 
 ## 🔌 Principais endpoints da API
