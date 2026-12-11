@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import api from '../services/api';
 
 const plans = [
   {
@@ -53,6 +55,15 @@ export default function Premium() {
   // Vendas ainda não abertas (beta): preços/recursos abaixo são o plano
   // pretendido, não uma oferta ativa. Sem checkout até a abertura oficial,
   // com valor final confirmado na tela de pagamento (ver Termos, seção 5).
+  // O botão de checkout só aparece se Wilquer configurar
+  // FOUNDER_CHECKOUT_URL no backend (Ponto 5); sem isso, só lista de espera.
+  const [config, setConfig] = useState({ founderSalesOpen: false, checkoutUrl: null });
+
+  useEffect(() => {
+    api.get('/monetization/config')
+      .then(({ data }) => setConfig(data))
+      .catch(() => setConfig({ founderSalesOpen: false, checkoutUrl: null }));
+  }, []);
 
   return (
     <div style={{ padding: '0 16px 100px' }} className="fade-in">
@@ -82,6 +93,36 @@ export default function Premium() {
         será cobrado agora. Os valores abaixo são os preços planejados e podem
         mudar até a abertura; o valor final será confirmado na tela de
         pagamento. A regra de reembolso está nos <Link to="/termos">Termos de Uso</Link>.
+      </div>
+
+      {/* Desafio gratuito + lista Fundador (Ponto 5) */}
+      <div style={{
+        background: 'var(--card)', border: '1px solid var(--border)',
+        borderRadius: 16, padding: 16, marginBottom: 16, textAlign: 'center'
+      }}>
+        <p style={{ fontSize: 15, fontWeight: 800, margin: '0 0 6px' }}>
+          🌱 Desafio gratuito de 7 dias
+        </p>
+        <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6, margin: '0 0 12px' }}>
+          Comece pelo desafio “7 Dias para Voltar à Palavra” e, se quiser,
+          entre também na lista Fundador para ser avisado na abertura.
+        </p>
+        <Link to="/desafio" style={{
+          display: 'inline-block', padding: '12px 18px', borderRadius: 12,
+          background: 'var(--accent)', color: 'var(--on-accent)',
+          fontWeight: 800, fontSize: 14, textDecoration: 'none'
+        }}>
+          Conhecer o desafio
+        </Link>
+        {config.founderSalesOpen && config.checkoutUrl && (
+          <a href={config.checkoutUrl} target="_blank" rel="noreferrer" style={{
+            display: 'inline-block', marginLeft: 8, padding: '12px 18px',
+            borderRadius: 12, background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
+            color: '#fff', fontWeight: 800, fontSize: 14, textDecoration: 'none'
+          }}>
+            Garantir vaga de Fundador
+          </a>
+        )}
       </div>
 
       {/* Planos */}

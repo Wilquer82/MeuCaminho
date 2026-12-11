@@ -27,6 +27,7 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Premium from './pages/Premium';
+import Challenge from './pages/Challenge';
 import { Terms, Privacy } from './pages/Legal';
 import Bible from './pages/Bible';
 
@@ -161,6 +162,8 @@ export default function App() {
         <Route path="/reset-password" element={<PublicRoute allowAuthenticated><ResetPassword /></PublicRoute>} />
         <Route path="/termos" element={<PublicRoute allowAuthenticated><Terms /></PublicRoute>} />
         <Route path="/privacidade" element={<PublicRoute allowAuthenticated><Privacy /></PublicRoute>} />
+        <Route path="/desafio" element={<PublicRoute allowAuthenticated><Challenge /></PublicRoute>} />
+        <Route path="/fundador" element={<PublicRoute allowAuthenticated><Challenge /></PublicRoute>} />
 
         {/* Protegidas */}
         <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />

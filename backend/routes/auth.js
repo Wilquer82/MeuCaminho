@@ -20,6 +20,8 @@ const Subscription = require('../models/Subscription');
 const Lesson = require('../models/Lesson');
 const Devotional = require('../models/Devotional');
 const Mission = require('../models/Mission');
+const CampaignInterest = require('../models/CampaignInterest');
+const PlanActivation = require('../models/PlanActivation');
 
 
 const sanitizeUser = (user) => ({
@@ -27,6 +29,8 @@ const sanitizeUser = (user) => ({
   name: user.name,
   email: user.email,
   plan: user.plan,
+  founder: Boolean(user.founder),
+  role: user.role || 'user',
   subscriptionId: user.subscriptionId,
   subscriptionExpires: user.subscriptionExpires,
   dailyLessonsCompleted: user.dailyLessonsCompleted,
@@ -349,6 +353,8 @@ router.delete('/me', auth, async (req, res) => {
       ReviewCompletion.deleteMany({ user: userId }),
       Feedback.deleteMany({ user: userId }),
       Subscription.deleteMany({ user: userId }),
+      CampaignInterest.deleteMany({ $or: [{ user: userId }, { email: user.email }] }),
+      PlanActivation.deleteMany({ user: userId }),
       Lesson.updateMany({ completedBy: userId }, { $pull: { completedBy: userId } }),
       Devotional.updateMany({ completedBy: userId }, { $pull: { completedBy: userId } }),
       Mission.updateMany(
