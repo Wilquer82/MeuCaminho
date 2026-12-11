@@ -10,9 +10,15 @@ const xpEventSchema = new mongoose.Schema({
     enum: ['lesson', 'bible', 'devotional', 'quiz', 'mission', 'celebrate', 'review', 'other'],
     default: 'other'
   },
+  // Referência opcional ao que gerou o XP (ex.: lição). Permite provar
+  // que o XP daquela lição já foi concedido e reparar gravações
+  // parciais sem duplicar. Eventos antigos não têm referência.
+  refType: { type: String, enum: ['lesson', 'review', 'devotional', 'other'] },
+  refId: { type: mongoose.Schema.Types.ObjectId },
   createdAt: { type: Date, default: Date.now }
 });
 
 xpEventSchema.index({ user: 1, createdAt: -1 });
+xpEventSchema.index({ user: 1, refType: 1, refId: 1 });
 
 module.exports = mongoose.model('XpEvent', xpEventSchema);

@@ -4,11 +4,28 @@ const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const { checkDailyLimit, authRateLimiter } = require('../middleware/rateLimit');
-const { getSaoPauloDateKey, daysSinceEpoch } = require('../utils/dateKey');
+const { getSaoPauloDateKey, getSaoPauloDayRange, daysSinceEpoch } = require('../utils/dateKey');
+const { evaluateLessonCompletion, isCompletedToday } = require('../utils/lessonState');
 const { addXp } = require('../utils/xp');
 const Lesson = require('../models/Lesson');
 const Progress = require('../models/Progress');
 const User = require('../models/User');
+const XpEvent = require('../models/XpEvent');
+
+// Evidências de XP da lição: evento com referência (prova de pagamento)
+// e total de eventos de lição (para detectar XP faltante em reparo).
+async function lessonXpEvidence(userId, lessonId) {
+  const { start, end } = getSaoPauloDayRange();
+  const [refEvent, lessonXpEventCount] = await Promise.all([
+    XpEvent.findOne({ user: userId, refType: 'lesson', refId: lessonId }).select('createdAt'),
+    XpEvent.countDocuments({ user: userId, source: 'lesson' })
+  ]);
+  return {
+    xpRefExists: Boolean(refEvent),
+    xpRefToday: Boolean(refEvent && refEvent.createdAt >= start && refEvent.createdAt < end),
+    lessonXpEventCount
+  };
+}
 
 // GET /api/lessons — Listar lições por categoria
 router.get('/', auth, async (req, res) => {
@@ -51,11 +68,27 @@ router.get('/today', auth, checkDailyLimit, async (req, res) => {
       || lessons[Math.abs(daysSinceEpoch()) % lessons.length];
 
     const todayKey = getSaoPauloDateKey();
+    const [progress, evidence] = await Promise.all([
+      Progress.findOne({ user: user._id, category: lesson.category }),
+      lessonXpEvidence(user._id, lesson._id)
+    ]);
+    const state = evaluateLessonCompletion({ user, lesson, progress, ...evidence });
+    const completedToday = isCompletedToday({
+      user,
+      completed: state.completed,
+      xpRefToday: evidence.xpRefToday,
+      progress
+    });
     res.json({
       ...lesson.toObject(),
       date: todayKey,
       dateKey: todayKey,
-      isReview: !nextLesson
+      isReview: !nextLesson,
+      completed: state.completed,
+      completedToday,
+      // Concluída mas com XP faltante de gravação parcial: a Home deve
+      // oferecer a conclusão/reparo em vez de esconder o botão.
+      repairAvailable: state.repairAvailable
     });
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });
@@ -97,26 +130,29 @@ router.post('/:id/complete', auth, authRateLimiter, checkDailyLimit, async (req,
     if (!Array.isArray(lesson.completedBy)) lesson.completedBy = [];
     if (!Array.isArray(user.lessonsCompleted)) user.lessonsCompleted = [];
 
-    const userId = req.user._id.toString();
     const lessonId = lesson._id.toString();
-    const alreadyInLesson = lesson.completedBy.some(id => id?.toString() === userId);
-    const alreadyInUser = user.lessonsCompleted.some(id => id?.toString() === lessonId);
-    // Idempotência dos dois lados: se qualquer registro diz que a lição
-    // foi concluída, não concede XP de novo; apenas repara o lado que
-    // ficou faltando numa gravação parcial antiga.
-    const alreadyCompleted = alreadyInLesson || alreadyInUser;
 
-    if (!alreadyInLesson) lesson.completedBy.push(req.user._id);
-    if (!alreadyInUser) user.lessonsCompleted.push(lesson._id);
+    // Progresso ANTES de tocar: lastAccessed recente é evidência do
+    // reparo do PR #9 (dois lados completos, XP não creditado).
+    let progress = await Progress.findOne({ user: user._id, category: lesson.category });
+    const evidence = await lessonXpEvidence(user._id, lesson._id);
+    const state = evaluateLessonCompletion({ user, lesson, progress, ...evidence });
+    const alreadyCompleted = state.completed;
+    const completedTodayBefore = isCompletedToday({
+      user, completed: state.completed, xpRefToday: evidence.xpRefToday, progress
+    });
 
-    if (!alreadyCompleted) {
-      // Contador diário no mesmo documento que será salvo. O middleware
-      // expõe req.incrementLesson, mas ele muta outro documento User.
+    if (!state.alreadyInLesson) lesson.completedBy.push(req.user._id);
+    if (!state.alreadyInUser) user.lessonsCompleted.push(lesson._id);
+
+    let xpEarned = 0;
+    if (state.shouldGrantXp) {
+      // Conclusão normal ou reparo de gravação parcial: contador
+      // diário, XP com referência (idempotência) e streak.
       user.incrementDailyLessons();
-
-      // XP + nível (addXp recalcula o nível em todo ganho de XP) + streak.
-      await addXp(user, lesson.xpReward, 'lesson');
+      await addXp(user, lesson.xpReward, 'lesson', { refType: 'lesson', refId: lesson._id });
       user.applyDailyStreak();
+      xpEarned = lesson.xpReward;
     }
 
     await lesson.save();
@@ -125,7 +161,6 @@ router.post('/:id/complete', auth, authRateLimiter, checkDailyLimit, async (req,
     // Progresso por categoria também é reparado numa repetição, para as
     // métricas não ficarem em 0 depois de uma gravação parcial.
     const totalInCategory = await Lesson.countDocuments({ category: lesson.category });
-    let progress = await Progress.findOne({ user: user._id, category: lesson.category });
     if (!progress) {
       progress = new Progress({ user: user._id, category: lesson.category, completedLessons: [] });
     }
@@ -136,14 +171,19 @@ router.post('/:id/complete', auth, authRateLimiter, checkDailyLimit, async (req,
     progress.percentage = totalInCategory
       ? Math.round((progress.completedLessons.length / totalInCategory) * 100)
       : 0;
-    progress.lastAccessed = new Date();
+    // Só toca lastAccessed quando houve concessão/reparo: tocar numa
+    // repetição legada criaria evidência falsa de reparo recente e a
+    // chamada seguinte creditaria XP retroativo indevido.
+    if (xpEarned > 0 || state.partial) progress.lastAccessed = new Date();
     await progress.save();
 
     res.json({
       success: true,
       alreadyCompleted,
+      repaired: state.repaired,
+      completedToday: xpEarned > 0 || completedTodayBefore,
       lessonId,
-      xpEarned: alreadyCompleted ? 0 : lesson.xpReward,
+      xpEarned,
       newXp: user.xp,
       newLevel: user.level,
       newStreak: user.streak,

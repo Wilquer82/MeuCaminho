@@ -1,3 +1,5 @@
+import { getLessonStatus } from '../../utils/lessonCompletion';
+
 export default function DailyLessonCard({
   lesson,
   onStart,
@@ -49,20 +51,22 @@ export default function DailyLessonCard({
     : feedback?.type === 'success'
       ? 'var(--accent)'
       : 'var(--muted)';
+  const lessonStatus = getLessonStatus(lesson);
+  const doneToday = lessonStatus.completedToday && !lessonStatus.repairAvailable;
   const statusText = completing
     ? 'Concluindo lição...'
-    : feedback?.message || `Toque para concluir · +${lesson.xpReward} XP`;
+    : feedback?.message || lessonStatus.statusText;
 
   const handleActivate = () => {
-    if (!completing) onStart?.();
+    if (!completing && lessonStatus.canComplete) onStart?.();
   };
 
   return (
     <div
       role="button"
-      tabIndex={completing ? -1 : 0}
-      aria-disabled={completing}
-      aria-label={`Concluir lição do dia: ${lesson.title}`}
+      tabIndex={completing || doneToday ? -1 : 0}
+      aria-disabled={completing || doneToday}
+      aria-label={doneToday ? `Lição do dia concluída: ${lesson.title}` : `Concluir lição do dia: ${lesson.title}`}
       onClick={handleActivate}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -76,7 +80,7 @@ export default function DailyLessonCard({
         border: feedback?.type === 'error' ? '2px solid var(--danger, #dc2626)' : '2px solid var(--border)',
         borderRadius: 16,
         padding: 14,
-        cursor: completing ? 'wait' : 'pointer',
+        cursor: completing ? 'wait' : doneToday ? 'default' : 'pointer',
         opacity: completing ? 0.75 : 1
       }}
     >
@@ -117,7 +121,7 @@ export default function DailyLessonCard({
           fontSize: 15,
           fontWeight: 800
         }}>
-          {completing ? '…' : feedback?.type === 'success' ? '✓' : feedback?.type === 'error' ? '!' : (
+          {completing ? '…' : feedback?.type === 'success' || doneToday ? '✓' : feedback?.type === 'error' ? '!' : (
             <svg width="16" height="16" viewBox="0 0 24 24" style={{ fill: 'var(--on-accent)' }}>
               <polygon points="5,3 19,12 5,21" />
             </svg>

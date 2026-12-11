@@ -8,6 +8,8 @@ const XpEvent = require('../models/XpEvent');
 const Devotional = require('../models/Devotional');
 const { addXp } = require('../utils/xp');
 const { getSaoPauloDayRange } = require('../utils/dateKey');
+const { dailyLessonsToday } = require('../utils/lessonState');
+const Progress = require('../models/Progress');
 
 // GET /api/missions — Listar missões
 router.get('/', auth, async (req, res) => {
@@ -35,9 +37,27 @@ router.get('/me/today', auth, async (req, res) => {
       ? devotional.completedBy.some(id => id.toString() === req.user._id.toString())
       : false;
 
+    // Contador diário só conta se for de hoje (SP). Evidência extra:
+    // XpEvent de lição hoje ou Progress tocado hoje com lição concluída
+    // (reparo de gravação parcial não incrementava o contador).
+    const counterToday = dailyLessonsToday(user);
+    let lessonCompletedToday = counterToday > 0;
+    if (!lessonCompletedToday) {
+      const [lessonXpToday, progressToday] = await Promise.all([
+        XpEvent.exists({ user: user._id, source: 'lesson', createdAt: { $gte: start, $lt: end } }),
+        Progress.exists({
+          user: user._id,
+          lastAccessed: { $gte: start, $lt: end },
+          'completedLessons.0': { $exists: true }
+        })
+      ]);
+      lessonCompletedToday = Boolean(lessonXpToday || progressToday);
+    }
+
     res.json({
       missionPlan: user.selectedMissionPlan || 'free',
-      lessonsCompletedToday: user.dailyLessonsCompleted?.count || 0,
+      lessonsCompletedToday: Math.max(counterToday, lessonCompletedToday ? 1 : 0),
+      lessonCompletedToday,
       streakToday: user.streak || 0,
       xpToday: xpTodayAgg[0]?.total || 0,
       devotionalCompleted

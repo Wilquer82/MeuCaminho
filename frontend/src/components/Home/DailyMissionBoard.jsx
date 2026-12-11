@@ -37,6 +37,7 @@ export default function DailyMissionBoard() {
   const xpToday = today?.xpToday ?? 0;
   const devotionalCompleted = today?.devotionalCompleted ?? false;
   const lessonsToday = today?.lessonsCompletedToday ?? 0;
+  const lessonCompletedToday = today?.lessonCompletedToday ?? lessonsToday > 0;
   const streakToday = today?.streakToday ?? user.streak ?? 0;
 
   return (
@@ -99,8 +100,10 @@ export default function DailyMissionBoard() {
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
             Lição do dia
           </div>
-          <div style={{ fontSize: 11, color: lessonsToday > 0 ? '#10b981' : 'var(--muted)' }}>
-            {lessonsToday > 0 ? `${lessonsToday} concluída(s) hoje` : 'Ainda não concluída'}
+          <div style={{ fontSize: 11, color: lessonCompletedToday ? '#10b981' : 'var(--muted)' }}>
+            {lessonCompletedToday
+              ? `✓ ${Math.max(lessonsToday, 1)} concluída(s) hoje`
+              : 'Ainda não concluída'}
           </div>
         </div>
       </div>

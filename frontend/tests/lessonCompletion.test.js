@@ -4,7 +4,8 @@ import {
   appendCompletedLessonId,
   completeLesson,
   getLessonErrorMessage,
-  getLessonId
+  getLessonId,
+  getLessonStatus
 } from '../src/utils/lessonCompletion.js';
 
 test('getLessonId aceita _id do Mongo e id genérico', () => {
@@ -62,4 +63,18 @@ test('appendCompletedLessonId não duplica a lição concluída', () => {
   assert.deepEqual(appendCompletedLessonId(['a'], 'b'), ['a', 'b']);
   assert.deepEqual(appendCompletedLessonId(['a', 'b'], 'b'), ['a', 'b']);
   assert.deepEqual(appendCompletedLessonId(null, 'a'), ['a']);
+});
+
+test('getLessonStatus: pendente pode concluir, concluída hoje não, reparo pode', () => {
+  const pending = getLessonStatus({ xpReward: 20 });
+  assert.equal(pending.canComplete, true);
+  assert.match(pending.statusText, /Toque para concluir/);
+
+  const done = getLessonStatus({ xpReward: 20, completedToday: true });
+  assert.equal(done.canComplete, false);
+  assert.match(done.statusText, /concluída/);
+
+  const repair = getLessonStatus({ xpReward: 20, completedToday: true, repairAvailable: true });
+  assert.equal(repair.canComplete, true);
+  assert.match(repair.statusText, /receber \+20 XP/);
 });

@@ -51,3 +51,19 @@ export function appendCompletedLessonId(completedIds, lessonId) {
   }
   return ids;
 }
+
+// Estado exibível da lição do dia a partir da resposta de
+// GET /lessons/today (completed/completedToday/repairAvailable).
+// Concluída hoje sem reparo pendente não mostra botão Concluir ativo;
+// com XP faltante de gravação parcial, oferece concluir/reparar.
+export function getLessonStatus(lesson) {
+  const completedToday = Boolean(lesson?.completedToday);
+  const repairAvailable = Boolean(lesson?.repairAvailable);
+  const canComplete = !completedToday || repairAvailable;
+  const statusText = repairAvailable
+    ? `Toque para concluir e receber +${lesson?.xpReward ?? 20} XP`
+    : completedToday
+      ? '✓ Lição de hoje concluída'
+      : `Toque para concluir · +${lesson?.xpReward ?? 20} XP`;
+  return { completedToday, repairAvailable, canComplete, statusText };
+}
