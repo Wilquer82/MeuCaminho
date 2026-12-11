@@ -12,7 +12,10 @@ import Icon from '../components/UI/Icon';
 export default function Profile() {
   const { user, logout, theme, setTheme } = useAuth();
   const { subscriptionStatus, cancelSubscription } = useSubscription();
-  const [readingStats, setReadingStats] = useState({ totalChaptersRead: 0, readingXp: 0 });
+  // null = ainda carregando: o cabeçalho/conquistas mostram skeleton em
+  // vez de "0 capítulos" falso antes da resposta da API (padrão PR #18).
+  const [readingStats, setReadingStats] = useState(null);
+  const [readingStatsError, setReadingStatsError] = useState(false);
   const [bibleVersion, setBibleVersion] = useState(() => localStorage.getItem('bibleTranslation') || 'nvi');
   const [bibleVersions, setBibleVersions] = useState([]);
   const [savedReadings, setSavedReadings] = useState([]);
@@ -92,7 +95,7 @@ export default function Profile() {
   useEffect(() => {
     api.get('/progress/summary')
       .then(({ data }) => setReadingStats(data))
-      .catch(() => {});
+      .catch(() => setReadingStatsError(true));
 
     loadPublicTranslations().then(setBibleVersions);
 
@@ -182,7 +185,7 @@ export default function Profile() {
     }
   };
 
-  const categoryBadges = Object.entries(readingStats.categories || {})
+  const categoryBadges = Object.entries(readingStats?.categories || {})
     .filter(([, stats]) => stats?.completed > 0)
     .slice(0, 4)
     .map(([category, stats]) => ({
@@ -194,15 +197,15 @@ export default function Profile() {
 
   const achievements = [
     { icon: '🏆', name: '1ª Semana', unlocked: (user.streak || 0) >= 7, detail: formatDayCount(user.streak || 0) },
-    { icon: '📖', name: 'Leitor Constante', unlocked: (readingStats.totalChaptersRead || 0) >= 10, detail: `${readingStats.totalChaptersRead || 0} capítulos` },
+    { icon: '📖', name: 'Leitor Constante', unlocked: (readingStats?.totalChaptersRead || 0) >= 10, detail: readingStats ? `${readingStats.totalChaptersRead || 0} capítulos` : 'Carregando…' },
     { icon: '🎓', name: 'Teólogo Iniciante', unlocked: (user.level || 1) >= 5, detail: `Nível ${(user.level || 1)}` },
     { icon: '🔥', name: 'Streak 30', unlocked: (user.streak || 0) >= 30, detail: formatDayCount(user.streak || 0) },
-    { icon: '📘', name: 'Gênesis', unlocked: (readingStats.totalChaptersRead || 0) >= 15, detail: 'Livro inicial' },
-    { icon: '📙', name: 'Salmos', unlocked: (readingStats.totalChaptersRead || 0) >= 25, detail: 'Poemas e louvor' },
-    { icon: '📗', name: 'João', unlocked: (readingStats.totalChaptersRead || 0) >= 35, detail: 'Evangelho central' },
+    { icon: '📘', name: 'Gênesis', unlocked: (readingStats?.totalChaptersRead || 0) >= 15, detail: 'Livro inicial' },
+    { icon: '📙', name: 'Salmos', unlocked: (readingStats?.totalChaptersRead || 0) >= 25, detail: 'Poemas e louvor' },
+    { icon: '📗', name: 'João', unlocked: (readingStats?.totalChaptersRead || 0) >= 35, detail: 'Evangelho central' },
     { icon: '👑', name: 'Bíblia Completa', unlocked: false, detail: 'Em progresso' },
     ...categoryBadges,
-    { icon: '🧭', name: 'Total de livros', unlocked: (readingStats.uniqueBooksRead || 0) >= 5, detail: `${readingStats.uniqueBooksRead || 0} livros` },
+    { icon: '🧭', name: 'Total de livros', unlocked: (readingStats?.uniqueBooksRead || 0) >= 5, detail: readingStats ? `${readingStats.uniqueBooksRead || 0} livros` : 'Carregando…' },
     { icon: '📅', name: 'Dias totais', unlocked: (user.streak || 0) >= 3, detail: formatDayCount(user.streak || 0) }
   ];
 
@@ -229,11 +232,27 @@ export default function Profile() {
           marginTop: 16
         }}>
           <Stat label="XP" value={(user.xp || 0).toLocaleString('pt-BR')} />
-          <Stat label="Capítulos" value={readingStats.totalChaptersRead} />
+          {readingStats ? (
+            <Stat label="Capítulos" value={readingStats.totalChaptersRead} />
+          ) : readingStatsError ? (
+            <Stat label="Capítulos" value="—" />
+          ) : (
+            <div role="status" aria-label="Carregando capítulos lidos" style={{ textAlign: 'center' }}>
+              <div className="skeleton" style={{ width: 44, height: 22, margin: '0 auto' }} />
+              <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0 }}>Capítulos</p>
+              <span className="sr-only">Carregando capítulos lidos</span>
+            </div>
+          )}
           <Stat label="Streak" value={formatDayCount(user.streak || 0)} color="var(--accent2-text)" />
           <Stat label="Congeladores" value={user.streakFreezes || 2} />
         </div>
       </div>
+
+      {readingStatsError && (
+        <p role="alert" style={{ fontSize: 12, color: 'var(--danger)', textAlign: 'center', margin: '0 0 16px' }}>
+          Não consegui carregar seus capítulos lidos agora.
+        </p>
+      )}
 
       {/* Funil/ativação manual — só admin (Ponto 5) */}
       {user.role === 'admin' && <AdminMonetization />}

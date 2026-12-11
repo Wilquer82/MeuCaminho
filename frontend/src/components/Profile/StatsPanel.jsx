@@ -7,23 +7,59 @@ import { biblePercentValue, bibleProgressWidth, formatBiblePercent, formatDayCou
 export default function StatsPanel() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
-  useEffect(() => {
+  const loadStats = () => {
+    setLoading(true);
+    setLoadError(null);
     api.get('/progress/stats')
       .then(({ data }) => setStats(data))
-      .catch(() => setStats(null))
+      .catch(() => {
+        setStats(null);
+        setLoadError('Não consegui carregar suas métricas agora.');
+      })
       .finally(() => setLoading(false));
-  }, []);
+  };
 
+  useEffect(loadStats, []);
+
+  // Mesmo padrão da Home (PR #18): skeleton com role="status" em vez
+  // de zeros/parciais falsos enquanto a API não responde.
   if (loading) {
     return (
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 16, marginBottom: 20, color: 'var(--muted)', fontSize: 13, textAlign: 'center' }}>
-        Carregando suas métricas...
+      <div style={{ marginBottom: 20 }} role="status" aria-label="Carregando suas métricas">
+        <div className="skeleton" style={{ height: 18, width: '42%', marginBottom: 12 }} />
+        <div className="skeleton" style={{ height: 76, marginBottom: 10 }} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+          {[0, 1, 2, 3, 4, 5].map(i => (
+            <div key={i} className="skeleton" style={{ height: 72 }} />
+          ))}
+        </div>
+        <span className="sr-only">Carregando suas métricas</span>
       </div>
     );
   }
 
-  if (!stats) return null;
+  // Erro de carga não pode sumir: mensagem visível + tentar de novo.
+  if (!stats) {
+    return (
+      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 16, marginBottom: 20, textAlign: 'center' }}>
+        <p role="alert" style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px' }}>
+          {loadError || 'Não consegui carregar suas métricas agora.'}
+        </p>
+        <button
+          type="button"
+          onClick={loadStats}
+          style={{
+            border: 'none', borderRadius: 10, background: 'var(--accent)',
+            color: 'var(--on-accent)', fontWeight: 700, padding: '9px 14px', cursor: 'pointer'
+          }}
+        >
+          Tentar carregar de novo
+        </button>
+      </div>
+    );
+  }
 
   const cards = [
     { icon: '⚡', label: 'XP total', value: (stats.xp || 0).toLocaleString('pt-BR') },

@@ -1,4 +1,5 @@
 import { getLessonStatus } from '../../utils/lessonCompletion';
+import { getLessonTip } from '../../utils/lessonTip';
 
 export default function DailyLessonCard({
   lesson,
@@ -59,6 +60,8 @@ export default function DailyLessonCard({
       ? 'var(--accent)'
       : 'var(--muted)';
   const lessonStatus = getLessonStatus(lesson, { dailyGoalDone });
+  const tip = getLessonTip(lesson);
+  const isHebrewTip = tip?.language === 'hebrew';
   const doneToday = lessonStatus.completedToday && !lessonStatus.repairAvailable;
   const statusText = completing
     ? 'Concluindo lição...'
@@ -163,8 +166,10 @@ export default function DailyLessonCard({
         </button>
       )}
 
-      {/* Dica de Hebraico/Grego */}
-      {(lesson.hebrewTip || lesson.greekTip) && (
+      {/* Dica de Hebraico/Grego: só aparece completa (termo,
+          transliteração e significado); dica vazia do banco não
+          renderiza "Hebraico — / —". */}
+      {tip && (
         <div style={{
           marginTop: 10,
           paddingTop: 10,
@@ -175,44 +180,35 @@ export default function DailyLessonCard({
         }}>
           <div style={{
             width: 24, height: 24, borderRadius: 6,
-            background: lesson.hebrewTip ? 'rgba(124,58,237,.12)' : 'rgba(13,148,136,.12)',
+            background: isHebrewTip ? 'rgba(124,58,237,.12)' : 'rgba(13,148,136,.12)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
             fontSize: 11,
             fontWeight: 700,
-            color: lesson.hebrewTip ? 'var(--premium-text)' : 'var(--success-text)'
+            color: isHebrewTip ? 'var(--premium-text)' : 'var(--success-text)'
           }}>
-            {lesson.hebrewTip ? 'א' : 'Λ'}
+            {isHebrewTip ? 'א' : 'Λ'}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{
               fontSize: 11,
               fontWeight: 600,
               margin: '0 0 2px',
-              color: lesson.hebrewTip ? 'var(--premium-text)' : 'var(--success-text)'
+              color: isHebrewTip ? 'var(--premium-text)' : 'var(--success-text)'
             }}>
-              DICA DE {lesson.hebrewTip ? 'HEBRAICO' : 'GREGO'}
+              DICA DE {isHebrewTip ? 'HEBRAICO' : 'GREGO'}
             </p>
-            {lesson.hebrewTip && (
-              <>
-                <p className="hebrew-text" style={{ fontSize: 14, margin: '0 0 2px' }}>
-                  {lesson.hebrewTip.word}
-                </p>
-                <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0, lineHeight: 1.4 }}>
-                  <strong>{lesson.hebrewTip.transliteration}</strong> — {lesson.hebrewTip.meaning}
-                </p>
-              </>
-            )}
-            {lesson.greekTip && (
-              <>
-                <p style={{ fontSize: 14, fontStyle: 'italic', margin: '0 0 2px', fontFamily: 'Georgia, serif' }}>
-                  {lesson.greekTip.word}
-                </p>
-                <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0, lineHeight: 1.4 }}>
-                  <strong>{lesson.greekTip.transliteration}</strong> — {lesson.greekTip.meaning}
-                </p>
-              </>
-            )}
+            <p
+              className={isHebrewTip ? 'hebrew-text' : undefined}
+              style={isHebrewTip
+                ? { fontSize: 14, margin: '0 0 2px' }
+                : { fontSize: 14, fontStyle: 'italic', margin: '0 0 2px', fontFamily: 'Georgia, serif' }}
+            >
+              {tip.word}
+            </p>
+            <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0, lineHeight: 1.4 }}>
+              <strong>{tip.transliteration}</strong> — {tip.meaning}
+            </p>
           </div>
         </div>
       )}

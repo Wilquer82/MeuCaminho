@@ -6,6 +6,7 @@ const { auth } = require('../middleware/auth');
 const { checkDailyLimit, authRateLimiter } = require('../middleware/rateLimit');
 const { getSaoPauloDateKey, getSaoPauloDayRange, daysSinceEpoch } = require('../utils/dateKey');
 const { evaluateLessonCompletion, isCompletedToday } = require('../utils/lessonState');
+const { normalizeLessonTips } = require('../utils/lessonTip');
 const { addXp } = require('../utils/xp');
 const Lesson = require('../models/Lesson');
 const Progress = require('../models/Progress');
@@ -36,7 +37,7 @@ router.get('/', auth, async (req, res) => {
     if (unit) filter.unit = unit;
 
     const lessons = await Lesson.find(filter).sort({ unit: 1, order: 1 });
-    res.json(lessons);
+    res.json(lessons.map(lesson => normalizeLessonTips(lesson.toObject())));
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });
   }
@@ -80,7 +81,7 @@ router.get('/today', auth, checkDailyLimit, async (req, res) => {
       progress
     });
     res.json({
-      ...lesson.toObject(),
+      ...normalizeLessonTips(lesson.toObject()),
       date: todayKey,
       dateKey: todayKey,
       isReview: !nextLesson,
@@ -102,7 +103,7 @@ router.get('/:id', auth, async (req, res) => {
     if (!lesson) {
       return res.status(404).json({ message: 'Lição não encontrada' });
     }
-    res.json(lesson);
+    res.json(normalizeLessonTips(lesson.toObject()));
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });
   }
