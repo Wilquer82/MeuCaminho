@@ -25,10 +25,10 @@ export default function AchievementGrid() {
   }
 
   const tiers = {
-    bronze: { color: '#CD7F32', label: 'Bronze' },
-    prata: { color: '#C0C0C0', label: 'Prata' },
-    ouro: { color: '#FFD700', label: 'Ouro' },
-    diamante: { color: '#00FFFF', label: 'Diamante' }
+    bronze: { color: '#CD7F32', text: '#92400e', label: 'Bronze' },
+    prata: { color: '#C0C0C0', text: '#475569', label: 'Prata' },
+    ouro: { color: '#FFD700', text: '#854d0e', label: 'Ouro' },
+    diamante: { color: '#00FFFF', text: '#0e7490', label: 'Diamante' }
   };
 
   const grouped = achievements.reduce((acc, ach) => {
@@ -45,7 +45,7 @@ export default function AchievementGrid() {
           <h3 style={{
             fontSize: 14,
             fontWeight: 700,
-            color: tiers[tier].color,
+            color: tiers[tier].text,
             marginBottom: 12,
             textTransform: 'uppercase',
             letterSpacing: '.1em'
@@ -68,7 +68,7 @@ export default function AchievementGrid() {
                   border: `2px solid ${ach.unlocked ? tiers[tier].color : 'var(--border)'}`,
                   textAlign: 'center',
                   position: 'relative',
-                  opacity: ach.unlocked ? 1 : 0.5,
+                  opacity: ach.unlocked ? 1 : 0.78,
                   transition: 'all 0.2s'
                 }}
               >
@@ -87,7 +87,7 @@ export default function AchievementGrid() {
                   {ach.title}
                 </div>
                 <div style={{
-                  fontSize: 10,
+                  fontSize: 11,
                   color: 'var(--muted)',
                   marginBottom: 4
                 }}>

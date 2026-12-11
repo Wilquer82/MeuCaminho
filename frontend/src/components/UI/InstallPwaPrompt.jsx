@@ -44,6 +44,15 @@ export default function InstallPwaPrompt() {
     };
   }, []);
 
+  // O banner é fixo: reserva espaço extra de rolagem enquanto visível para
+  // nunca cobrir o fim do conteúdo atrás da bottom nav (leis 22 e 25).
+  useEffect(() => {
+    if (isStandalone || !visible) return undefined;
+    const previous = document.body.style.paddingBottom;
+    document.body.style.paddingBottom = '112px';
+    return () => { document.body.style.paddingBottom = previous; };
+  }, [isStandalone, visible]);
+
   if (isStandalone || !visible) return null;
 
   const install = async () => {
@@ -71,9 +80,9 @@ export default function InstallPwaPrompt() {
       position: 'fixed',
       left: 12,
       right: 12,
-      bottom: 72,
+      bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))',
       zIndex: 30,
-      background: 'linear-gradient(135deg, #1f7a2d, #2b8a3d)',
+      background: 'linear-gradient(135deg, #14532d, #166534)',
       color: '#fff',
       borderRadius: 14,
       padding: '12px 14px',
@@ -86,7 +95,7 @@ export default function InstallPwaPrompt() {
         <div style={{ fontWeight: 700, fontSize: 13 }}>
           {offlineEnabled ? 'Acesso offline pronto' : 'Atalho do app não criado'}
         </div>
-        <div style={{ fontSize: 11, opacity: 0.9 }}>
+        <div style={{ fontSize: 12, lineHeight: 1.45 }}>
           {offlineEnabled
             ? 'Instale o atalho da tela inicial para ativar o app em modo offline.'
             : 'Instale para entrar mais rápido no celular e usar o app offline.'}
@@ -97,10 +106,11 @@ export default function InstallPwaPrompt() {
         onClick={install}
         style={{
           background: '#fff',
-          color: '#1f7a2d',
+          color: '#14532d',
           border: 'none',
           borderRadius: 8,
-          padding: '8px 12px',
+          padding: '10px 14px',
+          minHeight: 44,
           fontWeight: 700,
           fontSize: 12,
           cursor: 'pointer'
@@ -111,6 +121,7 @@ export default function InstallPwaPrompt() {
       <button
         type="button"
         onClick={dismiss}
+        aria-label="Fechar aviso de instalação"
         style={{
           background: 'rgba(255,255,255,0.2)',
           color: '#fff',
@@ -123,8 +134,8 @@ export default function InstallPwaPrompt() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minWidth: 32,
-          minHeight: 32
+          minWidth: 44,
+          minHeight: 44
         }}
       >
         ✕

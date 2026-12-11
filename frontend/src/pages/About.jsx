@@ -227,7 +227,7 @@ export default function About() {
         <p style={{ fontSize: 11, color: 'var(--muted)', margin: '4px 0' }}>
           <Link to="/termos">Termos de Uso</Link> · <Link to="/privacidade">Política de Privacidade</Link>
         </p>
-        <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>
+        <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0 }}>
           © 2026 Meu Caminho de Luz · Feito com ❤️ para a glória de Deus
         </p>
       </div>

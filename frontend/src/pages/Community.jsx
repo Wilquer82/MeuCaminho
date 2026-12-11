@@ -19,7 +19,7 @@ export default function Community() {
           ...person,
           rank: index + 1,
           avatar: person.name.charAt(0).toUpperCase(),
-          color: index < 3 ? ['#d4af37', '#c0c0c0', '#cd7f32'][index] : 'var(--accent2)',
+          color: index < 3 ? ['#d4af37', '#c0c0c0', '#cd7f32'][index] : '#b45309',
           isMe: person._id === user?._id
         })));
       } catch {
@@ -92,10 +92,10 @@ export default function Community() {
                 color: 'var(--text)'
               }}>{person.rank}</span>
               <div style={{
-                width: 32, height: 32, borderRadius: '50%',
+                width: 36, height: 36, borderRadius: '50%',
                 background: `linear-gradient(135deg, ${person.color}, ${person.color}aa)`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#fff', fontWeight: 700, fontSize: 13
+                color: '#111827', fontWeight: 800, fontSize: 13
               }}>{person.avatar}</div>
               <div style={{ flex: 1 }}>
                 <p style={{

@@ -11,7 +11,7 @@ const missionTemplates = [
     progress: 18,
     current: 18,
     total: 100,
-    color: '#fbbf24',
+    color: '#92400e',
     featured: true,
     reward: 'Bronze · Prata · Ouro',
     target: '/bible?book=genesis&chapter=1'
@@ -25,7 +25,7 @@ const missionTemplates = [
     progress: 28,
     current: 28,
     total: 100,
-    color: '#0d9488',
+    color: '#0f766e',
     reward: 'Bronze · Prata · Ouro',
     target: '/bible?book=matthew&chapter=1'
   },
@@ -243,19 +243,19 @@ export default function Missions() {
           <div
             className="card-tap"
             style={{
-              background: mission.featured ? 'linear-gradient(135deg, #fbbf24, #d97706)' : 'var(--card)',
+              background: mission.featured ? 'linear-gradient(135deg, #b45309, #92400e)' : 'var(--card)',
               border: mission.featured ? 'none' : '1px solid var(--border)',
               borderRadius: mission.featured ? 16 : 14,
               padding: 14, marginBottom: 10,
               color: mission.featured ? '#fff' : 'inherit',
-              opacity: mission.locked ? .6 : 1,
+              opacity: mission.locked ? .82 : 1,
               cursor: 'pointer'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
               <div style={{
                 width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-                background: mission.featured ? 'rgba(255,255,255,.25)' : `${mission.color}1a`,
+                background: mission.featured ? 'rgba(255,255,255,.25)' : `color-mix(in srgb, ${mission.color} 12%, transparent)`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: 18
               }}>🏆</div>
@@ -267,14 +267,14 @@ export default function Missions() {
                 }}>{mission.title}</p>
                 <p style={{
                   fontSize: 11, margin: '4px 0 0',
-                  color: mission.featured ? 'rgba(255,255,255,.85)' : 'var(--muted)'
+                  color: mission.featured ? '#fff' : 'var(--muted)'
                 }}>{mission.objective}</p>
               </div>
 
               <div style={{ textAlign: 'right' }}>
                 <span style={{
-                  display: 'inline-block', fontSize: 10, fontWeight: 700,
-                  background: mission.featured ? 'rgba(255,255,255,.2)' : `${mission.color}1a`,
+                  display: 'inline-block', fontSize: 11, fontWeight: 700,
+                  background: mission.featured ? 'rgba(255,255,255,.2)' : `color-mix(in srgb, ${mission.color} 12%, transparent)`,
                   color: mission.featured ? '#fff' : mission.color,
                   padding: '4px 8px', borderRadius: 999
                 }}>{mission.duration}</span>
@@ -300,14 +300,14 @@ export default function Missions() {
               marginTop: 8, gap: 8, flexWrap: 'wrap'
             }}>
               <span style={{
-                fontSize: 10, fontWeight: 700,
-                color: mission.featured ? 'rgba(255,255,255,.9)' : 'var(--accent2-text)'
+                fontSize: 11, fontWeight: 700,
+                color: mission.featured ? '#fff' : 'var(--accent2-text)'
               }}>
                 {mission.category}
               </span>
               <span style={{
-                fontSize: 10, fontWeight: 700,
-                color: mission.featured ? 'rgba(255,255,255,.9)' : 'var(--accent2-text)'
+                fontSize: 11, fontWeight: 700,
+                color: mission.featured ? '#fff' : 'var(--accent2-text)'
               }}>
                 🏅 {mission.reward}
               </span>

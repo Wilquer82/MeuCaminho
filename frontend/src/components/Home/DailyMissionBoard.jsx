@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
+import { dailyMissionState, streakNotice } from '../../utils/format';
 
 // Quadro de missões do dia — fonte única: GET /missions/me/today.
 // Mostra o estado real (XP de hoje, devocional concluído, lições do dia),
@@ -8,12 +9,13 @@ import api from '../../services/api';
 export default function DailyMissionBoard() {
   const { user } = useAuth();
   const [today, setToday] = useState(null);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let active = true;
     api.get('/missions/me/today')
-      .then(({ data }) => { if (active) setToday(data); })
-      .catch(() => { if (active) setToday(null); });
+      .then(({ data }) => { if (active) { setToday(data); setLoadError(false); } })
+      .catch(() => { if (active) setLoadError(true); });
     return () => { active = false; };
   }, []);
 
@@ -34,11 +36,40 @@ export default function DailyMissionBoard() {
   };
 
   const currentPlan = today?.missionPlan || user.selectedMissionPlan || 'free';
-  const xpToday = today?.xpToday ?? 0;
-  const devotionalCompleted = today?.devotionalCompleted ?? false;
-  const lessonsToday = today?.lessonsCompletedToday ?? 0;
-  const lessonCompletedToday = today?.lessonCompletedToday ?? lessonsToday > 0;
-  const streakToday = today?.streakToday ?? user.streak ?? 0;
+  const state = dailyMissionState(today);
+
+  if (state.status === 'loading') {
+    return (
+      <div
+        role="status"
+        aria-label={loadError ? 'Não foi possível carregar as missões de hoje' : 'Carregando missões de hoje'}
+        style={{
+          background: 'var(--mission-bg)', borderRadius: 14, padding: 16,
+          marginBottom: 16, border: '2px solid var(--accent)'
+        }}
+      >
+        <p style={{ fontSize: 14, fontWeight: 700, margin: '0 0 12px' }}>
+          {missionLabels[currentPlan]}
+        </p>
+        {loadError ? (
+          <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0, lineHeight: 1.5 }}>
+            Não foi possível carregar o estado de hoje. Recarregue a página para tentar de novo.
+          </p>
+        ) : (
+          <>
+            <div className="skeleton" style={{ height: 18, width: '62%', marginBottom: 10 }} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="skeleton" style={{ height: 82 }} />
+              <div className="skeleton" style={{ height: 82 }} />
+            </div>
+            <span className="sr-only">Carregando missões de hoje</span>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const { xpToday, devotionalCompleted, lessonsToday, lessonCompletedToday, streakToday } = state;
 
   return (
     <div style={{
@@ -84,7 +115,7 @@ export default function DailyMissionBoard() {
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
             Devocional
           </div>
-          <div style={{ fontSize: 11, color: devotionalCompleted ? '#10b981' : 'var(--muted)' }}>
+          <div style={{ fontSize: 11, color: devotionalCompleted ? 'var(--success-text)' : 'var(--muted)' }}>
             {devotionalCompleted ? '✓ Concluído (+10 XP)' : 'Pendente (+10 XP)'}
           </div>
         </div>
@@ -100,9 +131,9 @@ export default function DailyMissionBoard() {
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
             Lição do dia
           </div>
-          <div style={{ fontSize: 11, color: lessonCompletedToday ? '#10b981' : 'var(--muted)' }}>
+          <div style={{ fontSize: 11, color: lessonCompletedToday ? 'var(--success-text)' : 'var(--muted)' }}>
             {lessonCompletedToday
-              ? `✓ ${Math.max(lessonsToday, 1)} concluída(s) hoje`
+              ? `✓ ${Math.max(lessonsToday, 1)} ${Math.max(lessonsToday, 1) === 1 ? 'concluída' : 'concluídas'} hoje`
               : 'Ainda não concluída'}
           </div>
         </div>
@@ -117,9 +148,7 @@ export default function DailyMissionBoard() {
         borderRadius: 8,
         textAlign: 'center'
       }}>
-        {streakToday > 0
-          ? `🔥 Ofensiva de ${streakToday} dia(s) — complete o devocional e a lição para mantê-la`
-          : 'Complete todas as tarefas para desbloquear conquistas especiais'}
+        {streakNotice({ streak: streakToday, devotionalCompleted, lessonCompleted: lessonCompletedToday })}
       </div>
     </div>
   );

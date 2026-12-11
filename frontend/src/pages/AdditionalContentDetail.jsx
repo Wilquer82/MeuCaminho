@@ -44,8 +44,10 @@ export default function AdditionalContentDetail() {
   const isDark = theme === 'dark';
 
   const active = useMemo(() => moduleMap[module] || moduleMap.teologia, [module]);
-  // Fundo com conteúdo branco (ícone): variante escura só no tema escuro (§7.2).
-  const activeBg = isDark ? (active.accentDark || active.accent) : active.accent;
+  // Fundo com conteúdo branco: variante escura nos dois temas.
+  // Texto do módulo: variante escura no claro, cor viva legível no escuro.
+  const activeBg = active.accentDark || active.accent;
+  const textAccent = isDark ? active.accent : (active.accentDark || active.accent);
   const metadata = additionalContent.find(item => item.id === module) || additionalContent[0];
   const moreLink = metadata?.onlineUrl || null;
 
@@ -100,7 +102,7 @@ export default function AdditionalContentDetail() {
             width: 52,
             height: 52,
             borderRadius: 16,
-            background: `linear-gradient(135deg, ${activeBg}, rgba(255,255,255,0.16))`,
+            background: activeBg,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -111,7 +113,7 @@ export default function AdditionalContentDetail() {
             {metadata.icon}
           </div>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 10, color: active.accent, fontWeight: 900, margin: 0, letterSpacing: '.08em', textTransform: 'uppercase' }}>
+            <p style={{ fontSize: 11, color: textAccent, fontWeight: 900, margin: 0, letterSpacing: '.08em', textTransform: 'uppercase' }}>
               {active.label}
             </p>
             <h2 style={{ fontSize: 25, margin: '4px 0 0', fontWeight: 900, lineHeight: 1.2 }}>{metadata.title}</h2>
@@ -122,9 +124,9 @@ export default function AdditionalContentDetail() {
           <span style={{
             padding: '6px 10px',
             borderRadius: 999,
-            background: `${active.accent}1a`,
-            color: active.accent,
-            fontSize: 10,
+            background: `color-mix(in srgb, ${textAccent} 12%, transparent)`,
+            color: textAccent,
+            fontSize: 11,
             fontWeight: 800,
             letterSpacing: '.06em',
             textTransform: 'uppercase'
@@ -136,7 +138,7 @@ export default function AdditionalContentDetail() {
             borderRadius: 999,
             background: 'var(--accent-soft)',
             color: 'var(--text)',
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: 700,
             letterSpacing: '.04em'
           }}>
@@ -154,8 +156,8 @@ export default function AdditionalContentDetail() {
               marginTop: 12,
               borderRadius: 12,
               background: 'var(--card)',
-              color: active.accent,
-              border: `1px solid ${active.accent}33`,
+              color: textAccent,
+              border: `1px solid color-mix(in srgb, ${textAccent} 35%, transparent)`,
               fontWeight: 900,
               padding: '10px 12px',
               textDecoration: 'none'
@@ -191,9 +193,9 @@ export default function AdditionalContentDetail() {
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
               <div style={{ flex: 1 }}>
                 <p style={{
-                  fontSize: 9,
+                  fontSize: 11,
                   fontWeight: 900,
-                  color: active.accent,
+                  color: textAccent,
                   letterSpacing: '.08em',
                   textTransform: 'uppercase',
                   margin: '0 0 6px'
@@ -204,11 +206,11 @@ export default function AdditionalContentDetail() {
               </div>
               {item.language && (
                 <span style={{
-                  background: `${active.accent}1a`,
-                  color: active.accent,
+                  background: `color-mix(in srgb, ${textAccent} 12%, transparent)`,
+                  color: textAccent,
                   borderRadius: 9,
                   padding: '5px 8px',
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: 900
                 }}>
                   {item.language}
@@ -252,7 +254,7 @@ export default function AdditionalContentDetail() {
                 style={{
                   display: 'inline-block',
                   marginTop: 12,
-                  color: active.accent,
+                  color: textAccent,
                   fontWeight: 900,
                   fontSize: 11,
                   textDecoration: 'none'

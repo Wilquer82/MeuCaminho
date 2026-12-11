@@ -6,6 +6,7 @@ import api from '../services/api';
 import StatsPanel from '../components/Profile/StatsPanel';
 import AdminMonetization from '../components/Profile/AdminMonetization';
 import { requestNotificationPermission, scheduleDailyReadingReminder } from '../utils/mobileNotifications';
+import { formatDayCount } from '../utils/format';
 
 export default function Profile() {
   const { user, logout, theme, setTheme } = useAuth();
@@ -191,17 +192,17 @@ export default function Profile() {
     }));
 
   const achievements = [
-    { icon: '🏆', name: '1ª Semana', unlocked: (user.streak || 0) >= 7, detail: `${user.streak || 0} dias` },
+    { icon: '🏆', name: '1ª Semana', unlocked: (user.streak || 0) >= 7, detail: formatDayCount(user.streak || 0) },
     { icon: '📖', name: 'Leitor Constante', unlocked: (readingStats.totalChaptersRead || 0) >= 10, detail: `${readingStats.totalChaptersRead || 0} capítulos` },
     { icon: '🎓', name: 'Teólogo Iniciante', unlocked: (user.level || 1) >= 5, detail: `Nível ${(user.level || 1)}` },
-    { icon: '🔥', name: 'Streak 30', unlocked: (user.streak || 0) >= 30, detail: `${user.streak || 0} dias` },
+    { icon: '🔥', name: 'Streak 30', unlocked: (user.streak || 0) >= 30, detail: formatDayCount(user.streak || 0) },
     { icon: '📘', name: 'Gênesis', unlocked: (readingStats.totalChaptersRead || 0) >= 15, detail: 'Livro inicial' },
     { icon: '📙', name: 'Salmos', unlocked: (readingStats.totalChaptersRead || 0) >= 25, detail: 'Poemas e louvor' },
     { icon: '📗', name: 'João', unlocked: (readingStats.totalChaptersRead || 0) >= 35, detail: 'Evangelho central' },
     { icon: '👑', name: 'Bíblia Completa', unlocked: false, detail: 'Em progresso' },
     ...categoryBadges,
     { icon: '🧭', name: 'Total de livros', unlocked: (readingStats.uniqueBooksRead || 0) >= 5, detail: `${readingStats.uniqueBooksRead || 0} livros` },
-    { icon: '📅', name: 'Dias totais', unlocked: (user.streak || 0) >= 3, detail: `${user.streak || 0} dias` }
+    { icon: '📅', name: 'Dias totais', unlocked: (user.streak || 0) >= 3, detail: formatDayCount(user.streak || 0) }
   ];
 
   return (
@@ -228,7 +229,7 @@ export default function Profile() {
         }}>
           <Stat label="XP" value={(user.xp || 0).toLocaleString('pt-BR')} />
           <Stat label="Capítulos" value={readingStats.totalChaptersRead} />
-          <Stat label="Streak" value={`${user.streak || 0} dias`} color="var(--accent2-text)" />
+          <Stat label="Streak" value={formatDayCount(user.streak || 0)} color="var(--accent2-text)" />
           <Stat label="Congeladores" value={user.streakFreezes || 2} />
         </div>
       </div>
@@ -241,12 +242,12 @@ export default function Profile() {
         <div className="card-tap" style={{
           borderRadius: 16, padding: 16, marginBottom: 20, color: '#fff',
           cursor: 'default', textAlign: 'center',
-          background: 'linear-gradient(135deg, rgba(20, 83, 45, 0.9), rgba(34, 197, 94, 0.8))'
+          background: 'linear-gradient(135deg, #14532d, #166534)'
         }}>
           <p style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>
             Versão de Teste
           </p>
-          <p style={{ fontSize: 12, opacity: .9, margin: '4px 0 0' }}>
+          <p style={{ fontSize: 12, margin: '4px 0 0' }}>
             Experimente a jornada atual com recursos em evolução.
           </p>
         </div>
@@ -380,14 +381,14 @@ export default function Profile() {
               {a.unlocked ? a.icon : '🔒'}
             </div>
             <p style={{
-              fontSize: 10, fontWeight: 700, margin: '0 0 4px',
+              fontSize: 11, fontWeight: 700, margin: '0 0 4px',
               lineHeight: 1.2, color: a.unlocked ? 'var(--text)' : 'var(--muted)'
             }}>
               {a.name}
             </p>
             {a.detail && (
               <p style={{
-                fontSize: 9, margin: 0,
+                fontSize: 11, margin: 0,
                 color: 'var(--muted)', lineHeight: 1.2
               }}>
                 {a.detail}
@@ -602,7 +603,7 @@ function Stat({ label, value, color = 'var(--text)' }) {
   return (
     <div style={{ textAlign: 'center' }}>
       <p style={{ fontSize: 18, fontWeight: 700, margin: 0, color }}>{value}</p>
-      <p style={{ fontSize: 10, color: 'var(--muted)', margin: 0 }}>{label}</p>
+      <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0 }}>{label}</p>
     </div>
   );
 }

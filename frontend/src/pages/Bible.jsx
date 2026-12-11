@@ -1089,7 +1089,7 @@ export default function Bible() {
                   }}
                 >
                   <strong style={{ fontSize: 14 }}>{version?.name || id.toUpperCase()}</strong>
-                  <span style={{ display: 'block', fontSize: 12, color: complete ? 'var(--success)' : 'var(--accent2-text)', fontWeight: 700, marginTop: 2 }}>
+                  <span style={{ display: 'block', fontSize: 12, color: complete ? 'var(--success-text)' : 'var(--accent2-text)', fontWeight: 700, marginTop: 2 }}>
                     {complete
                       ? `✓ Baixada offline · ${formatChapters(info.savedChapters)} capítulos`
                       : `Download parcial · ${formatChapters(info.savedChapters)} de 1.189 capítulos — toque para continuar`}
@@ -1198,7 +1198,7 @@ export default function Bible() {
         <div style={{
           marginBottom: 16,
           fontSize: 12,
-          color: 'var(--success)',
+          color: 'var(--success-text)',
           fontWeight: 600,
           background: 'rgba(16, 185, 129, 0.08)',
           border: '1px solid rgba(16, 185, 129, 0.25)',
@@ -1210,7 +1210,7 @@ export default function Bible() {
       )}
 
       {offlineModeEnabled && (
-        <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: 12, padding: '10px 12px', marginBottom: 16, color: 'var(--success)', fontSize: 12, fontWeight: 700 }}>
+        <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: 12, padding: '10px 12px', marginBottom: 16, color: 'var(--success-text)', fontSize: 12, fontWeight: 700 }}>
           Modo offline ativo: o app pode usar conteúdo salvo localmente.
         </div>
       )}
@@ -1404,12 +1404,12 @@ export default function Bible() {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                       <span style={{
-                        fontSize: 10,
+                        fontSize: 11,
                         fontWeight: 800,
                         padding: '2px 6px',
                         borderRadius: 4,
                         background: result.testament === 'VT' ? 'rgba(139,92,246,0.15)' : 'rgba(16,185,129,0.15)',
-                        color: result.testament === 'VT' ? 'var(--premium-text)' : 'var(--success)'
+                        color: result.testament === 'VT' ? 'var(--premium-text)' : 'var(--success-text)'
                       }}>
                         {result.testament}
                       </span>
@@ -1448,7 +1448,7 @@ export default function Bible() {
                 <h2 style={{ fontSize: 20, margin: 0 }}>{reading.reference}</h2>
                 <span style={{ color: 'var(--muted)', fontSize: 11 }}>{reading.translationName}</span>
               </div>
-              <span style={{ color: reading.completed ? 'var(--success)' : 'var(--accent2-text)', fontSize: 12, fontWeight: 700 }}>
+              <span style={{ color: reading.completed ? 'var(--success-text)' : 'var(--accent2-text)', fontSize: 12, fontWeight: 700 }}>
                 {reading.completed ? 'CONCLUÍDO' : `+${reading.xpReward} XP`}
               </span>
             </div>
@@ -1531,7 +1531,7 @@ export default function Bible() {
         </>
       )}
 
-      {message && <p style={{ color: message.startsWith('+') ? 'var(--success)' : 'var(--danger)', fontSize: 13, textAlign: 'center', marginTop: 14 }}>{message}</p>}
+      {message && <p style={{ color: message.startsWith('+') ? 'var(--success-text)' : 'var(--danger)', fontSize: 13, textAlign: 'center', marginTop: 14 }}>{message}</p>}
     </main>
   );
 }

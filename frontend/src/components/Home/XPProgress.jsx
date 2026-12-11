@@ -25,7 +25,7 @@ export default function XPProgress({ xp, level, nextLevelXp = 2000 }) {
         marginBottom: 10
       }}>
         <div>
-          <p style={{ fontSize: 11, opacity: .8, margin: 0 }}>
+          <p style={{ fontSize: 11, margin: 0 }}>
             Nível {level} · {levelName}
           </p>
           <p style={{ fontSize: 22, fontWeight: 700, margin: '2px 0 0' }}>
@@ -68,7 +68,7 @@ export default function XPProgress({ xp, level, nextLevelXp = 2000 }) {
         }} />
       </div>
 
-      <p style={{ fontSize: 10, opacity: .8, margin: '5px 0 0' }}>
+      <p style={{ fontSize: 11, margin: '5px 0 0' }}>
         Faltam {remaining.toLocaleString('pt-BR')} XP para o Nível {level + 1}
       </p>
     </div>

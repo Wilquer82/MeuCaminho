@@ -139,7 +139,7 @@ export default function Login() {
             style={{
               width: '100%', padding: 12, borderRadius: 10,
               border: '1px solid var(--border)', background: 'var(--bg)',
-              fontSize: 14, boxSizing: 'border-box'
+              fontSize: 16, minHeight: 48, boxSizing: 'border-box'
             }}
           />
         </div>
@@ -157,7 +157,7 @@ export default function Login() {
             style={{
               width: '100%', padding: 12, borderRadius: 10,
               border: '1px solid var(--border)', background: 'var(--bg)',
-              fontSize: 14, boxSizing: 'border-box'
+              fontSize: 16, minHeight: 48, boxSizing: 'border-box'
             }}
           />
         </div>
@@ -227,7 +227,7 @@ export default function Login() {
           textAlign: 'center', fontSize: 13, color: 'var(--muted)',
           marginTop: 16, marginBottom: 0
         }}>
-          <Link to="/forgot-password" style={{ color: 'var(--accent)', fontWeight: 600 }}>
+          <Link to="/forgot-password" style={{ color: 'var(--accent)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 6px' }}>
             Esqueci minha senha
           </Link>
         </p>
@@ -237,7 +237,7 @@ export default function Login() {
           marginTop: 10, marginBottom: 0
         }}>
           Não tem conta?{' '}
-          <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 600 }}>
+          <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 6px' }}>
             Cadastre-se
           </Link>
         </p>

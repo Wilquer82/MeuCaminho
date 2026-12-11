@@ -90,7 +90,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
               position: 'absolute', top: -8, right: 8, background: '#fbbf24',
               // Texto escuro fixo sobre o âmbar: 10,69:1 nos dois temas
               // (var(--text) daria 1,50:1 no escuro).
-              color: '#0f172a', fontSize: 9, fontWeight: 700, padding: '2px 8px',
+              color: '#0f172a', fontSize: 11, fontWeight: 700, padding: '2px 8px',
               borderRadius: 10
             }}>-30%</span>
             Anual<br/>

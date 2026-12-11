@@ -19,11 +19,17 @@ export default function DailyLessonCard({
         textAlign: 'center',
         color: 'var(--muted)'
       }}>
-        <p style={{ margin: 0 }} aria-live="polite">
-          {loading
-            ? 'Carregando lição de hoje...'
-            : loadError || 'Não consegui carregar a lição de hoje.'}
-        </p>
+        {loading ? (
+          <div role="status" aria-label="Carregando lição de hoje">
+            <div className="skeleton" style={{ height: 18, width: '58%', margin: '0 auto 10px' }} />
+            <div className="skeleton" style={{ height: 14, width: '42%', margin: '0 auto' }} />
+            <span className="sr-only">Carregando lição de hoje</span>
+          </div>
+        ) : (
+          <p style={{ margin: 0 }} aria-live="polite">
+            {loadError || 'Não consegui carregar a lição de hoje.'}
+          </p>
+        )}
         {!loading && onRetryLoad && (
           <button
             type="button"
@@ -169,16 +175,16 @@ export default function DailyLessonCard({
             flexShrink: 0,
             fontSize: 11,
             fontWeight: 700,
-            color: lesson.hebrewTip ? 'var(--premium-text)' : '#0d9488'
+            color: lesson.hebrewTip ? 'var(--premium-text)' : 'var(--success-text)'
           }}>
             {lesson.hebrewTip ? 'א' : 'Λ'}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: 600,
               margin: '0 0 2px',
-              color: lesson.hebrewTip ? 'var(--premium-text)' : '#0d9488'
+              color: lesson.hebrewTip ? 'var(--premium-text)' : 'var(--success-text)'
             }}>
               DICA DE {lesson.hebrewTip ? 'HEBRAICO' : 'GREGO'}
             </p>
@@ -187,7 +193,7 @@ export default function DailyLessonCard({
                 <p className="hebrew-text" style={{ fontSize: 14, margin: '0 0 2px' }}>
                   {lesson.hebrewTip.word}
                 </p>
-                <p style={{ fontSize: 10, color: 'var(--muted)', margin: 0, lineHeight: 1.4 }}>
+                <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0, lineHeight: 1.4 }}>
                   <strong>{lesson.hebrewTip.transliteration}</strong> — {lesson.hebrewTip.meaning}
                 </p>
               </>
@@ -197,7 +203,7 @@ export default function DailyLessonCard({
                 <p style={{ fontSize: 14, fontStyle: 'italic', margin: '0 0 2px', fontFamily: 'Georgia, serif' }}>
                   {lesson.greekTip.word}
                 </p>
-                <p style={{ fontSize: 10, color: 'var(--muted)', margin: 0, lineHeight: 1.4 }}>
+                <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0, lineHeight: 1.4 }}>
                   <strong>{lesson.greekTip.transliteration}</strong> — {lesson.greekTip.meaning}
                 </p>
               </>

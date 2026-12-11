@@ -1,3 +1,5 @@
+import { formatDayCount } from '../../utils/format';
+
 export default function StreakCounter({ streak, bestStreak }) {
   return (
     <div style={{
@@ -11,10 +13,10 @@ export default function StreakCounter({ streak, bestStreak }) {
     }}>
       <span className="flicker" style={{ fontSize: 16 }}>🔥</span>
       <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent2-text)' }}>
-        {streak} dias
+        {formatDayCount(streak)}
       </span>
       {bestStreak && bestStreak > streak && (
-        <span style={{ fontSize: 10, color: 'var(--muted)' }}>
+        <span style={{ fontSize: 11, color: 'var(--muted)' }}>
           (recorde: {bestStreak})
         </span>
       )}

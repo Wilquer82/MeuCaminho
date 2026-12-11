@@ -148,7 +148,7 @@ export default function Premium() {
                 // Texto escuro fixo sobre o âmbar #fbbf24: 10,69:1 nos dois temas
                 // (var(--text) daria 1,50:1 no escuro).
                 color: plan.highlighted ? '#fff' : '#0f172a',
-                fontSize: 10, fontWeight: 700, padding: '4px 10px',
+                fontSize: 11, fontWeight: 700, padding: '4px 10px',
                 borderRadius: 12, letterSpacing: '.03em'
               }}>{plan.badge}</span>
             )}
@@ -190,7 +190,7 @@ export default function Premium() {
                 background: plan.highlighted
                   ? 'linear-gradient(135deg, #7c3aed, #4f46e5)'
                   : 'var(--accent)',
-                color: plan.highlighted ? '#fff' : 'var(--on-accent)', fontSize: 14, fontWeight: 700, cursor: 'not-allowed', opacity: .75
+                color: plan.highlighted ? '#fff' : 'var(--on-accent)', fontSize: 14, fontWeight: 700, cursor: 'not-allowed', opacity: .88
               }}
             >
               Em breve — vendas não abertas
@@ -207,7 +207,8 @@ export default function Premium() {
           Quando as vendas abrirem: desistência em até 7 dias com reembolso integral e cancelamento a qualquer momento, conforme os Termos de Uso.
         </p>
         <Link to="/" style={{
-          display: 'inline-block', marginTop: 12,
+          display: 'inline-flex', alignItems: 'center', minHeight: 44,
+          marginTop: 12, padding: '0 8px',
           fontSize: 13, color: 'var(--muted)', textDecoration: 'none'
         }}>
           ← Voltar para o início

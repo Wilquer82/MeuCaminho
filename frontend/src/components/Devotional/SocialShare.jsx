@@ -1,3 +1,5 @@
+import { formatDayCount } from '../../utils/format';
+
 export default function SocialShare({ devotional, lesson, xp, streak }) {
 
   const buildShareText = () => {
@@ -8,7 +10,7 @@ export default function SocialShare({ devotional, lesson, xp, streak }) {
       return `📖 Completei a lição "${lesson.title}" no Meu Caminho de Luz!\n+${xp} XP ganhos 🔥\n#MeuCaminhoDeLuz #Bíblia #Fé`;
     }
     if (streak) {
-      return `🔥 ${streak} dias seguidos lendo a Bíblia!\nEstou no Meu Caminho de Luz, o Duolingo da Palavra. Vem comigo! 📖✨\n#MeuCaminhoDeLuz #Streak #FéDiária`;
+      return `🔥 ${formatDayCount(streak)} seguidos lendo a Bíblia!\nEstou no Meu Caminho de Luz, o Duolingo da Palavra. Vem comigo! 📖✨\n#MeuCaminhoDeLuz #Streak #FéDiária`;
     }
     return 'Estou usando o Meu Caminho de Luz! 📖✨';
   };
@@ -77,7 +79,7 @@ export default function SocialShare({ devotional, lesson, xp, streak }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 22, marginBottom: 4
           }}>💬</div>
-          <span style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 600 }}>WhatsApp</span>
+          <span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 600 }}>WhatsApp</span>
         </a>
 
         {/* Facebook */}
@@ -93,7 +95,7 @@ export default function SocialShare({ devotional, lesson, xp, streak }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 22, fontWeight: 700, marginBottom: 4
           }}>f</div>
-          <span style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 600 }}>Facebook</span>
+          <span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 600 }}>Facebook</span>
         </a>
 
         {/* Instagram (copia texto) */}
@@ -110,7 +112,7 @@ export default function SocialShare({ devotional, lesson, xp, streak }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 22, marginBottom: 4
           }}>📸</div>
-          <span style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 600 }}>Instagram</span>
+          <span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 600 }}>Instagram</span>
         </button>
 
         {/* Twitter/X */}
@@ -126,7 +128,7 @@ export default function SocialShare({ devotional, lesson, xp, streak }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 18, fontWeight: 700, marginBottom: 4
           }}>𝕏</div>
-          <span style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 600 }}>Twitter</span>
+          <span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 600 }}>Twitter</span>
         </a>
 
         {/* Native Share (se disponível) */}
@@ -144,7 +146,7 @@ export default function SocialShare({ devotional, lesson, xp, streak }) {
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 20, marginBottom: 4
             }}>⋮</div>
-            <span style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 600 }}>Mais</span>
+            <span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 600 }}>Mais</span>
           </button>
         )}
 

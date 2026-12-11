@@ -88,7 +88,7 @@ export default function Register() {
             style={{
               width: '100%', padding: 12, borderRadius: 10,
               border: '1px solid var(--border)', background: 'var(--bg)',
-              fontSize: 14, boxSizing: 'border-box'
+              fontSize: 16, minHeight: 48, boxSizing: 'border-box'
             }}
           />
         </div>
@@ -106,7 +106,7 @@ export default function Register() {
             style={{
               width: '100%', padding: 12, borderRadius: 10,
               border: '1px solid var(--border)', background: 'var(--bg)',
-              fontSize: 14, boxSizing: 'border-box'
+              fontSize: 16, minHeight: 48, boxSizing: 'border-box'
             }}
           />
         </div>
@@ -124,7 +124,7 @@ export default function Register() {
             style={{
               width: '100%', padding: 12, borderRadius: 10,
               border: '1px solid var(--border)', background: 'var(--bg)',
-              fontSize: 14, boxSizing: 'border-box'
+              fontSize: 16, minHeight: 48, boxSizing: 'border-box'
             }}
           />
         </div>

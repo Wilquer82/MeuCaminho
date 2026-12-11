@@ -12,7 +12,7 @@ export default function MissionSelectionModal({ onSelect, isOpen, onClose }) {
       description: 'Leia sem compromisso, no seu ritmo',
       duration: '∞',
       icon: '📖',
-      color: '#6b7280'
+      color: '#475569'
     },
     {
       id: 'monthly',
@@ -20,7 +20,7 @@ export default function MissionSelectionModal({ onSelect, isOpen, onClose }) {
       description: '1 livro por mês',
       duration: '30 dias',
       icon: '🎯',
-      color: '#3b82f6'
+      color: '#1d4ed8'
     },
     {
       id: 'semiannual',
@@ -36,7 +36,7 @@ export default function MissionSelectionModal({ onSelect, isOpen, onClose }) {
       description: 'Bíblia Completa',
       duration: '12 meses',
       icon: '👑',
-      color: '#f59e0b'
+      color: '#b45309'
     }
   ];
 
@@ -72,7 +72,7 @@ export default function MissionSelectionModal({ onSelect, isOpen, onClose }) {
             position: 'absolute',
             top: 12, right: 12,
             border: 'none', background: 'rgba(148, 163, 184, 0.15)',
-            color: 'var(--text)', borderRadius: '50%', width: 28, height: 28,
+            color: 'var(--text)', borderRadius: '50%', width: 44, height: 44, minWidth: 44, minHeight: 44,
             cursor: 'pointer', fontSize: 16, fontWeight: 700
           }}
         >
@@ -88,14 +88,19 @@ export default function MissionSelectionModal({ onSelect, isOpen, onClose }) {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
           {missions.map(mission => (
-            <div
+            <button
+              type="button"
               key={mission.id}
+              aria-pressed={selected === mission.id}
               onClick={() => setSelected(mission.id)}
               style={{
+                textAlign: 'left',
+                fontFamily: 'inherit',
+                color: 'var(--text)',
                 padding: 14,
                 borderRadius: 12,
                 border: `2px solid ${selected === mission.id ? mission.color : 'var(--border)'}`,
-                background: selected === mission.id ? `${mission.color}15` : 'var(--card)',
+                background: selected === mission.id ? `color-mix(in srgb, ${mission.color} 10%, transparent)` : 'var(--card)',
                 cursor: 'pointer',
                 transition: 'all 0.2s'
               }}
@@ -114,7 +119,7 @@ export default function MissionSelectionModal({ onSelect, isOpen, onClose }) {
                   </div>
                 </div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
 

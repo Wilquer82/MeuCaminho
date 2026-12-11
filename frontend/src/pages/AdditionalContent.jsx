@@ -54,9 +54,11 @@ export default function AdditionalContent() {
   const isDark = theme === 'dark';
 
   const active = useMemo(() => moduleMap[activeId] || moduleMap.teologia, [activeId]);
-  // Fundo com texto branco (pílula, botão "Ver coleção", ícone): variante escura
-  // só no tema escuro (decisão §7.2). Usos decorativos e de texto seguem active.accent.
-  const activeBg = isDark ? (active.accentDark || active.accent) : active.accent;
+  // Fundo com texto branco usa a variante escura nos DOIS temas: as cores
+  // claras dos módulos (âmbar, teal, laranja, céu) reprovam com branco no claro.
+  // Texto do módulo: variante escura no claro, cor viva legível no escuro.
+  const activeBg = active.accentDark || active.accent;
+  const textAccent = isDark ? active.accent : (active.accentDark || active.accent);
   const activeMeta = useMemo(
     () => additionalContent.find((item) => item.id === activeId) || additionalContent[0],
     [activeId]
@@ -81,13 +83,16 @@ export default function AdditionalContent() {
         {additionalContent.map((item) => (
           <button
             key={item.id}
+            type="button"
+            aria-pressed={activeId === item.id}
             onClick={() => setActiveId(item.id)}
             style={{
               flex: '0 0 auto',
               padding: '10px 14px',
+              minHeight: 44,
               borderRadius: 999,
               border: activeId === item.id ? '1px solid transparent' : '1px solid var(--border)',
-              background: activeId === item.id ? (isDark ? (item.accentDark || item.accent) : item.accent) : 'var(--card)',
+              background: activeId === item.id ? (item.accentDark || item.accent) : 'var(--card)',
               color: activeId === item.id ? '#fff' : 'var(--muted)',
               fontSize: 11,
               fontWeight: 800,
@@ -126,7 +131,7 @@ export default function AdditionalContent() {
             width: 52,
             height: 52,
             borderRadius: 16,
-            background: `linear-gradient(135deg, ${activeBg}, rgba(255,255,255,0.16))`,
+            background: activeBg,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -138,7 +143,7 @@ export default function AdditionalContent() {
             {additionalContent.find((item) => item.id === activeId)?.icon || '📖'}
           </div>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 10, letterSpacing: '.08em', textTransform: 'uppercase', color: active.accent, margin: 0, fontWeight: 900 }}>
+            <p style={{ fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', color: textAccent, margin: 0, fontWeight: 900 }}>
               {active.label}
             </p>
             <p style={{ fontSize: 12, color: 'var(--muted)', margin: '4px 0 0' }}>
@@ -151,9 +156,9 @@ export default function AdditionalContent() {
           <span style={{
             padding: '6px 10px',
             borderRadius: 999,
-            background: `${active.accent}1a`,
-            color: active.accent,
-            fontSize: 10,
+            background: `color-mix(in srgb, ${textAccent} 12%, transparent)`,
+            color: textAccent,
+            fontSize: 11,
             fontWeight: 800,
             letterSpacing: '.06em',
             textTransform: 'uppercase'
@@ -165,7 +170,7 @@ export default function AdditionalContent() {
             borderRadius: 999,
             background: 'var(--accent-soft)',
             color: 'var(--text)',
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: 700,
             letterSpacing: '.04em'
           }}>
@@ -180,8 +185,8 @@ export default function AdditionalContent() {
               textAlign: 'center',
               borderRadius: 14,
               background: 'var(--card)',
-              color: active.accent,
-              border: `1px solid ${active.accent}33`,
+              color: textAccent,
+              border: `1px solid color-mix(in srgb, ${textAccent} 35%, transparent)`,
               fontWeight: 900,
               padding: '12px 14px',
               marginBottom: 10,
@@ -201,8 +206,8 @@ export default function AdditionalContent() {
               textAlign: 'center',
               borderRadius: 14,
               background: 'var(--card)',
-              color: active.accent,
-              border: `1px solid ${active.accent}33`,
+              color: textAccent,
+              border: `1px solid color-mix(in srgb, ${textAccent} 35%, transparent)`,
               fontWeight: 900,
               padding: '12px 14px',
               marginBottom: 10,
@@ -263,10 +268,10 @@ export default function AdditionalContent() {
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
               <div style={{ flex: 1 }}>
                 <p style={{
-                  fontSize: 9,
+                  fontSize: 11,
                   textTransform: 'uppercase',
                   letterSpacing: '.08em',
-                  color: active.accent,
+                  color: textAccent,
                   margin: '0 0 6px',
                   fontWeight: 900
                 }}>
@@ -275,7 +280,7 @@ export default function AdditionalContent() {
                 <h3 style={{ fontSize: 18, fontWeight: 900, margin: '0 0 6px', lineHeight: 1.3 }}>{item.title}</h3>
               </div>
               {item.language && (
-                <span style={{ fontSize: 10, background: `${active.accent}1a`, color: active.accent, padding: '5px 8px', borderRadius: 8, fontWeight: 900 }}>
+                <span style={{ fontSize: 11, background: `color-mix(in srgb, ${textAccent} 12%, transparent)`, color: textAccent, padding: '5px 8px', borderRadius: 8, fontWeight: 900 }}>
                   {item.language}
                 </span>
               )}
@@ -310,7 +315,7 @@ export default function AdditionalContent() {
             )}
 
             {item.source && (
-              <p style={{ fontSize: 10, color: 'var(--muted)', margin: '10px 0 0' }}>
+              <p style={{ fontSize: 11, color: 'var(--muted)', margin: '10px 0 0' }}>
                 Fonte: {item.source}
               </p>
             )}
@@ -325,7 +330,7 @@ export default function AdditionalContent() {
                   marginTop: 12,
                   fontSize: 11,
                   fontWeight: 900,
-                  color: active.accent,
+                  color: textAccent,
                   textDecoration: 'none'
                 }}
               >
