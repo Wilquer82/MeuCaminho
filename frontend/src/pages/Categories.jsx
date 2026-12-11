@@ -2,6 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import {
+  appendCompletedLessonId,
+  completeLesson,
+  getLessonErrorMessage,
+  getLessonId
+} from '../utils/lessonCompletion';
 
 const bookChapterMap = {
   psalms: 150,
@@ -383,10 +389,54 @@ export default function Categories() {
 
 function CategoryCard({ category, progress, active, onClick, onBookClick, lessons = [] }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
+  const [completingLessonId, setCompletingLessonId] = useState(null);
+  const [lessonFeedback, setLessonFeedback] = useState(null);
   const completedIds = new Set((user?.lessonsCompleted || []).map(id => String(id)));
   const sortedLessons = [...lessons].sort((a, b) => (a.unit - b.unit) || (a.order - b.order));
   const completedCount = sortedLessons.filter(l => completedIds.has(String(l._id))).length;
+  const firstIncompleteIndex = sortedLessons.findIndex(l => !completedIds.has(String(l._id)));
+
+  const handleLessonClick = async (lesson, done, isNext) => {
+    if (completingLessonId) return;
+
+    if (done) {
+      setLessonFeedback({ type: 'success', message: `“${lesson.title}” já está concluída.` });
+      return;
+    }
+    if (!isNext) {
+      setLessonFeedback({
+        type: 'error',
+        message: 'Conclua a lição anterior da trilha para liberar esta.'
+      });
+      return;
+    }
+
+    setCompletingLessonId(String(getLessonId(lesson)));
+    setLessonFeedback({ type: 'loading', message: `Concluindo “${lesson.title}”...` });
+
+    try {
+      const data = await completeLesson(api, lesson);
+      updateUser({
+        xp: data.newXp,
+        level: data.newLevel,
+        streak: data.newStreak,
+        bestStreak: data.bestStreak,
+        dailyLessonsCompleted: data.dailyLessonsCompleted,
+        lessonsCompleted: appendCompletedLessonId(user?.lessonsCompleted, data.lessonId || getLessonId(lesson))
+      });
+      setLessonFeedback({
+        type: 'success',
+        message: data.xpEarned > 0
+          ? `Lição concluída! +${data.xpEarned} XP`
+          : 'Esta lição já estava concluída.'
+      });
+    } catch (err) {
+      setLessonFeedback({ type: 'error', message: getLessonErrorMessage(err) });
+    } finally {
+      setCompletingLessonId(null);
+    }
+  };
 
   return (
     <div
@@ -437,11 +487,23 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
           <div style={{ display: 'flex', alignItems: 'center', gap: 0, overflowX: 'auto', paddingBottom: 4 }}>
             {sortedLessons.map((lesson, index) => {
               const done = completedIds.has(String(lesson._id));
-              const isNext = !done && index === completedCount;
+              const isNext = !done && index === firstIncompleteIndex;
+              const completingThis = completingLessonId === String(getLessonId(lesson));
               return (
                 <div key={lesson._id} style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                  <div
-                    title={lesson.title}
+                  <button
+                    type="button"
+                    disabled={Boolean(completingLessonId)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleLessonClick(lesson, done, isNext);
+                    }}
+                    title={`${lesson.title} — ${lesson.reference} · +${lesson.xpReward} XP`}
+                    aria-label={done
+                      ? `Lição concluída: ${lesson.title}`
+                      : isNext
+                        ? `Concluir lição: ${lesson.title}`
+                        : `Lição bloqueada: ${lesson.title}`}
                     style={{
                       width: 40, height: 40, borderRadius: '50%',
                       background: done ? 'var(--accent)' : isNext ? 'var(--card)' : 'var(--bg)',
@@ -449,11 +511,14 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
                       color: done ? 'var(--on-accent)' : isNext ? 'var(--accent2-text)' : 'var(--muted)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 15, fontWeight: 800,
-                      boxShadow: isNext ? '0 4px 0 rgba(217,119,6,.35)' : done ? '0 4px 0 rgba(29,90,45,.35)' : 'none'
+                      boxShadow: isNext ? '0 4px 0 rgba(217,119,6,.35)' : done ? '0 4px 0 rgba(29,90,45,.35)' : 'none',
+                      cursor: completingLessonId ? 'wait' : 'pointer',
+                      opacity: completingLessonId && !completingThis ? 0.6 : 1,
+                      padding: 0
                     }}
                   >
-                    {done ? '✓' : lesson.order}
-                  </div>
+                    {completingThis ? '…' : done ? '✓' : lesson.order}
+                  </button>
                   {index < sortedLessons.length - 1 && (
                     <div style={{ width: 18, height: 4, background: completedIds.has(String(sortedLessons[index + 1]?._id)) || done ? 'var(--accent)' : 'var(--border)', borderRadius: 2 }} />
                   )}
@@ -464,6 +529,23 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
           <div style={{ height: 6, background: 'var(--track)', borderRadius: 3, overflow: 'hidden', marginTop: 8 }}>
             <div style={{ height: '100%', width: `${sortedLessons.length ? Math.round((completedCount / sortedLessons.length) * 100) : 0}%`, background: 'var(--accent)', borderRadius: 3 }} />
           </div>
+          {lessonFeedback && (
+            <p
+              aria-live="polite"
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                margin: '8px 0 0',
+                color: lessonFeedback.type === 'error'
+                  ? 'var(--danger, #dc2626)'
+                  : lessonFeedback.type === 'success'
+                    ? 'var(--accent)'
+                    : 'var(--muted)'
+              }}
+            >
+              {lessonFeedback.message}
+            </p>
+          )}
         </div>
       )}
 

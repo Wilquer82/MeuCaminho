@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
@@ -77,53 +78,71 @@ router.get('/:id', auth, async (req, res) => {
 // POST /api/lessons/:id/complete — Completar lição
 router.post('/:id/complete', auth, authRateLimiter, checkDailyLimit, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Lição inválida. Atualize a tela e tente de novo.' });
+    }
+
     const lesson = await Lesson.findById(req.params.id);
     const user = await User.findById(req.user._id);
 
     if (!lesson) {
       return res.status(404).json({ message: 'Lição não encontrada' });
     }
+    if (!user) {
+      return res.status(404).json({ message: 'Usuário não encontrado' });
+    }
 
-    // Verificar se já completou
-    const alreadyCompleted = lesson.completedBy.some(
-      id => id.toString() === req.user._id.toString()
-    );
+    // Documentos antigos podem ter os arrays ausentes/nulos. Normalizar
+    // evita um 500 silencioso no clique da lição do dia.
+    if (!Array.isArray(lesson.completedBy)) lesson.completedBy = [];
+    if (!Array.isArray(user.lessonsCompleted)) user.lessonsCompleted = [];
+
+    const userId = req.user._id.toString();
+    const lessonId = lesson._id.toString();
+    const alreadyInLesson = lesson.completedBy.some(id => id?.toString() === userId);
+    const alreadyInUser = user.lessonsCompleted.some(id => id?.toString() === lessonId);
+    // Idempotência dos dois lados: se qualquer registro diz que a lição
+    // foi concluída, não concede XP de novo; apenas repara o lado que
+    // ficou faltando numa gravação parcial antiga.
+    const alreadyCompleted = alreadyInLesson || alreadyInUser;
+
+    if (!alreadyInLesson) lesson.completedBy.push(req.user._id);
+    if (!alreadyInUser) user.lessonsCompleted.push(lesson._id);
 
     if (!alreadyCompleted) {
-      lesson.completedBy.push(req.user._id);
-      await lesson.save();
-
-      // Registrar no usuário (antes nunca era preenchido) e no contador diário.
-      // O middleware expõe req.incrementLesson, mas ele muta outro documento
-      // User — por isso o contador é incrementado aqui, no documento salvo.
-      if (!user.lessonsCompleted.some(id => id.toString() === lesson._id.toString())) {
-        user.lessonsCompleted.push(lesson._id);
-      }
+      // Contador diário no mesmo documento que será salvo. O middleware
+      // expõe req.incrementLesson, mas ele muta outro documento User.
       user.incrementDailyLessons();
 
       // XP + nível (addXp recalcula o nível em todo ganho de XP) + streak.
       await addXp(user, lesson.xpReward, 'lesson');
       user.applyDailyStreak();
-      await user.save();
-
-      // Progresso por categoria (antes ficava em 0 para sempre).
-      const totalInCategory = await Lesson.countDocuments({ category: lesson.category });
-      let progress = await Progress.findOne({ user: user._id, category: lesson.category });
-      if (!progress) {
-        progress = new Progress({ user: user._id, category: lesson.category, completedLessons: [] });
-      }
-      if (!progress.completedLessons.some(id => id.toString() === lesson._id.toString())) {
-        progress.completedLessons.push(lesson._id);
-      }
-      progress.percentage = totalInCategory
-        ? Math.round((progress.completedLessons.length / totalInCategory) * 100)
-        : 0;
-      progress.lastAccessed = new Date();
-      await progress.save();
     }
+
+    await lesson.save();
+    await user.save();
+
+    // Progresso por categoria também é reparado numa repetição, para as
+    // métricas não ficarem em 0 depois de uma gravação parcial.
+    const totalInCategory = await Lesson.countDocuments({ category: lesson.category });
+    let progress = await Progress.findOne({ user: user._id, category: lesson.category });
+    if (!progress) {
+      progress = new Progress({ user: user._id, category: lesson.category, completedLessons: [] });
+    }
+    if (!Array.isArray(progress.completedLessons)) progress.completedLessons = [];
+    if (!progress.completedLessons.some(id => id?.toString() === lessonId)) {
+      progress.completedLessons.push(lesson._id);
+    }
+    progress.percentage = totalInCategory
+      ? Math.round((progress.completedLessons.length / totalInCategory) * 100)
+      : 0;
+    progress.lastAccessed = new Date();
+    await progress.save();
 
     res.json({
       success: true,
+      alreadyCompleted,
+      lessonId,
       xpEarned: alreadyCompleted ? 0 : lesson.xpReward,
       newXp: user.xp,
       newLevel: user.level,

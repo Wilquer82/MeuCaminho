@@ -4,6 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import api from '../services/api';
 import { getSaoPauloDateKey, isSaoPauloToday } from '../utils/dateKey';
+import {
+  appendCompletedLessonId,
+  completeLesson,
+  getLessonErrorMessage,
+  getLessonId
+} from '../utils/lessonCompletion';
 import XPProgress from '../components/Home/XPProgress';
 import StreakCounter from '../components/Home/StreakCounter';
 import DailyLessonCard from '../components/Home/DailyLessonCard';
@@ -16,6 +22,9 @@ export default function Home() {
   const { triggerPaywall } = useSubscription();
   const [todayLesson, setTodayLesson] = useState(null);
   const [loadingLesson, setLoadingLesson] = useState(true);
+  const [completingLesson, setCompletingLesson] = useState(false);
+  const [lessonFeedback, setLessonFeedback] = useState(null);
+  const [lessonLoadError, setLessonLoadError] = useState(null);
   const [verseOfDay, setVerseOfDay] = useState(null);
   const [showMissionModal, setShowMissionModal] = useState(false);
 
@@ -25,7 +34,7 @@ export default function Home() {
 
     const refreshLesson = () => {
       if (!document.hidden) {
-        loadTodayLesson();
+        loadTodayLesson({ silent: true });
       }
     };
 
@@ -47,9 +56,12 @@ export default function Home() {
     setShowMissionModal(false);
   }, [user?._id, user?.firstAccess]);
 
-  const loadTodayLesson = async () => {
+  const loadTodayLesson = async ({ silent = false } = {}) => {
     try {
-      setLoadingLesson(true);
+      // Refresh em segundo plano não pode deixar o card morto: só a
+      // carga inicial mostra "Carregando...". Com a lição já na tela,
+      // o clique continua disponível durante a atualização.
+      if (!silent) setLoadingLesson(true);
       const { data } = await api.get('/lessons/today');
       // O backend agora devolve date/dateKey em America/Sao_Paulo.
       // Aceita a lição quando ela é de hoje (ou quando não há data, por
@@ -59,12 +71,17 @@ export default function Home() {
       const lessonKey = data.dateKey || (data.date ? getSaoPauloDateKey(data.date) : null);
       if (!lessonKey || lessonKey === getSaoPauloDateKey()) {
         setTodayLesson(data);
+        setLessonLoadError(null);
       } else {
         setTodayLesson(null);
+        setLessonLoadError('A lição de hoje ainda não está disponível. Tente de novo em instantes.');
       }
     } catch (err) {
       if (err.response?.status === 402) {
         triggerPaywall(err.response.data.data);
+        setLessonLoadError('A lição de hoje faz parte do Premium.');
+      } else {
+        setLessonLoadError(getLessonErrorMessage(err));
       }
     } finally {
       setLoadingLesson(false);
@@ -81,21 +98,44 @@ export default function Home() {
   };
 
   const handleStartLesson = async () => {
+    if (completingLesson) return;
+
+    if (!getLessonId(todayLesson)) {
+      setLessonFeedback({
+        type: 'error',
+        message: 'Não consegui identificar esta lição. Atualize a tela e tente de novo.'
+      });
+      return;
+    }
+
+    setCompletingLesson(true);
+    setLessonFeedback({ type: 'loading', message: 'Concluindo lição...' });
+
     try {
-      const { data } = await api.post(`/lessons/${todayLesson._id}/complete`);
+      const data = await completeLesson(api, todayLesson);
       updateUser({
         xp: data.newXp,
         level: data.newLevel,
         streak: data.newStreak,
         bestStreak: data.bestStreak,
-        dailyLessonsCompleted: data.dailyLessonsCompleted
+        dailyLessonsCompleted: data.dailyLessonsCompleted,
+        lessonsCompleted: appendCompletedLessonId(user?.lessonsCompleted, data.lessonId || getLessonId(todayLesson))
       });
-      alert(`🎉 Lição completada!\n+${data.xpEarned} XP ganhos`);
-      loadTodayLesson();
+      setLessonFeedback({
+        type: 'success',
+        message: data.xpEarned > 0
+          ? `Lição concluída! +${data.xpEarned} XP`
+          : 'Esta lição já estava concluída.'
+      });
+      await loadTodayLesson({ silent: true });
     } catch (err) {
       if (err.response?.status === 402) {
         triggerPaywall(err.response.data.data);
       }
+      // Nunca silencioso: o card mostra o erro e o botão de retry.
+      setLessonFeedback({ type: 'error', message: getLessonErrorMessage(err) });
+    } finally {
+      setCompletingLesson(false);
     }
   };
 
@@ -202,6 +242,10 @@ export default function Home() {
           lesson={todayLesson}
           onStart={handleStartLesson}
           loading={loadingLesson}
+          completing={completingLesson}
+          feedback={lessonFeedback}
+          loadError={lessonLoadError}
+          onRetryLoad={() => loadTodayLesson()}
         />
       </div>
 

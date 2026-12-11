@@ -1,4 +1,12 @@
-export default function DailyLessonCard({ lesson, onStart, loading }) {
+export default function DailyLessonCard({
+  lesson,
+  onStart,
+  loading,
+  completing = false,
+  feedback = null,
+  loadError = null,
+  onRetryLoad
+}) {
   if (!lesson) {
     return (
       <div style={{
@@ -9,21 +17,67 @@ export default function DailyLessonCard({ lesson, onStart, loading }) {
         textAlign: 'center',
         color: 'var(--muted)'
       }}>
-        Carregando lição de hoje...
+        <p style={{ margin: 0 }} aria-live="polite">
+          {loading
+            ? 'Carregando lição de hoje...'
+            : loadError || 'Não consegui carregar a lição de hoje.'}
+        </p>
+        {!loading && onRetryLoad && (
+          <button
+            type="button"
+            onClick={onRetryLoad}
+            style={{
+              marginTop: 12,
+              border: 'none',
+              borderRadius: 10,
+              background: 'var(--accent)',
+              color: 'var(--on-accent)',
+              fontWeight: 700,
+              padding: '9px 14px',
+              cursor: 'pointer'
+            }}
+          >
+            Tentar carregar de novo
+          </button>
+        )}
       </div>
     );
   }
 
+  const feedbackColor = feedback?.type === 'error'
+    ? 'var(--danger, #dc2626)'
+    : feedback?.type === 'success'
+      ? 'var(--accent)'
+      : 'var(--muted)';
+  const statusText = completing
+    ? 'Concluindo lição...'
+    : feedback?.message || `Toque para concluir · +${lesson.xpReward} XP`;
+
+  const handleActivate = () => {
+    if (!completing) onStart?.();
+  };
+
   return (
     <div
-      onClick={!loading ? onStart : undefined}
+      role="button"
+      tabIndex={completing ? -1 : 0}
+      aria-disabled={completing}
+      aria-label={`Concluir lição do dia: ${lesson.title}`}
+      onClick={handleActivate}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          handleActivate();
+        }
+      }}
       className="card-tap"
       style={{
         background: 'var(--card)',
-        border: '2px solid var(--border)',
+        border: feedback?.type === 'error' ? '2px solid var(--danger, #dc2626)' : '2px solid var(--border)',
         borderRadius: 16,
         padding: 14,
-        cursor: loading ? 'wait' : 'pointer'
+        cursor: completing ? 'wait' : 'pointer',
+        opacity: completing ? 0.75 : 1
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -46,19 +100,53 @@ export default function DailyLessonCard({ lesson, onStart, loading }) {
           <p style={{ fontSize: 11, color: 'var(--muted)', margin: '3px 0 0' }}>
             {lesson.reference} · +{lesson.xpReward} XP
           </p>
+          <p
+            aria-live="polite"
+            style={{ fontSize: 11, fontWeight: 700, color: feedbackColor, margin: '5px 0 0' }}
+          >
+            {statusText}
+          </p>
         </div>
 
         <div style={{
           width: 34, height: 34, borderRadius: '50%',
-          background: 'var(--accent)',
+          background: feedback?.type === 'error' ? 'var(--danger, #dc2626)' : 'var(--accent)',
+          color: 'var(--on-accent)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          flexShrink: 0
+          flexShrink: 0,
+          fontSize: 15,
+          fontWeight: 800
         }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" style={{ fill: 'var(--on-accent)' }}>
-            <polygon points="5,3 19,12 5,21" />
-          </svg>
+          {completing ? '…' : feedback?.type === 'success' ? '✓' : feedback?.type === 'error' ? '!' : (
+            <svg width="16" height="16" viewBox="0 0 24 24" style={{ fill: 'var(--on-accent)' }}>
+              <polygon points="5,3 19,12 5,21" />
+            </svg>
+          )}
         </div>
       </div>
+
+      {feedback?.type === 'error' && !completing && (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            handleActivate();
+          }}
+          style={{
+            marginTop: 12,
+            width: '100%',
+            border: 'none',
+            borderRadius: 10,
+            background: 'var(--accent)',
+            color: 'var(--on-accent)',
+            fontWeight: 700,
+            padding: '9px 14px',
+            cursor: 'pointer'
+          }}
+        >
+          Tentar de novo
+        </button>
+      )}
 
       {/* Dica de Hebraico/Grego */}
       {(lesson.hebrewTip || lesson.greekTip) && (
