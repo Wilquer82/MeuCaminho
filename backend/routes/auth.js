@@ -5,7 +5,7 @@ const router = express.Router();
 
 const { auth } = require('../middleware/auth');
 const { loginRateLimiter } = require('../middleware/rateLimit');
-const { sendMailSafe } = require('../utils/mailer');
+const { sendMailSafe, isMailConfigured, verifyMail } = require('../utils/mailer');
 const { getErrorMessage } = require('../utils/http');
 const User = require('../models/User');
 
@@ -167,7 +167,7 @@ router.post('/login', loginRateLimiter, async (req, res) => {
 // não revelar se o e-mail existe quando o envio está fora.
 router.post('/forgot-password', loginRateLimiter, async (req, res) => {
   try {
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
+    if (!isMailConfigured() || !(await verifyMail())) {
       return res.status(503).json({ message: 'Redefinição por e-mail não configurada neste ambiente.' });
     }
 

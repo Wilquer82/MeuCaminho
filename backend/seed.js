@@ -11,6 +11,7 @@ const TheologyUnit = require('./models/TheologyUnit');
 const User = require('./models/User');
 
 const { lessonData, extraLessonData } = require('./data/lessons');
+const { assertSeedAllowed } = require('./utils/seedGuard');
 
 const devotionalData = {
   date: new Date(),
@@ -146,6 +147,9 @@ const theologyData = [
 ];
 
 async function seed() {
+  // Trava ANTES de conectar: produção nunca; fora dela, só com
+  // --force-destructive + SEED_CONFIRM=APAGAR-TUDO (ver utils/seedGuard.js).
+  assertSeedAllowed();
   try {
     await mongoose.connect(process.env.MONGO_URI);
     console.log('✅ Conectado ao MongoDB para seed');
@@ -200,4 +204,11 @@ async function seed() {
   }
 }
 
-seed();
+if (require.main === module) {
+  seed().catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { seed };
