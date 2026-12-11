@@ -27,6 +27,7 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Premium from './pages/Premium';
+import { Terms, Privacy } from './pages/Legal';
 import Bible from './pages/Bible';
 
 // Componentes
@@ -158,6 +159,8 @@ export default function App() {
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         <Route path="/forgot-password" element={<PublicRoute allowAuthenticated><ForgotPassword /></PublicRoute>} />
         <Route path="/reset-password" element={<PublicRoute allowAuthenticated><ResetPassword /></PublicRoute>} />
+        <Route path="/termos" element={<PublicRoute allowAuthenticated><Terms /></PublicRoute>} />
+        <Route path="/privacidade" element={<PublicRoute allowAuthenticated><Privacy /></PublicRoute>} />
 
         {/* Protegidas */}
         <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />

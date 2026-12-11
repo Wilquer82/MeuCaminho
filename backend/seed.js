@@ -18,7 +18,7 @@ const devotionalData = {
   title: 'A paz que excede o entendimento',
   bibleReference: 'Filipenses 4:6-7',
   bibleText: 'Não andeis ansiosos por coisa alguma; antes, em tudo, sejam conhecidas diante de Deus as vossas petições; e a paz de Deus, que excede todo o entendimento, guardará os vossos corações e os vossos pensamentos em Cristo Jesus.',
-  bibleVersion: 'NVI',
+  bibleVersion: 'Almeida',
   reflection: 'A paz de Deus não nasce da ausência de problemas, mas da presença de Cristo no meio deles. Quando entregamos nossas preocupações ao Senhor, Ele nos guarda em um descanso que a mente humana não consegue produzir.',
   meditationQuestion: 'Qual preocupação você precisa entregar hoje ao Senhor?',
   prayer: 'Senhor, eu te entrego minhas angústias e peço a paz que só vem de Ti. Guarda meu coração e me ajuda a confiar em Teu cuidado.',

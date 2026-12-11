@@ -8,6 +8,18 @@ const { loginRateLimiter } = require('../middleware/rateLimit');
 const { sendMailSafe, isMailConfigured, verifyMail } = require('../utils/mailer');
 const { getErrorMessage } = require('../utils/http');
 const User = require('../models/User');
+const Progress = require('../models/Progress');
+const XpEvent = require('../models/XpEvent');
+const VerseFavorite = require('../models/VerseFavorite');
+const BibleHistory = require('../models/BibleHistory');
+const BibleReading = require('../models/BibleReading');
+const ReadingSession = require('../models/ReadingSession');
+const ReviewCompletion = require('../models/ReviewCompletion');
+const Feedback = require('../models/Feedback');
+const Subscription = require('../models/Subscription');
+const Lesson = require('../models/Lesson');
+const Devotional = require('../models/Devotional');
+const Mission = require('../models/Mission');
 
 
 const sanitizeUser = (user) => ({
@@ -297,6 +309,61 @@ router.patch('/me', auth, async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ message: getErrorMessage(error, 'Erro ao atualizar usuário.') });
+  }
+});
+
+
+// DELETE /api/auth/me - Excluir a própria conta e os dados associados
+// LGPD (direito de eliminação): exige a senha atual e a confirmação
+// textual "EXCLUIR" no corpo, para um clique acidental ou um token
+// vazado sozinho não apagarem a conta. Apaga os registros do usuário
+// e remove o id dele das listas compartilhadas (lições/devocionais/
+// missões concluídas, amigos), sem tocar nos dados de outras pessoas.
+router.delete('/me', auth, async (req, res) => {
+  try {
+    const { password, confirmText } = req.body || {};
+    if (confirmText !== 'EXCLUIR' || !String(password || '')) {
+      return res.status(400).json({
+        message: 'Para excluir a conta, informe sua senha e digite EXCLUIR para confirmar.'
+      });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'Usuário não encontrado.' });
+    }
+
+    const isMatch = await user.matchPassword(String(password));
+    if (!isMatch) {
+      return res.status(401).json({ message: 'Senha incorreta. A conta não foi excluída.' });
+    }
+
+    const userId = user._id;
+    await Promise.all([
+      Progress.deleteMany({ user: userId }),
+      XpEvent.deleteMany({ user: userId }),
+      VerseFavorite.deleteMany({ user: userId }),
+      BibleHistory.deleteMany({ user: userId }),
+      BibleReading.deleteMany({ user: userId }),
+      ReadingSession.deleteMany({ user: userId }),
+      ReviewCompletion.deleteMany({ user: userId }),
+      Feedback.deleteMany({ user: userId }),
+      Subscription.deleteMany({ user: userId }),
+      Lesson.updateMany({ completedBy: userId }, { $pull: { completedBy: userId } }),
+      Devotional.updateMany({ completedBy: userId }, { $pull: { completedBy: userId } }),
+      Mission.updateMany(
+        { 'completedBy.user': userId },
+        { $pull: { completedBy: { user: userId } } }
+      ),
+      User.updateMany({ friends: userId }, { $pull: { friends: userId } }),
+      User.updateMany({ duoPartner: userId }, { $unset: { duoPartner: '' } })
+    ]);
+
+    await User.findByIdAndDelete(userId);
+
+    res.json({ message: 'Conta e dados associados excluídos.' });
+  } catch (error) {
+    res.status(500).json({ message: getErrorMessage(error, 'Erro ao excluir a conta.') });
   }
 });
 

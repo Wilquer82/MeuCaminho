@@ -14,6 +14,18 @@ const User = require('../models/User');
 // função decodeHtml era resto morto dessa integração — removidos.
 // O texto da versão "NVI" não é usado aqui: os versículos do pool seguem
 // a tradição Almeida (domínio público) — ver o cabeçalho do data file.
+// Documentos antigos podem trazer bibleVersion 'ACF' ou 'NVI', mas o pool
+// não é nenhuma das duas edições com certeza (42 textos TODO-VERIFICAR
+// divergem da ARC 1911 e coincidem com a ACF; decisão pendente do dono do
+// projeto). Até a decisão, a API rotula só a tradição: 'Almeida'.
+function honestVersion(devotional) {
+  const obj = devotional.toObject ? devotional.toObject() : { ...devotional };
+  if (['ACF', 'NVI'].includes(String(obj.bibleVersion || '').toUpperCase())) {
+    obj.bibleVersion = 'Almeida';
+  }
+  return obj;
+}
+
 async function createFromPublicVerse() {
   const devotional = getDevotionalForDate(new Date());
   try {
@@ -52,7 +64,7 @@ router.get('/today', auth, async (req, res) => {
     );
 
     res.json({
-      ...devotional.toObject(),
+      ...honestVersion(devotional),
       completedByUser
     });
 
@@ -108,7 +120,7 @@ router.get('/', auth, async (req, res) => {
       .sort({ date: -1 })
       .skip((page - 1) * limit)
       .limit(limit);
-    res.json(devotionals);
+    res.json(devotionals.map(honestVersion));
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });
   }
@@ -121,7 +133,7 @@ router.get('/history', auth, async (req, res) => {
     const devotionals = await Devotional.find({ date: { $lt: start } })
       .sort({ date: -1 })
       .limit(30);
-    res.json(devotionals);
+    res.json(devotionals.map(honestVersion));
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });
   }

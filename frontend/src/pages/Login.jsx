@@ -247,7 +247,7 @@ export default function Login() {
         textAlign: 'center', fontSize: 11, color: 'var(--muted)',
         marginTop: 20
       }}>
-        Ao entrar, você concorda com os Termos de Uso e Política de Privacidade.
+        Ao entrar, você concorda com os <Link to="/termos">Termos de Uso</Link> e a <Link to="/privacidade">Política de Privacidade</Link>.
       </p>
     </div>
   );
