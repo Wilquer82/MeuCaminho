@@ -10,10 +10,23 @@ import {
   runWithConcurrency,
   fetchWithRetry
 } from '../utils/offlineBible';
+import {
+  estimateDownloadSize,
+  translationOfflineSuffix,
+  formatChapters,
+  favoriteKey as makeFavoriteKey,
+  mergeFavorites,
+  localFavoritesToMigrate,
+  recordHistoryEntry,
+  mergeHistory,
+  pickInitialTranslation,
+  verseShareText
+} from '../utils/bibleLibrary';
 
-const CACHE_KEY = 'meucaminho_bible_cache';
 const VERSION_CACHE_KEY = 'meucaminho_bible_version_cache';
 const FAVORITES_KEY = 'meucaminho_bible_favorites';
+const HISTORY_KEY = 'meucaminho_bible_history';
+const LAST_POSITION_KEY = 'meucaminho_bible_last_position';
 const OFFLINE_MODE_KEY = 'offlineMode';
 const VERSION_DB_NAME = 'meucaminho_bible_offline';
 const VERSION_DB_STORE = 'translations';
@@ -43,18 +56,6 @@ function getTestament(bookId) {
   if (OLD_TESTAMENT_BOOKS.has(id)) return 'VT';
   if (NEW_TESTAMENT_BOOKS.has(id)) return 'NT';
   return 'VT';
-}
-
-function getCachedChapterCache() {
-  try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
-  } catch {
-    return {};
-  }
-}
-
-function setCachedChapterCache(cache) {
-  localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
 }
 
 function openVersionDatabase() {
@@ -199,12 +200,6 @@ async function listDownloadedBooks(translation) {
     .map(key => String(key).slice(translation.length + 1));
 }
 
-async function getDownloadedTranslations() {
-  await migrateLegacyCache();
-  const keys = await idbGetAllKeys(VERSION_DB_STORE);
-  return [...new Set(keys.map(key => String(key).split(':')[0]))];
-}
-
 async function deleteTranslationCache(translation) {
   const books = await listDownloadedBooks(translation);
   await Promise.all(books.map(bookId => idbDelete(VERSION_DB_STORE, bookCacheKey(translation, bookId))));
@@ -283,6 +278,43 @@ function saveFavorites(favorites) {
   localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
 }
 
+function getLocalHistory() {
+  try {
+    return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalHistory(history) {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+}
+
+function getLastPosition() {
+  try {
+    return JSON.parse(localStorage.getItem(LAST_POSITION_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+// Estado de download de TODAS as traduções presentes no aparelho:
+// { onbv: { savedChapters: 1189, books: 66 }, ... }
+async function getDownloadedInfo() {
+  await migrateLegacyCache();
+  const keys = await idbGetAllKeys(VERSION_DB_STORE);
+  const info = {};
+  for (const key of keys) {
+    const [translation] = String(key).split(':');
+    if (!translation) continue;
+    const record = await idbGet(VERSION_DB_STORE, key);
+    if (!info[translation]) info[translation] = { savedChapters: 0, books: 0 };
+    info[translation].savedChapters += countSavedChapters(record);
+    info[translation].books += 1;
+  }
+  return info;
+}
+
 function normalizeChapterData(bookName, selectedBookId, selectedChapter, translation, payload) {
   const chapterData = payload?.data || payload || {};
   const verseList = Array.isArray(chapterData.verses) ? chapterData.verses : [];
@@ -324,27 +356,35 @@ export default function Bible() {
   const { updateUser, requestWakeLock, releaseWakeLock } = useAuth();
   const [books, setBooks] = useState([]);
   const [translations, setTranslations] = useState([]);
-  const [translation, setTranslation] = useState(() => localStorage.getItem('bibleTranslation') || 'nvi');
+  const [translation, setTranslation] = useState(() => {
+    const stored = localStorage.getItem('bibleTranslation');
+    return stored === 'nvi' ? 'onbv' : (stored || 'onbv');
+  });
   const requestedBook = searchParams.get('book');
   const requestedChapter = Number(searchParams.get('chapter')) || 1;
-  const [bookId, setBookId] = useState(requestedBook || '');
-  const [chapter, setChapter] = useState(requestedChapter);
+  const lastPosition = useMemo(() => getLastPosition(), []);
+  const [bookId, setBookId] = useState(requestedBook || lastPosition?.bookId || '');
+  const [chapter, setChapter] = useState(requestedBook ? requestedChapter : (lastPosition?.chapter || 1));
   const [reading, setReading] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadingChapter, setLoadingChapter] = useState(false);
   const [message, setMessage] = useState('');
-  const [offlineSaved, setOfflineSaved] = useState(false);
   const [versionOfflineSaved, setVersionOfflineSaved] = useState(false);
   const [savingVersion, setSavingVersion] = useState(false);
-  const [downloadedVersions, setDownloadedVersions] = useState([]);
+  const [downloadedInfo, setDownloadedInfo] = useState({});
+  const [history, setHistory] = useState(() => getLocalHistory());
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [selectedVerse, setSelectedVerse] = useState(null);
   const [favorites, setFavorites] = useState(() => getFavorites());
 
   // Minutos de leitura: marca quando o capítulo passa a ser exibido.
   // Ao concluir, os segundos vão junto no POST complete; ao trocar de
   // capítulo (ou sair da página) sem concluir, o tempo é enviado pelo
   // POST reading-time — só a partir de 30 s, e uma única vez por capítulo.
+  const selectedBookNameForHistory = books.find(book => book.id === bookId)?.name || '';
   const readingStartedAt = useRef(null);
   const readingReported = useRef(false);
+  const lastRecordedView = useRef('');
 
   async function reportReadingTime() {
     if (readingReported.current || !readingStartedAt.current) return;
@@ -481,7 +521,7 @@ export default function Bible() {
 
   async function loadPublicTranslations() {
     const fallbackList = [
-      { id: 'nvi', name: 'Nova Versão Internacional (servida como ONBV — a fonte não tem NVI)', language: 'pt-BR' },
+      { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' },
       { id: 'ra', name: 'Almeida Revista e Atualizada', language: 'pt-BR' },
       { id: 'acf', name: 'Almeida Corrigida Fiel', language: 'pt-BR' },
       { id: 'ara', name: 'Almeida Revista e Atualizada (ARA)', language: 'pt-BR' },
@@ -544,7 +584,11 @@ export default function Bible() {
 
   useEffect(() => {
     if (translations.length && !translations.some(version => version.id === translation)) {
-      setTranslation(translations[0].id);
+      setTranslation(pickInitialTranslation({
+        stored: translation,
+        translations,
+        downloaded: Object.keys(downloadedInfo)
+      }));
       return;
     }
 
@@ -553,7 +597,29 @@ export default function Bible() {
 
   useEffect(() => {
     setOfflineModeEnabled(localStorage.getItem(OFFLINE_MODE_KEY) === 'true');
+    setSelectedVerse(null);
   }, [translation, bookId, chapter]);
+
+  // Histórico de visualizações + última posição ("Continuar lendo").
+  // Registra local sempre (funciona offline) e na conta quando há rede.
+  useEffect(() => {
+    if (!reading || !bookId || !selectedBookNameForHistory) return;
+    if (reading.bookId && (reading.bookId !== bookId || Number(reading.chapter) !== chapter)) return;
+    const viewKey = `${translation}:${bookId}:${chapter}`;
+    if (lastRecordedView.current === viewKey) return;
+    lastRecordedView.current = viewKey;
+    const entry = {
+      translation, bookId, bookName: selectedBookNameForHistory, chapter,
+      lastViewedAt: new Date().toISOString()
+    };
+    setHistory(previous => {
+      const next = recordHistoryEntry(previous, entry);
+      saveLocalHistory(next);
+      return next;
+    });
+    localStorage.setItem(LAST_POSITION_KEY, JSON.stringify({ translation, bookId, chapter }));
+    api.post('/bible/history', entry).catch(() => {});
+  }, [reading, translation, bookId, chapter]);
 
   useEffect(() => {
     Promise.all([
@@ -587,12 +653,9 @@ export default function Bible() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const cache = getCachedChapterCache();
-      const chapterKey = `${translation}:${bookId}:${chapter}`;
-      setOfflineSaved(Boolean(cache[chapterKey]));
-      const downloaded = await getDownloadedTranslations();
+      const info = await getDownloadedInfo();
       if (!active) return;
-      setDownloadedVersions(downloaded);
+      setDownloadedInfo(info);
       if (books.length) {
         const integrity = await countSavedChaptersFor(translation, books);
         if (!active) return;
@@ -604,6 +667,33 @@ export default function Bible() {
     })();
     return () => { active = false; };
   }, [translation, bookId, chapter, books.length]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [{ data: remoteFavorites }, { data: remoteHistory }] = await Promise.all([
+          api.get('/bible/favorites'),
+          api.get('/bible/history')
+        ]);
+        if (!active) return;
+        const local = getFavorites();
+        const toMigrate = localFavoritesToMigrate(remoteFavorites, local);
+        for (const fav of toMigrate) {
+          try { await api.post('/bible/favorites', fav); } catch { /* tenta de novo depois */ }
+        }
+        const mergedFavorites = mergeFavorites(remoteFavorites, local);
+        setFavorites(mergedFavorites);
+        saveFavorites(mergedFavorites);
+        const mergedHistory = mergeHistory(remoteHistory, getLocalHistory());
+        setHistory(mergedHistory);
+        saveLocalHistory(mergedHistory);
+      } catch {
+        // Offline/sem conta: favoritos e histórico locais continuam valendo.
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const selectedBook = books.find(book => book.id === bookId);
   const selectedBookIndex = books.findIndex(book => book.id === bookId);
@@ -689,32 +779,91 @@ export default function Bible() {
     }
   }
 
-  function toggleFavorite(verse) {
+  async function toggleFavorite(verse) {
     if (!selectedBook || !reading) return;
 
-    const favoriteKey = `${translation}:${bookId}:${chapter}:${verse.verse}`;
-    const nextFavorites = [...favorites];
-    const favoriteIndex = nextFavorites.findIndex(item => item.key === favoriteKey);
-
-    if (favoriteIndex >= 0) {
-      nextFavorites.splice(favoriteIndex, 1);
-      setMessage('Versículo removido dos favoritos.');
-    } else {
-      nextFavorites.unshift({
-        key: favoriteKey,
-        translation,
-        bookId,
-        bookName: selectedBook.name,
-        chapter,
-        verse: verse.verse,
-        text: verse.text,
-        createdAt: new Date().toISOString()
-      });
-      setMessage('Versículo marcado como favorito.');
-    }
-
+    const favoriteKey = makeFavoriteKey({ translation, bookId, chapter, verse: verse.verse });
+    const existing = favorites.find(item => item.key === favoriteKey);
+    const favorite = {
+      key: favoriteKey,
+      translation,
+      bookId,
+      bookName: selectedBook.name,
+      chapter,
+      verse: verse.verse,
+      text: verse.text,
+      createdAt: new Date().toISOString()
+    };
+    const nextFavorites = existing
+      ? favorites.filter(item => item.key !== favoriteKey)
+      : [favorite, ...favorites];
     setFavorites(nextFavorites);
     saveFavorites(nextFavorites);
+    setMessage(existing ? 'Versículo removido dos favoritos.' : 'Versículo marcado como favorito.');
+
+    // Persiste na conta; offline, a cópia local é migrada na próxima sync.
+    try {
+      if (existing) {
+        await api.delete('/bible/favorites', { data: favorite });
+      } else {
+        await api.post('/bible/favorites', favorite);
+      }
+    } catch {
+      setMessage(existing
+        ? 'Removido neste aparelho. Sincroniza quando houver conexão.'
+        : 'Favorito salvo neste aparelho. Sincroniza quando houver conexão.');
+    }
+  }
+
+  async function removeFavorite(fav) {
+    const nextFavorites = favorites.filter(item => item.key !== fav.key);
+    setFavorites(nextFavorites);
+    saveFavorites(nextFavorites);
+    setMessage('Versículo removido dos favoritos.');
+    try {
+      await api.delete('/bible/favorites', { data: fav });
+    } catch {
+      setMessage('Removido neste aparelho. Sincroniza quando houver conexão.');
+    }
+  }
+
+  function openBibleRef({ translation: refTranslation, bookId: refBook, chapter: refChapter }) {
+    if (refTranslation) setTranslation(refTranslation);
+    setBookId(refBook);
+    setChapter(refChapter);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function shareVerse(verse) {
+    if (!selectedBook) return;
+    const text = verseShareText({
+      bookName: selectedBook.name, chapter, verse: verse.verse,
+      text: verse.text, translationName: reading?.translationName
+    });
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${selectedBook.name} ${chapter}:${verse.verse}`, text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        setMessage('Versículo copiado.');
+      }
+    } catch {
+      // Usuário cancelou o compartilhamento: sem erro na tela.
+    }
+  }
+
+  async function copyVerse(verse) {
+    if (!selectedBook) return;
+    const text = verseShareText({
+      bookName: selectedBook.name, chapter, verse: verse.verse,
+      text: verse.text, translationName: reading?.translationName
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      setMessage('Versículo copiado.');
+    } catch {
+      setMessage('Não foi possível copiar neste aparelho.');
+    }
   }
 
   // Download offline POR LIVRO (sprint 1, Dor 3).
@@ -814,13 +963,13 @@ export default function Bible() {
       });
 
       const integrity = verifyTranslationIntegrity(savedByBook, books);
-      setDownloadedVersions(await getDownloadedTranslations());
+      setDownloadedInfo(await getDownloadedInfo());
 
       if (integrity.complete) {
         await clearDownloadProgress(translation);
         setVersionOfflineSaved(true);
         setDownloadProgress(100);
-        setMessage(`Versão ${translation.toUpperCase()} salva para acesso offline (${integrity.totalSaved} capítulos).`);
+        setMessage(`Tradução salva para acesso offline (${formatChapters(integrity.totalSaved)} capítulos).`);
       } else if (integrity.totalSaved > 0) {
         // Parcial: NÃO marca como disponível; o botão "Continuar" retoma.
         setVersionOfflineSaved(false);
@@ -839,10 +988,12 @@ export default function Bible() {
 
   async function removeFullTranslationOffline() {
     await deleteTranslationCache(translation);
-    setDownloadedVersions(await getDownloadedTranslations());
+    await clearDownloadProgress(translation);
+    setDownloadedInfo(await getDownloadedInfo());
     setVersionOfflineSaved(false);
+    setHasPartialDownload(false);
     setDownloadProgress(0);
-    setMessage(`Versão ${translation.toUpperCase()} removida do cache offline.`);
+    setMessage('Tradução removida do aparelho.');
   }
 
   if (loading) return <div style={{ padding: 24 }}>Carregando Bíblia...</div>;
@@ -855,15 +1006,123 @@ export default function Bible() {
         <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 6 }}>Leia um capítulo e ganhe XP ao concluir.</p>
       </div>
 
+      {/* Traduções já baixadas neste aparelho (visível ao entrar) */}
+      <section style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 14 }}>
+        <h2 style={{ fontSize: 15, margin: '0 0 8px' }}>⬇ Baixadas neste aparelho</h2>
+        {Object.keys(downloadedInfo).length === 0 ? (
+          <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>
+            Nenhuma tradução baixada ainda. Baixe uma abaixo para ler sem internet
+            ({estimateDownloadSize().label}).
+          </p>
+        ) : (
+          <div style={{ display: 'grid', gap: 8 }}>
+            {Object.entries(downloadedInfo).map(([id, info]) => {
+              const version = translations.find(item => item.id === id);
+              const complete = info.savedChapters >= 1189;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTranslation(id)}
+                  style={{
+                    textAlign: 'left', border: '1px solid var(--border)', borderRadius: 10,
+                    padding: '10px 12px', cursor: 'pointer',
+                    background: id === translation ? 'var(--accent-soft)' : 'var(--card)',
+                    color: 'var(--text)'
+                  }}
+                >
+                  <strong style={{ fontSize: 14 }}>{version?.name || id.toUpperCase()}</strong>
+                  <span style={{ display: 'block', fontSize: 12, color: complete ? 'var(--success)' : 'var(--accent2-text)', fontWeight: 700, marginTop: 2 }}>
+                    {complete
+                      ? `✓ Baixada offline · ${formatChapters(info.savedChapters)} capítulos`
+                      : `Download parcial · ${formatChapters(info.savedChapters)} de 1.189 capítulos — toque para continuar`}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Continuar lendo / histórico recente */}
+      {history.length > 0 && (
+        <section style={{ marginBottom: 14 }}>
+          <h2 style={{ fontSize: 15, margin: '0 0 8px' }}>▶ Continuar lendo</h2>
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
+            {history.slice(0, 8).map(entry => (
+              <button
+                key={entry.key || `${entry.translation}:${entry.bookId}:${entry.chapter}`}
+                type="button"
+                onClick={() => openBibleRef(entry)}
+                style={{
+                  flex: '0 0 auto', textAlign: 'left', border: '1px solid var(--border)',
+                  borderRadius: 10, padding: '10px 12px', background: 'var(--card)',
+                  color: 'var(--text)', cursor: 'pointer'
+                }}
+              >
+                <strong style={{ fontSize: 13 }}>{entry.bookName} {entry.chapter}</strong>
+                <span style={{ display: 'block', fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                  {translations.find(item => item.id === entry.translation)?.name || entry.translation.toUpperCase()}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Versículos favoritos */}
+      <section style={{ marginBottom: 14 }}>
+        <button
+          type="button"
+          onClick={() => setShowFavorites(previous => !previous)}
+          style={{
+            width: '100%', border: '1px solid var(--border)', borderRadius: 10,
+            padding: '12px 14px', background: 'var(--card)', color: 'var(--text)',
+            fontWeight: 700, fontSize: 14, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between'
+          }}
+        >
+          <span>★ Versículos favoritos ({favorites.length})</span>
+          <span>{showFavorites ? '▲' : '▼'}</span>
+        </button>
+        {showFavorites && (
+          favorites.length === 0 ? (
+            <p style={{ color: 'var(--muted)', fontSize: 13, margin: '10px 2px 0' }}>
+              Toque num versículo e marque como favorito para ele aparecer aqui.
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+              {favorites.map(fav => (
+                <div key={fav.key} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: '10px 12px', background: 'var(--card)' }}>
+                  <button
+                    type="button"
+                    onClick={() => openBibleRef(fav)}
+                    style={{ textAlign: 'left', border: 0, background: 'transparent', color: 'var(--text)', cursor: 'pointer', padding: 0, width: '100%' }}
+                  >
+                    <strong style={{ fontSize: 13 }}>★ {fav.bookName} {fav.chapter}:{fav.verse}</strong>
+                    <span style={{ display: 'block', fontSize: 13, lineHeight: 1.5, marginTop: 4 }}>{fav.text}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeFavorite(fav)}
+                    style={{ border: 0, background: 'transparent', color: 'var(--danger)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '6px 0 0' }}
+                  >
+                    Remover dos favoritos
+                  </button>
+                </div>
+              ))}
+            </div>
+          )
+        )}
+      </section>
+
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px', gap: 8, marginBottom: 16 }}>
         <select value={bookId} onChange={event => { setBookId(event.target.value); setChapter(1); }} style={fieldStyle}>
           {books.map(book => <option key={book.id} value={book.id}>{book.name}</option>)}
         </select>
         <select value={translation} onChange={event => setTranslation(event.target.value)} style={{ ...fieldStyle, gridColumn: '1 / -1' }}>
           {translations.map(version => {
-            const isAvailableOffline = version.id === translation && versionOfflineSaved;
-            const isCurrentVersion = version.id === translation;
-            const suffix = isAvailableOffline ? ' • Já baixada offline' : isCurrentVersion ? ' • Não salva offline' : '';
+            const suffix = translationOfflineSuffix(downloadedInfo[version.id]);
             return (
               <option key={version.id} value={version.id}>
                 {version.name} ({version.language}){suffix}
@@ -889,7 +1148,7 @@ export default function Bible() {
           borderRadius: 10,
           padding: '10px 12px'
         }}>
-          Versão atual disponível para leitura offline neste dispositivo.
+          ✓ Baixada offline · {formatChapters(downloadedInfo[translation]?.savedChapters || 1189)} capítulos neste aparelho.
         </div>
       )}
 
@@ -911,7 +1170,7 @@ export default function Bible() {
               flex: 1
             }}
           >
-            Continuar download ({downloadProgress}%)
+            Continuar download · {formatChapters(downloadedInfo[translation]?.savedChapters || 0)} de 1.189 capítulos ({downloadProgress}%)
           </button>
         )}
         <button
@@ -945,11 +1204,11 @@ export default function Bible() {
               />
             </>
           ) : currentVersionIsOffline ? (
-            'Disponível Offline'
+            `✓ Disponível Offline · ${formatChapters(downloadedInfo[translation]?.savedChapters || 1189)} capítulos`
           ) : hasPartialDownload ? (
             'Retomar download'
           ) : (
-            'Baixar tradução para offline'
+            `⬇ Baixar para ler offline (${estimateDownloadSize().label})`
           )}
         </button>
         {currentVersionIsOffline && (
@@ -969,7 +1228,7 @@ export default function Bible() {
         fontSize: 11,
         lineHeight: 1.5
       }}>
-        Versículos marcados ficam destacados em amarelo para facilitar a releitura.
+        Toque num versículo para favoritar, copiar ou compartilhar. Favoritos ficam destacados com ★.
       </div>
 
       <div style={{ marginBottom: 16 }}>
@@ -1136,9 +1395,24 @@ export default function Bible() {
                 {reading.completed ? 'CONCLUÍDO' : `+${reading.xpReward} XP`}
               </span>
             </div>
+            {selectedBook && (
+              <div style={{ marginBottom: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>
+                  <span>Progresso em {selectedBook.name}</span>
+                  <span>{selectedBook.completedChapters || 0} de {selectedBook.chapters} capítulos concluídos</span>
+                </div>
+                <div style={{ height: 6, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
+                  <div style={{
+                    height: '100%', borderRadius: 999, background: 'var(--accent)',
+                    width: `${Math.min(100, Math.round(((selectedBook.completedChapters || 0) / selectedBook.chapters) * 100))}%`
+                  }} />
+                </div>
+              </div>
+            )}
             <div style={{ display: 'grid', gap: 14 }}>
               {reading.verses.map(verse => {
-                const isFavorite = favorites.some(item => item.key === `${translation}:${bookId}:${chapter}:${verse.verse}`);
+                const isFavorite = favorites.some(item => item.key === makeFavoriteKey({ translation, bookId, chapter, verse: verse.verse }));
+                const isSelected = selectedVerse?.verse === verse.verse;
 
                 return (
                   <div key={verse.verse} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -1147,11 +1421,11 @@ export default function Bible() {
                     </div>
                     <div style={{ flex: 1 }}>
                       <p
-                        onClick={() => toggleFavorite(verse)}
+                        onClick={() => setSelectedVerse(isSelected ? null : verse)}
                         onKeyDown={(event) => {
                           if (event.key === 'Enter' || event.key === ' ') {
                             event.preventDefault();
-                            toggleFavorite(verse);
+                            setSelectedVerse(isSelected ? null : verse);
                           }
                         }}
                         role="button"
@@ -1161,15 +1435,28 @@ export default function Bible() {
                           fontSize: 16,
                           lineHeight: 1.65,
                           margin: 0,
-                          background: isFavorite ? 'rgba(245, 158, 11, .22)' : 'transparent',
+                          background: isFavorite ? 'rgba(245, 158, 11, .22)' : isSelected ? 'var(--accent-soft)' : 'transparent',
                           borderRadius: 8,
-                          padding: isFavorite ? '4px 8px' : '0',
+                          padding: isFavorite || isSelected ? '4px 8px' : '0',
                           cursor: 'pointer',
                           outline: 'none'
                         }}
                       >
-                        {verse.text}
+                        {isFavorite ? '★ ' : ''}{verse.text}
                       </p>
+                      {isSelected && (
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                          <button type="button" onClick={() => toggleFavorite(verse)} style={verseActionStyle}>
+                            {isFavorite ? '★ Desfavoritar' : '☆ Favoritar'}
+                          </button>
+                          <button type="button" onClick={() => copyVerse(verse)} style={verseActionStyle}>
+                            Copiar
+                          </button>
+                          <button type="button" onClick={() => shareVerse(verse)} style={verseActionStyle}>
+                            Compartilhar
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -1195,6 +1482,12 @@ export default function Bible() {
 const fieldStyle = {
   width: '100%', padding: '12px 10px', border: '1px solid var(--border)',
   borderRadius: 10, background: 'var(--card)', color: 'var(--text)', fontSize: 13
+};
+
+const verseActionStyle = {
+  border: '1px solid var(--border)', borderRadius: 999, padding: '8px 14px',
+  background: 'var(--card)', color: 'var(--text)', fontWeight: 700,
+  fontSize: 13, cursor: 'pointer'
 };
 
 const buttonStyle = {

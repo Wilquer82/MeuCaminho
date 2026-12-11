@@ -4,6 +4,8 @@ const router = express.Router();
 const { auth } = require('../middleware/auth');
 const BibleReading = require('../models/BibleReading');
 const ReadingSession = require('../models/ReadingSession');
+const VerseFavorite = require('../models/VerseFavorite');
+const BibleHistory = require('../models/BibleHistory');
 const User = require('../models/User');
 const { normalizeBookSlug } = require('../utils/slug');
 const { addXp } = require('../utils/xp');
@@ -77,7 +79,7 @@ async function fetchChapterFromMidvash(translation, apiBookId, chapter) {
 
 
 const fallbackTranslations = [
-  { id: 'nvi', name: 'Nova Versão Internacional (servida como ONBV — a fonte não tem NVI)', language: 'pt-BR' },
+  { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' },
   { id: 'ra', name: 'Almeida Revista e Atualizada', language: 'pt-BR' },
   { id: 'acf', name: 'Almeida Corrigida Fiel', language: 'pt-BR' },
   { id: 'ara', name: 'Almeida Revista e Atualizada (ARA)', language: 'pt-BR' },
@@ -168,6 +170,121 @@ const books = [
   { id: 'jude', name: 'Judas', chapters: 1 },
   { id: 'revelation', name: 'Apocalipse', chapters: 22 }
 ];
+
+// --- Favoritos e histórico (estilo YouVersion) ---
+// Antes: favoritos só no localStorage e nenhum histórico de visualizações.
+// Agora persistem na conta; o front mantém cópia local para uso offline
+// e migra favoritos antigos na primeira sincronização.
+
+function parseBibleRef(body, { requireVerse = false } = {}) {
+  const book = books.find(item => item.id === normalizeBookSlug(body?.bookId || body?.book));
+  const chapter = Number(body?.chapter);
+  const verse = Number(body?.verse);
+  const translation = String(body?.translation || '').trim().toLowerCase();
+  if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters) return null;
+  if (requireVerse && (!Number.isInteger(verse) || verse < 1 || verse > 200)) return null;
+  if (!/^[a-z0-9-]{2,20}$/.test(translation)) return null;
+  return { book, chapter, verse, translation };
+}
+
+function favoriteToJson(fav) {
+  return {
+    id: fav._id.toString(),
+    key: `${fav.translation}:${fav.book}:${fav.chapter}:${fav.verse}`,
+    translation: fav.translation,
+    bookId: fav.book,
+    bookName: fav.bookName,
+    chapter: fav.chapter,
+    verse: fav.verse,
+    text: fav.text,
+    createdAt: fav.createdAt
+  };
+}
+
+router.get('/favorites', auth, async (req, res) => {
+  try {
+    const favorites = await VerseFavorite.find({ user: req.user._id })
+      .sort({ createdAt: -1 }).limit(500);
+    res.json(favorites.map(favoriteToJson));
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+// Cria (idempotente): repetir não duplica nem remove.
+router.post('/favorites', auth, async (req, res) => {
+  const ref = parseBibleRef(req.body, { requireVerse: true });
+  const text = String(req.body?.text || '').trim();
+  if (!ref || !text || text.length > 2000) {
+    return res.status(400).json({ message: 'Versículo inválido.' });
+  }
+  try {
+    const favorite = await VerseFavorite.findOneAndUpdate(
+      { user: req.user._id, translation: ref.translation, book: ref.book.id, chapter: ref.chapter, verse: ref.verse },
+      { $setOnInsert: { bookName: ref.book.name, text } },
+      { upsert: true, new: true }
+    );
+    res.json({ success: true, favorite: favoriteToJson(favorite) });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+router.delete('/favorites', auth, async (req, res) => {
+  const ref = parseBibleRef(req.body, { requireVerse: true });
+  if (!ref) return res.status(400).json({ message: 'Versículo inválido.' });
+  try {
+    await VerseFavorite.deleteOne({
+      user: req.user._id, translation: ref.translation,
+      book: ref.book.id, chapter: ref.chapter, verse: ref.verse
+    });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+function historyToJson(entry) {
+  return {
+    id: entry._id.toString(),
+    key: `${entry.translation}:${entry.book}:${entry.chapter}`,
+    translation: entry.translation,
+    bookId: entry.book,
+    bookName: entry.bookName,
+    chapter: entry.chapter,
+    viewCount: entry.viewCount,
+    lastViewedAt: entry.lastViewedAt
+  };
+}
+
+router.get('/history', auth, async (req, res) => {
+  try {
+    const history = await BibleHistory.find({ user: req.user._id })
+      .sort({ lastViewedAt: -1 }).limit(50);
+    res.json(history.map(historyToJson));
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+// Registra a abertura de um capítulo (upsert: revisitar atualiza a data).
+router.post('/history', auth, async (req, res) => {
+  const ref = parseBibleRef(req.body);
+  if (!ref) return res.status(400).json({ message: 'Capítulo inválido.' });
+  try {
+    const entry = await BibleHistory.findOneAndUpdate(
+      { user: req.user._id, translation: ref.translation, book: ref.book.id, chapter: ref.chapter },
+      {
+        $set: { bookName: ref.book.name, lastViewedAt: new Date() },
+        $inc: { viewCount: 1 }
+      },
+      { upsert: true, new: true }
+    );
+    res.json({ success: true, entry: historyToJson(entry) });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
 
 router.get('/books', auth, async (req, res) => {
   try {
