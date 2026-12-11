@@ -39,9 +39,12 @@ function PrivateRoute({ children }) {
   return user ? children : <Navigate to="/login" replace />;
 }
 
-function PublicRoute({ children }) {
+function PublicRoute({ children, allowAuthenticated = false }) {
   const { user, loading } = useAuth();
   if (loading) return <div style={{ padding: 40, textAlign: 'center' }}>Carregando...</div>;
+  // Recuperação de senha é sempre pública: mesmo logado (ou com sessão
+  // persistida), a pessoa precisa conseguir pedir o link de reset.
+  if (allowAuthenticated) return children;
   return !user ? children : <Navigate to="/" replace />;
 }
 
@@ -153,8 +156,8 @@ export default function App() {
         {/* Públicas */}
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-        <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
-        <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
+        <Route path="/forgot-password" element={<PublicRoute allowAuthenticated><ForgotPassword /></PublicRoute>} />
+        <Route path="/reset-password" element={<PublicRoute allowAuthenticated><ResetPassword /></PublicRoute>} />
 
         {/* Protegidas */}
         <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />

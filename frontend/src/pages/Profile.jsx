@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import api from '../services/api';
@@ -14,6 +14,9 @@ export default function Profile() {
   const [bibleVersions, setBibleVersions] = useState([]);
   const [savedReadings, setSavedReadings] = useState([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => localStorage.getItem('readingReminderEnabled') === 'true');
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  const navigate = useNavigate();
 
   async function loadPublicTranslations() {
     const fallbackList = [
@@ -136,9 +139,20 @@ export default function Profile() {
 
   if (!user) return null;
 
+  // Confirmação dentro do app: o confirm() nativo pode ser suprimido
+  // em PWA/webview e o clique em "Sair" parecia não fazer nada.
   const handleLogout = () => {
-    if (confirm('Tem certeza que deseja sair?')) {
+    setLogoutError('');
+    setConfirmingLogout(true);
+  };
+
+  const confirmLogout = () => {
+    try {
       logout();
+      navigate('/login', { replace: true });
+    } catch {
+      setConfirmingLogout(false);
+      setLogoutError('Não foi possível sair agora. Tente de novo.');
     }
   };
 
@@ -406,17 +420,55 @@ export default function Profile() {
         <Link to="/about" style={{ textDecoration: 'none', color: 'inherit' }}>
           <MenuItem icon="ℹ️" label="Sobre e contato" />
         </Link>
-        <div
-          onClick={handleLogout}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            padding: '14px', cursor: 'pointer', color: 'var(--danger)',
-            borderTop: '1px solid var(--border)'
-          }}
-        >
-          <span style={{ fontSize: 18 }}>🚪</span>
-          <span style={{ fontSize: 14, fontWeight: 500 }}>Sair</span>
-        </div>
+        {!confirmingLogout ? (
+          <button
+            type="button"
+            onClick={handleLogout}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 10, width: '100%',
+              padding: '14px', cursor: 'pointer', color: 'var(--danger)',
+              border: 'none', borderTop: '1px solid var(--border)',
+              background: 'transparent', textAlign: 'left', font: 'inherit'
+            }}
+          >
+            <span style={{ fontSize: 18 }}>🚪</span>
+            <span style={{ fontSize: 14, fontWeight: 500 }}>Sair</span>
+          </button>
+        ) : (
+          <div style={{ padding: '14px', borderTop: '1px solid var(--border)' }} aria-live="polite">
+            <p style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>
+              Tem certeza que deseja sair?
+            </p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                onClick={confirmLogout}
+                style={{
+                  flex: 1, border: 'none', borderRadius: 10, padding: '10px 12px',
+                  background: 'var(--danger)', color: '#fff', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                Sair da conta
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingLogout(false)}
+                style={{
+                  flex: 1, border: '1px solid var(--border)', borderRadius: 10,
+                  padding: '10px 12px', background: 'var(--card)', color: 'var(--text)',
+                  fontWeight: 600, cursor: 'pointer'
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+        {logoutError && (
+          <p role="alert" style={{ fontSize: 12, color: 'var(--danger)', margin: 0, padding: '0 14px 14px' }}>
+            {logoutError}
+          </p>
+        )}
       </div>
 
     </div>
