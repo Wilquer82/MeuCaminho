@@ -312,14 +312,18 @@ function UnitCard({ unit, isPremium, isSelected, onSelect, isCompleted }) {
   const s = styles[unit.status];
 
   return (
-    <div
-      className="card-tap"
+    <button
+      type="button"
+      className="card-tap card-button"
+      disabled={isLocked}
+      aria-pressed={isSelected}
+      aria-label={isLocked ? `Unidade ${unit.id}, ${unit.title}, bloqueada` : `Abrir unidade ${unit.id}, ${unit.title}`}
       onClick={() => !isLocked && onSelect()}
       style={{
         background: isSelected ? 'linear-gradient(135deg, var(--premium-soft), var(--card))' : s.bg, 
         border: isSelected ? '2px solid var(--premium)' : s.border,
         borderRadius: 14, padding: 12, marginBottom: 10,
-        display: 'flex', alignItems: 'center', gap: 10,
+        display: 'flex', alignItems: 'center', gap: 10, minHeight: 44,
         cursor: isLocked ? 'not-allowed' : 'pointer',
         opacity: s.opacity || 1
       }}
@@ -342,8 +346,8 @@ function UnitCard({ unit, isPremium, isSelected, onSelect, isCompleted }) {
         </p>
       </div>
       {isCompleted && (
-        <span style={{ color: 'var(--success-text)', fontSize: 16, fontWeight: 700 }}>✓</span>
+        <span style={{ color: 'var(--success-text)', fontWeight: 700 }}>✓</span>
       )}
-    </div>
+    </button>
   );
 }

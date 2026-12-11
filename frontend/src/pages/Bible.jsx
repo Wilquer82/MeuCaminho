@@ -1105,7 +1105,7 @@ export default function Bible() {
       {history.length > 0 && (
         <section style={{ marginBottom: 14 }}>
           <h2 style={{ fontSize: 15, margin: '0 0 8px' }}>▶ Continuar lendo</h2>
-          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
+          <div className="no-scrollbar chip-row" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
             {history.slice(0, 8).map(entry => (
               <button
                 key={entry.key || `${entry.translation}:${entry.bookId}:${entry.chapter}`}

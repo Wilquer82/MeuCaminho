@@ -246,3 +246,19 @@ input, textarea, select {
   white-space: nowrap;
   border: 0;
 }
+
+/* Chips horizontais com snap (lei 21) + respiro no fim da rolagem */
+.chip-row {
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+.chip-row > * { scroll-snap-align: start; flex-shrink: 0; }
+
+/* Card-lista clicável como botão de verdade (leis 2/26/30) */
+button.card-button {
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+}

@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import Icon from '../components/UI/Icon';
 
 const categories = [
   { id: '', name: 'Todas', color: 'var(--accent)' },
-  { id: 'histórica', name: '🏛️ Histórica', color: 'var(--accent2-text)' },
-  { id: 'cultural', name: '🌾 Cultural', color: '#0f766e' },
-  { id: 'hebraico', name: '📜 Hebraico', color: 'var(--premium-text)' },
-  { id: 'geográfica', name: '🗺️ Geográfica', color: '#9a3412' }
+  { id: 'histórica', name: 'Histórica', color: 'var(--accent2-text)' },
+  { id: 'cultural', name: 'Cultural', color: '#0f766e' },
+  { id: 'hebraico', name: 'Hebraico', color: 'var(--premium-text)' },
+  { id: 'geográfica', name: 'Geográfica', color: '#9a3412' }
 ];
 
 export default function Curiosities() {
@@ -85,11 +86,12 @@ export default function Curiosities() {
       <div style={{
         display: 'flex', gap: 8, marginBottom: 14,
         overflowX: 'auto', paddingBottom: 4
-      }} className="no-scrollbar">
+      }} className="no-scrollbar chip-row">
         {categories.map(cat => (
           <button
             key={cat.id}
             onClick={() => setActiveCat(cat.id)}
+            aria-pressed={activeCat === cat.id}
             style={{
               padding: '10px 14px', minHeight: 44, borderRadius: 20, fontSize: 12, fontWeight: 600,
               border: activeCat === cat.id ? '1px solid transparent' : '1px solid var(--border)',
@@ -103,9 +105,11 @@ export default function Curiosities() {
 
       {/* Destaque */}
       {items[0] && (
-        <div 
-          className="card-tap" 
+        <button
+          type="button"
+          className="card-tap card-button"
           onClick={() => setSelectedItemId(items[0].id)}
+          aria-label={`Abrir curiosidade em destaque: ${items[0].title}`}
           style={{
             background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
             borderRadius: 16, padding: 16, marginBottom: 12, color: '#fff',
@@ -114,14 +118,14 @@ export default function Curiosities() {
           <span style={{
             fontSize: 11, fontWeight: 700, background: 'rgba(255,255,255,.2)',
             padding: '3px 10px', borderRadius: 10
-          }}>📜 {items[0].category?.toUpperCase() || 'HEBRAICO'}</span>
+          }}><Icon name="scroll" size={13} style={{ display: 'inline-block', verticalAlign: -2, marginRight: 4 }} />{items[0].category?.toUpperCase() || 'HEBRAICO'}</span>
           <h3 style={{ fontSize: 15, fontWeight: 700, margin: '10px 0 6px' }}>
             {items[0].title}
           </h3>
           <p style={{ fontSize: 12, margin: 0, lineHeight: 1.5 }}>
             {items[0].content.substring(0, 120)}...
           </p>
-        </div>
+        </button>
       )}
 
       {/* View de leitura detalhada */}
@@ -216,14 +220,16 @@ export default function Curiosities() {
       {loading ? (
         <p style={{ textAlign: 'center', color: 'var(--muted)', padding: 20 }}>Carregando...</p>
       ) : items.slice(1).map((item, i) => (
-        <div
+        <button
+          type="button"
           key={i}
-          className="card-tap"
+          className="card-tap card-button"
           onClick={() => setSelectedItemId(item.id)}
+          aria-label={`Abrir curiosidade: ${item.title}`}
           style={{
             background: 'var(--card)', border: '1px solid var(--border)',
             borderRadius: 14, padding: 14, marginBottom: 10,
-            display: 'flex', gap: 10, cursor: 'pointer',
+            display: 'flex', gap: 10, cursor: 'pointer', minHeight: 44,
             opacity: completedReadings.includes(item.id) ? 0.88 : 1
           }}
         >
@@ -231,8 +237,8 @@ export default function Curiosities() {
             width: 36, height: 36, borderRadius: 10, flexShrink: 0,
             background: `color-mix(in srgb, ${getCategoryColor(item.category)} 12%, transparent)`,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 18
-          }}>{getCategoryIcon(item.category)}</div>
+            color: getCategoryColor(item.category)
+          }}><Icon name={getCategoryIcon(item.category)} size={19} /></div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{
               fontSize: 11, color: getCategoryColor(item.category),
@@ -246,9 +252,9 @@ export default function Curiosities() {
             }}>{item.content || item.summary}</p>
           </div>
           {completedReadings.includes(item.id) && (
-            <span style={{ color: 'var(--success-text)', fontSize: 18, marginLeft: 8 }}>✓</span>
+            <span style={{ color: 'var(--success-text)', marginLeft: 8 }}><Icon name="check" size={18} /></span>
           )}
-        </div>
+        </button>
       ))}
     </div>
   );
@@ -267,13 +273,13 @@ function getCategoryColor(cat) {
 
 function getCategoryIcon(cat) {
   const map = {
-    'histórica': '🏛️',
-    'cultural': '🌾',
-    'hebraico': '📜',
-    'geográfica': '🗺️',
-    'arqueológica': '⚱️'
+    'histórica': 'landmark',
+    'cultural': 'sprout',
+    'hebraico': 'languages',
+    'geográfica': 'globe',
+    'arqueológica': 'landmark'
   };
-  return map[cat] || '💡';
+  return map[cat] || 'sparkles';
 }
 
 function getMockCuriosities() {
