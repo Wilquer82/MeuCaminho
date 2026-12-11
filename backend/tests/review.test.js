@@ -95,7 +95,7 @@ test('GET /review/studies lista os estudos com completed=false', async () => {
 test('GET /review/studies/joao-3-16 traz texto da bible-api.com (ARC 1911)', async () => {
   stubFetch((url) => {
     assert.match(String(url), /bible-api\.com/);
-    assert.match(String(url), /translation=arc1911/);
+    assert.equal(String(url), 'https://bible-api.com/data/arc1911/JHN/3');
     return okJson(bibleApiPayload);
   });
   const res = await fetch(`${base}/api/review/studies/joao-3-16`, { headers: authHeaders() });

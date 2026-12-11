@@ -2,7 +2,9 @@
 // DENTRO do app (sem link de saída para o usuário):
 //
 // 1. Strong's Hebrew/Greek Dictionaries (James Strong, 1890/1894 — texto em
-//    domínio público), edição JSON do projeto Open Scriptures
+//    domínio público), edição JS do projeto Open Scriptures (arquivos
+//    strongs-*-dictionary.js; a extensão .json não existe no repo e
+//    respondia 404 — causa raiz da indisponibilidade vista em 11/12/2026)
 //    (github.com/openscriptures/strongs, CC-BY-SA). Atribuição exibida na
 //    tela: "Strong's via Open Scriptures (CC-BY-SA)".
 // 2. bible-api.com, tradução ARC 1911 (Almeida Revista e Corrigida, Lisboa
@@ -15,9 +17,11 @@
 // nenhum dado inventado.
 
 const STRONGS_URLS = {
-  Hebraico: 'https://raw.githubusercontent.com/openscriptures/strongs/master/hebrew/strongs-hebrew-dictionary.json',
-  Grego: 'https://raw.githubusercontent.com/openscriptures/strongs/master/greek/strongs-greek-dictionary.json'
+  Hebraico: 'https://raw.githubusercontent.com/openscriptures/strongs/master/hebrew/strongs-hebrew-dictionary.js',
+  Grego: 'https://raw.githubusercontent.com/openscriptures/strongs/master/greek/strongs-greek-dictionary.js'
 };
+
+const { fetchArc1911Passage } = require('./bibleApi');
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const VERSE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -48,7 +52,7 @@ function normalizeStrongsEntry(entry) {
   if (!definition && !kjv) return null;
   return {
     lemma: String(entry.lemma || '').trim() || null,
-    transliteration: String(entry.xlit || '').trim() || null,
+    transliteration: String(entry.xlit || entry.translit || '').trim() || null,
     pronunciation: String(entry.pron || '').trim() || null,
     derivation: String(entry.derivation || '').trim() || null,
     definition: definition || null,
@@ -84,14 +88,9 @@ async function fetchExampleVerse(word, now = Date.now()) {
   const cached = verseCache.get(query);
   if (cached && now - cached.at < VERSE_CACHE_TTL_MS) return cached.data;
   try {
-    const url = `https://bible-api.com/${encodeURIComponent(query)}?translation=arc1911`;
-    const response = await fetchWithTimeout(url);
-    if (!response.ok) throw new Error(`bible-api.com respondeu ${response.status}`);
-    const payload = await response.json();
-    const verses = (payload.verses || [])
-      .map((v) => ({ verse: v.verse, text: String(v.text || '').trim() }))
-      .filter((v) => v.text);
-    if (!verses.length) throw new Error('bible-api.com sem versos');
+    // API parametrizada: a User Input API dá 404 na ARC 1911 para a maioria
+    // dos livros (ver utils/bibleApi.js).
+    const verses = await fetchArc1911Passage(query);
     const data = {
       status: 'ok',
       reference: word.example.reference,

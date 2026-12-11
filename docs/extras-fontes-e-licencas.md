@@ -8,8 +8,8 @@ usuário; a atribuição aparece em texto pequeno quando a licença exige.
 
 | Fonte | Uso | Licença | Limites / fallback |
 | --- | --- | --- | --- |
-| Strong's Hebrew/Greek Dictionaries (James Strong, 1890/1894), edição JSON do Open Scriptures (`raw.githubusercontent.com/openscriptures/strongs`) | Definição clássica, transliteração, origem e traduções KJV da palavra | Texto original em domínio público; edição Open Scriptures **CC-BY-SA** (atribuição exibida na tela) | Cache de 24h no backend; se cair, o estudo continua com o conteúdo autoral em português e aviso honesto |
-| bible-api.com, tradução `arc1911` (Almeida Revista e Corrigida, Lisboa, 1911) | Versículo de exemplo da palavra | **Domínio público** | API gratuita com limite de 15 requisições/30s por IP; cache de 6h no backend; fallback com aviso, sem texto inventado |
+| Strong's Hebrew/Greek Dictionaries (James Strong, 1890/1894), edição JS do Open Scriptures (`raw.githubusercontent.com/openscriptures/strongs/master/hebrew/strongs-hebrew-dictionary.js` e `.../greek/strongs-greek-dictionary.js`) | Definição clássica, transliteração, origem e traduções KJV da palavra | Texto original em domínio público; edição Open Scriptures **CC-BY-SA** (atribuição exibida na tela) | Cache de 24h no backend; se cair, o estudo continua com o conteúdo autoral em português e aviso honesto |
+| bible-api.com, tradução `arc1911` (Almeida Revista e Corrigida, Lisboa, 1911) | Versículo de exemplo da palavra | **Domínio público** | API gratuita com limite de 15 requisições/30s por IP; cache de 6h no backend; fallback com aviso, sem texto inventado. Usar a **API parametrizada** `/data/arc1911/LIVRO/CAP` — a User Input API (`/genesis 1:1?translation=arc1911`) responde 404 para a maioria dos livros nessa tradução (verificado em 11/12/2026) |
 | Conteúdo autoral do app | Significado resumido, nota e quiz em português | Próprio | — |
 
 XP: **+15 XP** por palavra concluída no quiz, uma única vez por palavra
@@ -50,3 +50,19 @@ contexto/léxico/reflexões autorais. XP inalterado: **+30 XP** por estudo.
   curadoria autoral enxuta. Fica como evolução futura com atribuição.
 - **ACF e traduções modernas protegidas**: não usadas (decisão ARC 1911 ×
   ACF segue pendente; devocionais rotulados só "Almeida").
+
+## Correção de 11/12/2026 (indisponibilidade no Lexicon)
+
+Definição Strong's e versículo de exemplo apareciam indisponíveis em
+produção por dois endereços errados, não por queda das fontes:
+
+1. O dicionário Open Scriptures é `strongs-*-dictionary.js`; o código
+   pedia `.json`, que não existe no repositório (404).
+2. O versículo era pedido pela User Input API da bible-api.com, que dá
+   404 na ARC 1911 para a maioria dos livros; a API parametrizada
+   `/data/arc1911/LIVRO/CAP` responde o capítulo e o backend filtra os
+   versículos. O Review usa o mesmo caminho (`backend/utils/bibleApi.js`).
+
+Fontes e licenças não mudaram: Strong's domínio público na edição Open
+Scriptures CC-BY-SA (atribuição na tela) e ARC 1911 domínio público.
+Nenhum link de saída foi criado; a atribuição exibida é a dessas fontes.

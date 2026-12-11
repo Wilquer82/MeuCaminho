@@ -12,13 +12,14 @@ const { REVIEW_XP, reviewStudies, findStudy } = require('../data/reviewStudies')
 // - bible-api.com responde sem chave. `?translation=almeida` foi REMOVIDA
 //   em nov/2026 (404) — o mantenedor não conseguiu confirmar que era domínio
 //   público. A Almeida disponível é `arc1911` (Almeida Revista e Corrigida,
-//   Lisboa 1911, "Public Domain"): GET /john+3:16?translation=arc1911
-//   devolve "Porque Deus amou o mundo de tal maneira...".
+//   Lisboa 1911, "Public Domain"). Atenção (11/12/2026): a User Input API
+//   só resolve alguns livros nessa tradução (john 3:16 sim; genesis 1:1,
+//   psalms 29:11 e numbers 6:26 dão 404) — usar a API parametrizada
+//   /data/arc1911/GEN/1, que responde o capítulo inteiro.
 //   Ortografia de 1911 (ex.: "aquelle") — é o texto original, não erro.
 // - Fallback: Midvash (já usada pelo app) — serve ONBV quando pedem NVI.
 //   O rótulo da tradução exibida é sempre o da tradução servida.
-const BIBLE_API_TRANSLATION = 'arc1911';
-const BIBLE_API_TRANSLATION_NAME = 'Almeida Revista e Corrigida (Lisboa, 1911) — domínio público';
+const { BIBLE_API_TRANSLATION, BIBLE_API_TRANSLATION_NAME, fetchArc1911Passage } = require('../utils/bibleApi');
 const MIDVASH_TRANSLATION_NAME = 'ONBV — Open Nova Bíblia Viva';
 
 // Livros usados pelos estudos: id Midvash (salmos tem apiId próprio).
@@ -40,14 +41,11 @@ function fetchWithTimeout(url, ms = 10000) {
 }
 
 async function fetchPassageFromBibleApi(study) {
-  const url = `https://bible-api.com/${encodeURIComponent(study.passage.bibleApiQuery)}?translation=${BIBLE_API_TRANSLATION}`;
-  const response = await fetchWithTimeout(url);
-  if (!response.ok) throw new Error('bible-api.com indisponível');
-  const payload = await response.json();
-  const verses = (payload.verses || []).map((v) => ({ verse: v.verse, text: String(v.text || '').trim() }));
-  if (!verses.length) throw new Error('bible-api.com sem versos');
+  // API parametrizada /data/arc1911/LIVRO/CAP: a User Input API responde
+  // 404 na ARC 1911 para a maioria dos livros (ver utils/bibleApi.js).
+  const verses = await fetchArc1911Passage(study.passage.bibleApiQuery);
   return {
-    reference: payload.reference || study.reference,
+    reference: study.reference,
     verses,
     translation: BIBLE_API_TRANSLATION,
     translationName: BIBLE_API_TRANSLATION_NAME,
