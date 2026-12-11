@@ -20,6 +20,28 @@ const getTransporter = () => {
   return transporter;
 };
 
+const isMailConfigured = () => Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASSWORD);
+
+// Verifica se o Gmail aceita as credenciais, com cache curto. Usado pelo
+// forgot-password ANTES de buscar o usuário: se o e-mail estiver quebrado
+// (senha de app errada/revogada), a rota devolve 503 em vez de prometer um
+// link que nunca chega — sem revelar se a conta existe.
+let verifyCache = { at: 0, ok: false };
+const verifyMail = async () => {
+  const transport = getTransporter();
+  if (!transport) return false;
+  const ttl = verifyCache.ok ? 10 * 60 * 1000 : 60 * 1000;
+  if (Date.now() - verifyCache.at < ttl) return verifyCache.ok;
+  try {
+    await transport.verify();
+    verifyCache = { at: Date.now(), ok: true };
+  } catch (err) {
+    console.warn('⚠️ Verificação de e-mail falhou:', err.message);
+    verifyCache = { at: Date.now(), ok: false };
+  }
+  return verifyCache.ok;
+};
+
 const sendMailSafe = async (options) => {
   const transport = getTransporter();
   if (!transport) {
@@ -35,4 +57,4 @@ const sendMailSafe = async (options) => {
   }
 };
 
-module.exports = { sendMailSafe };
+module.exports = { sendMailSafe, isMailConfigured, verifyMail };

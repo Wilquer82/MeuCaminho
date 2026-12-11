@@ -166,6 +166,8 @@ DEV_EMAIL=seu_email_pessoal@gmail.com
 | `EMAIL_PASSWORD` | Senha de app do Gmail (não a senha da conta; gerar em Conta Google → Segurança → Senhas de app) | Idem acima |
 | `NODE_ENV` | Deve ser `production` no Render | Sem ele, os erros 500 devolvem detalhes internos e o HSTS/CSP do helmet não valem como em produção |
 | `FRONTEND_URL` | `https://meucaminho.onrender.com` (URL do front) | O CORS só libera as origens listadas; o front pode ser rejeitado |
+| `MONGO_URI` | URI de conexão do MongoDB (Atlas) | O back não sobe |
+| `JWT_SECRET` | Segredo de assinatura dos tokens, longo e aleatório (≥32 caracteres) | O back não sobe; se fraco, tokens podem ser forjados |
 
 **Como o SMTP funciona hoje (verificado no código):** o app usa `EMAIL_USER` / `EMAIL_PASSWORD` com o serviço Gmail do Nodemailer (`backend/utils/mailer.js`). **Não existem** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` nem `MAIL_FROM` no código — o remetente é o próprio `EMAIL_USER`. Sem `EMAIL_USER` + `EMAIL_PASSWORD`, `POST /auth/forgot-password` devolve **503** ("Redefinição por e-mail não configurada neste ambiente") e os alertas de login estranho só vão para o log, sem e-mail.
 
@@ -181,7 +183,27 @@ node scripts/upsert-lessons.js          # dry-run: só mostra o que faria
 node scripts/upsert-lessons.js --apply  # grava (upsert por categoria+unidade+ordem)
 ```
 
-O upsert é idempotente e preserva `completedBy`. **Nunca rode `node seed.js` em produção**: o seed apaga coleções, incluindo usuários.
+O upsert é idempotente e preserva `completedBy`. **Nunca rode `node seed.js` em produção**: o seed apaga coleções, incluindo usuários. Desde o Ponto 3 ele tem trava no código (`backend/utils/seedGuard.js`): recusa com `NODE_ENV=production` e, fora de produção, só roda com as duas chaves `SEED_CONFIRM=APAGAR-TUDO node seed.js --force-destructive`.
+
+### 3.3. Backup do MongoDB
+
+Não assuma que existe backup automático: no MongoDB Atlas ele depende do plano do cluster (o plano gratuito M0 não tem backup contínuo). **Wilquer precisa confirmar no Atlas o plano do cluster e se o backup automático está ativo**; se não estiver, o backup manual abaixo é a rede de segurança antes de qualquer mudança arriscada.
+
+Backup manual (requer [MongoDB Database Tools](https://www.mongodb.com/try/download/database-tools) instalado e `MONGO_URI` no ambiente — nunca commitar a URI):
+
+```bash
+cd backend
+node scripts/backup-mongo.js --dry-run  # mostra o comando com a URI mascarada
+node scripts/backup-mongo.js            # gera backend/backups/<timestamp>/
+```
+
+Guarde uma cópia fora do servidor. Restauração — teste antes num banco descartável, nunca direto em produção:
+
+```bash
+mongorestore --uri "$MONGO_URI" --drop backend/backups/<timestamp>/<banco>
+```
+
+O `--drop` apaga as coleções de destino antes de restaurar: só com certeza absoluta do destino e com um backup fresco em mãos. Backup que nunca foi restaurado em teste não é backup comprovado.
 
 ---
 

@@ -3,3 +3,6 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Backups locais do Mongo (nunca commitar dump de produção)
+backend/backups/
