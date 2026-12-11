@@ -156,7 +156,8 @@ const categoryBooks = {
     { slug: '3-john', label: '3 João' },
     { slug: 'jude', label: 'Judas' }
   ],
-  apocalipse: [{ slug: 'revelation', label: 'Apocalipse' }]
+  apocalipse: [{ slug: 'revelation', label: 'Apocalipse' }],
+  teologia: [{ slug: 'john', label: 'João' }]
 };
 
 const categories = [
@@ -166,7 +167,8 @@ const categories = [
   { id: 'profetas', name: 'Profetas & Exílio', icon: '🔮', color: '#ba3b5b', progress: 20, books: 'Isaías a Malaquias · 17 livros', booksList: categoryBooks.profetas },
   { id: 'evangelhos', name: 'Evangelhos', icon: '✨', color: '#0d9488', progress: 45, books: 'Mateus, Marcos, Lucas, João', booksList: categoryBooks.evangelhos },
   { id: 'cartas', name: 'Cartas & Atos', icon: '✉️', color: '#ea580c', progress: 15, books: 'Atos, Romanos a Judas · 22 livros', booksList: categoryBooks.cartas },
-  { id: 'apocalipse', name: 'Apocalipse', icon: '📖', color: '#7c3aed', progress: 0, books: 'Apocalipse · 1 livro', booksList: categoryBooks.apocalipse }
+  { id: 'apocalipse', name: 'Apocalipse', icon: '📖', color: '#7c3aed', progress: 0, books: 'Apocalipse · 1 livro', booksList: categoryBooks.apocalipse },
+  { id: 'teologia', name: 'Teologia', icon: '🎓', color: 'var(--premium-text)', progress: 0, books: 'Doutrina a partir de João 1', booksList: categoryBooks.teologia }
 ];
 
 export default function Categories() {
@@ -194,6 +196,14 @@ export default function Categories() {
 
     setActive('pentateuco');
   }, []);
+
+  const categoryProgress = (cat) => {
+    if (cat.id !== 'teologia') return progress[cat.id]?.percentage ?? 0;
+    const catLessons = lessons.filter(l => l.category === 'teologia');
+    if (!catLessons.length) return 0;
+    const done = new Set((user?.lessonsCompleted || []).map(id => String(id)));
+    return Math.round((catLessons.filter(l => done.has(String(l._id))).length / catLessons.length) * 100);
+  };
 
   const handleCategoryClick = (category) => {
     setActive(prev => prev === category.id ? category.id : category.id);
@@ -295,15 +305,15 @@ export default function Categories() {
           display: 'flex', alignItems: 'flex-end', gap: 6, height: 80, padding: '0 4px'
         }}>
           {categories.map(cat => {
-            const categoryProgress = progress[cat.id]?.percentage ?? 0;
+            const categoryProgressValue = categoryProgress(cat);
             return <div key={cat.id} style={{
               flex: 1, display: 'flex', flexDirection: 'column',
               alignItems: 'center', gap: 4
             }}>
               <div style={{
                 width: '100%', background: cat.color,
-                borderRadius: '4px 4px 0 0', height: `${categoryProgress}%`,
-                minHeight: categoryProgress > 0 ? 4 : 2, opacity: 1
+                borderRadius: '4px 4px 0 0', height: `${categoryProgressValue}%`,
+                minHeight: categoryProgressValue > 0 ? 4 : 2, opacity: 1
               }} />
               <span style={{ fontSize: 9, color: 'var(--muted)' }}>
                 {cat.name.slice(0, 4)}
@@ -322,7 +332,7 @@ export default function Categories() {
         <CategoryCard
           key={cat.id}
           category={cat}
-          progress={progress[cat.id]?.percentage ?? 0}
+          progress={categoryProgress(cat)}
           active={active === cat.id}
           onClick={() => handleCategoryClick(cat)}
           onBookClick={openBookDirectly}
@@ -335,11 +345,11 @@ export default function Categories() {
         margin: '16px 0 8px', textTransform: 'uppercase', letterSpacing: '.08em'
       }}>Novo Testamento</p>
 
-      {categories.slice(4).map(cat => (
+      {categories.slice(4, 7).map(cat => (
         <CategoryCard
           key={cat.id}
           category={cat}
-          progress={progress[cat.id]?.percentage ?? 0}
+          progress={categoryProgress(cat)}
           active={active === cat.id}
           onClick={() => handleCategoryClick(cat)}
           onBookClick={openBookDirectly}
@@ -356,6 +366,18 @@ export default function Categories() {
         fontSize: 11, fontWeight: 700, color: 'var(--premium-text)',
         margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.08em'
       }}>📚 Curso Extra · Teologia</p>
+
+      {categories.slice(7).map(cat => (
+        <CategoryCard
+          key={cat.id}
+          category={cat}
+          progress={categoryProgress(cat)}
+          active={active === cat.id}
+          onClick={() => handleCategoryClick(cat)}
+          onBookClick={openBookDirectly}
+          lessons={lessons.filter(l => l.category === cat.id)}
+        />
+      ))}
 
       <div
         className="card-tap"

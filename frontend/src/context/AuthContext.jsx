@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import api from '../services/api';
+import { clearAuthStorage, isSessionEpochCurrent } from '../utils/authSession';
 
 const SESSION_KEY = 'authSession';
 const REMEMBER_DEVICE_KEY = 'rememberDevice';
@@ -124,9 +125,7 @@ const clearSessionData = () => {
 };
 
 export const clearSession = () => {
-  clearSessionData();
-  removeStorageValue(REMEMBER_DEVICE_KEY);
-  removeStorageValue(OFFLINE_MODE_KEY);
+  clearAuthStorage(getStorageBackends());
 };
 
 const isValidUserPayload = (value) => {
@@ -265,6 +264,7 @@ export function AuthProvider({ children }) {
   const [syncing, setSyncing] = useState(false);
   const syncTimeoutRef = useRef(null);
   const wakeLockRef = useRef(null);
+  const sessionEpochRef = useRef(0);
 
   const restoreSession = useCallback(() => {
     const session = readStoredSession();
@@ -300,6 +300,7 @@ export function AuthProvider({ children }) {
   };
 
   const silentRefresh = useCallback(async () => {
+    const epochAtStart = sessionEpochRef.current;
     const session = readStoredSession();
     if (!session?.token) return false;
 
@@ -308,6 +309,8 @@ export function AuthProvider({ children }) {
         headers: { Authorization: `Bearer ${session.token}` }
       });
       
+      // Logout durante a requisição: não ressuscita a sessão.
+      if (!isSessionEpochCurrent(epochAtStart, sessionEpochRef.current)) return false;
       const userData = data.user || session.user;
       const rememberDevice = getStorageValue(REMEMBER_DEVICE_KEY) === 'true';
       const offlineMode = getStorageValue(OFFLINE_MODE_KEY) === 'true';
@@ -324,6 +327,7 @@ export function AuthProvider({ children }) {
   const syncWhenOnline = useCallback(async () => {
     if (!isOnline || syncing) return;
     
+    const epochAtStart = sessionEpochRef.current;
     const session = readStoredSession();
     if (!session?.token) return;
 
@@ -342,6 +346,7 @@ export function AuthProvider({ children }) {
         // GET /auth/me devolve { user: {...} } — antes o código gravava o
         // envelope inteiro como se fosse o usuário, corrompia a sessão
         // (user.name undefined) e deslogava no próximo carregamento.
+        if (!isSessionEpochCurrent(epochAtStart, sessionEpochRef.current)) return;
         const userData = data.user || data;
         if (!isValidUserPayload(userData)) return;
         const rememberDevice = getStorageValue(REMEMBER_DEVICE_KEY) === 'true';
@@ -417,6 +422,7 @@ export function AuthProvider({ children }) {
   }, [isOnline, user, syncWhenOnline]);
 
   const login = async (email, password, rememberDevice = false, offlineMode = false) => {
+    sessionEpochRef.current += 1;
     clearSessionData();
     setUser(null);
 
@@ -429,6 +435,7 @@ export function AuthProvider({ children }) {
   };
 
   const register = async (name, email, password, rememberDevice = false, offlineMode = false) => {
+    sessionEpochRef.current += 1;
     clearSessionData();
     setUser(null);
 
@@ -441,12 +448,22 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    // Invalida qualquer sync/refresh em andamento antes de limpar,
+    // para a resposta tardia da API não regravar token/usuário.
+    sessionEpochRef.current += 1;
+    if (syncTimeoutRef.current) {
+      clearTimeout(syncTimeoutRef.current);
+      syncTimeoutRef.current = null;
+    }
     clearSession();
     setUser(null);
+    setLoading(false);
+    setSyncing(false);
     window.dispatchEvent(new Event('auth:changed'));
   };
 
   const updateUser = (newData) => {
+    if (!readStoredSession()?.token) return;
     setUser(prev => {
       const nextUser = { ...(prev || {}), ...newData };
       const sessionData = readStoredSession();
