@@ -9,7 +9,10 @@ import {
   recordHistoryEntry,
   mergeHistory,
   pickInitialTranslation,
-  verseShareText
+  verseShareText,
+  resolveBiblePosition,
+  isReadingForPosition,
+  HISTORY_DWELL_MS
 } from '../src/utils/bibleLibrary.js';
 
 test('rótulos offline: baixada mostra contagem, parcial mostra progresso, nenhuma diz "Não salva"', () => {
@@ -83,6 +86,58 @@ test('pickInitialTranslation lembra a última, prefere baixada e nunca cai em Al
   assert.equal(pickInitialTranslation({ stored: 'nvi', translations, downloaded: [] }), 'onbv');
   assert.equal(pickInitialTranslation({ stored: 'sumiu', translations, downloaded: ['acf'] }), 'acf');
   assert.equal(pickInitialTranslation({ stored: null, translations, downloaded: [] }), 'onbv');
+});
+
+test('resolveBiblePosition: recarregar em Salmos 23 continua Salmos 23, nunca Gênesis 23', () => {
+  const books = [
+    { id: 'genesis', name: 'Gênesis', chapters: 50 },
+    { id: 'psalms', name: 'Salmos', chapters: 150 },
+    { id: 'john', name: 'João', chapters: 21 }
+  ];
+  // Sem ?book= na URL, com última posição salva: restaura livro+capítulo.
+  assert.deepEqual(
+    resolveBiblePosition({ books, lastPosition: { bookId: 'psalms', chapter: 23 } }),
+    { bookId: 'psalms', chapter: 23, source: 'last-position' }
+  );
+  // URL manda sobre a última posição, com capítulo limitado ao livro.
+  assert.deepEqual(
+    resolveBiblePosition({
+      books, requestedBook: 'john', requestedChapter: 99,
+      lastPosition: { bookId: 'psalms', chapter: 23 }
+    }),
+    { bookId: 'john', chapter: 21, source: 'url' }
+  );
+  // Slug com alias/hífen resolve para o livro certo.
+  assert.equal(
+    resolveBiblePosition({ books, requestedBook: 'salmos', requestedChapter: 23 }).bookId,
+    'psalms'
+  );
+  // Última posição inválida não mantém capítulo órfão: cai no estado
+  // atual válido ou no primeiro livro, capítulo 1.
+  assert.deepEqual(
+    resolveBiblePosition({
+      books, lastPosition: { bookId: 'sumiu', chapter: 23 },
+      currentBookId: 'john', currentChapter: 3
+    }),
+    { bookId: 'john', chapter: 3, source: 'current' }
+  );
+  assert.deepEqual(
+    resolveBiblePosition({ books, lastPosition: { bookId: 'sumiu', chapter: 23 } }),
+    { bookId: 'genesis', chapter: 1, source: 'first-book' }
+  );
+});
+
+test('isReadingForPosition barra leitura obsoleta de histórico/favorito', () => {
+  const position = { translation: 'onbv', bookId: 'psalms', chapter: 23 };
+  assert.equal(isReadingForPosition(
+    { translation: 'onbv', bookId: 'psalms', chapter: 23 }, position), true);
+  // Capítulo transitório da restauração (Gênesis 23) não é a posição atual.
+  assert.equal(isReadingForPosition(
+    { translation: 'onbv', bookId: 'genesis', chapter: 23 }, position), false);
+  assert.equal(isReadingForPosition(
+    { translation: 'acf', bookId: 'psalms', chapter: 23 }, position), false);
+  assert.equal(isReadingForPosition(null, position), false);
+  assert.ok(HISTORY_DWELL_MS >= 1000);
 });
 
 test('verseShareText monta referência com tradução', () => {

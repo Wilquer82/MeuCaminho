@@ -57,8 +57,18 @@ test('favoritar é idempotente e lista só os do usuário', async () => {
   }
   assert.equal(await VerseFavorite.countDocuments(), 1);
 
+  // Repetir com o texto exibido agora atualiza o trecho salvo (sem
+  // duplicar): a lista não pode mostrar texto de outra fonte/cache.
+  const updated = await (await fetch(`${base}/api/bible/favorites`, {
+    method: 'POST', headers: headers(),
+    body: JSON.stringify({ ...favBody, text: 'O Senhor é o meu pastor; nada me faltará.' })
+  })).json();
+  assert.equal(updated.favorite.text, 'O Senhor é o meu pastor; nada me faltará.');
+  assert.equal(await VerseFavorite.countDocuments(), 1);
+
   const mine = await (await fetch(`${base}/api/bible/favorites`, { headers: headers() })).json();
   assert.equal(mine.length, 1);
+  assert.equal(mine[0].text, 'O Senhor é o meu pastor; nada me faltará.');
   const others = await (await fetch(`${base}/api/bible/favorites`, { headers: headers(otherToken) })).json();
   assert.equal(others.length, 0);
 });

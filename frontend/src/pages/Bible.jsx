@@ -20,7 +20,10 @@ import {
   recordHistoryEntry,
   mergeHistory,
   pickInitialTranslation,
-  verseShareText
+  verseShareText,
+  resolveBiblePosition,
+  isReadingForPosition,
+  HISTORY_DWELL_MS
 } from '../utils/bibleLibrary';
 
 const VERSION_CACHE_KEY = 'meucaminho_bible_version_cache';
@@ -352,17 +355,19 @@ function highlightSearchTerm(text, query) {
 }
 
 export default function Bible() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { updateUser, requestWakeLock, releaseWakeLock } = useAuth();
   const [books, setBooks] = useState([]);
   const [translations, setTranslations] = useState([]);
-  const [translation, setTranslation] = useState(() => {
-    const stored = localStorage.getItem('bibleTranslation');
-    return stored === 'nvi' ? 'onbv' : (stored || 'onbv');
-  });
   const requestedBook = searchParams.get('book');
   const requestedChapter = Number(searchParams.get('chapter')) || 1;
+  const requestedTranslation = searchParams.get('translation');
   const lastPosition = useMemo(() => getLastPosition(), []);
+  const [translation, setTranslation] = useState(() => {
+    const stored = requestedTranslation || lastPosition?.translation
+      || localStorage.getItem('bibleTranslation');
+    return stored === 'nvi' ? 'onbv' : (stored || 'onbv');
+  });
   const [bookId, setBookId] = useState(requestedBook || lastPosition?.bookId || '');
   const [chapter, setChapter] = useState(requestedBook ? requestedChapter : (lastPosition?.chapter || 1));
   const [reading, setReading] = useState(null);
@@ -385,6 +390,7 @@ export default function Bible() {
   const readingStartedAt = useRef(null);
   const readingReported = useRef(false);
   const lastRecordedView = useRef('');
+  const loadRequestRef = useRef(0);
 
   async function reportReadingTime() {
     if (readingReported.current || !readingStartedAt.current) return;
@@ -600,26 +606,47 @@ export default function Bible() {
     setSelectedVerse(null);
   }, [translation, bookId, chapter]);
 
-  // Histórico de visualizações + última posição ("Continuar lendo").
+  // Histórico de visualizações ("Continuar lendo"). Só registra capítulo
+  // efetivamente aberto: a leitura exibida precisa ser a da posição atual
+  // e permanecer HISTORY_DWELL_MS na tela. Restauração transitória,
+  // capítulo de passagem e troca rápida de tradução não poluem o
+  // histórico (foi assim que "Gênesis 23" entrou sem ser lido).
   // Registra local sempre (funciona offline) e na conta quando há rede.
   useEffect(() => {
-    if (!reading || !bookId || !selectedBookNameForHistory) return;
-    if (reading.bookId && (reading.bookId !== bookId || Number(reading.chapter) !== chapter)) return;
+    if (!bookId || !selectedBookNameForHistory) return;
+    if (!isReadingForPosition(reading, { translation, bookId, chapter })) return;
     const viewKey = `${translation}:${bookId}:${chapter}`;
     if (lastRecordedView.current === viewKey) return;
-    lastRecordedView.current = viewKey;
-    const entry = {
-      translation, bookId, bookName: selectedBookNameForHistory, chapter,
-      lastViewedAt: new Date().toISOString()
-    };
-    setHistory(previous => {
-      const next = recordHistoryEntry(previous, entry);
-      saveLocalHistory(next);
-      return next;
-    });
+    const timer = setTimeout(() => {
+      lastRecordedView.current = viewKey;
+      const entry = {
+        translation, bookId, bookName: selectedBookNameForHistory, chapter,
+        lastViewedAt: new Date().toISOString()
+      };
+      setHistory(previous => {
+        const next = recordHistoryEntry(previous, entry);
+        saveLocalHistory(next);
+        return next;
+      });
+      api.post('/bible/history', entry).catch(() => {});
+    }, HISTORY_DWELL_MS);
+    return () => clearTimeout(timer);
+  }, [reading, translation, bookId, chapter, selectedBookNameForHistory]);
+
+  // Última posição + URL coerentes com o que está aberto, para recarregar
+  // voltar ao mesmo livro+capítulo+tradução. Só depois que os livros
+  // carregam e o livro atual existe na lista — nunca grava estado
+  // transitório/inválido por cima da posição boa.
+  useEffect(() => {
+    if (!books.length || !bookId) return;
+    if (!books.some(book => book.id === bookId)) return;
     localStorage.setItem(LAST_POSITION_KEY, JSON.stringify({ translation, bookId, chapter }));
-    api.post('/bible/history', entry).catch(() => {});
-  }, [reading, translation, bookId, chapter]);
+    if (searchParams.get('book') !== bookId
+      || Number(searchParams.get('chapter')) !== chapter
+      || searchParams.get('translation') !== translation) {
+      setSearchParams({ book: bookId, chapter: String(chapter), translation }, { replace: true });
+    }
+  }, [books, bookId, chapter, translation, searchParams, setSearchParams]);
 
   useEffect(() => {
     Promise.all([
@@ -629,12 +656,21 @@ export default function Bible() {
       .then(([data, versionData]) => {
         setTranslations(versionData);
         setBooks(data);
-        const matchingBook = data.find(book => book.id === requestedBook);
-        if (matchingBook) {
-          setBookId(matchingBook.id);
-          setChapter(Math.min(requestedChapter, matchingBook.chapters));
-        } else if (data.length) {
-          setBookId(data[0].id);
+        // Livro+capítulo resolvidos juntos (URL > última posição >
+        // estado atual). Antes, sem ?book= válido, forçava o primeiro
+        // livro mantendo o capítulo salvo: Salmos 23 recarregava como
+        // "Gênesis 23" e ainda entrava no histórico.
+        const position = resolveBiblePosition({
+          books: data,
+          requestedBook,
+          requestedChapter,
+          lastPosition,
+          currentBookId: bookId,
+          currentChapter: chapter
+        });
+        if (position.bookId) {
+          setBookId(position.bookId);
+          setChapter(position.chapter);
         }
       })
       .catch(() => setMessage('Não foi possível carregar os livros agora.'))
@@ -718,6 +754,20 @@ export default function Bible() {
   }
 
   async function loadChapter(selectedBookId, selectedChapter) {
+    // Só a requisição mais recente pode pintar a tela: resposta antiga
+    // chegando depois da troca de capítulo/tradução não vira "leitura
+    // atual" nem alimenta histórico/favorito com texto de outra posição.
+    const requestId = ++loadRequestRef.current;
+    const isCurrent = () => loadRequestRef.current === requestId;
+    const paint = (data) => {
+      if (!isCurrent()) return;
+      setReading({
+        ...data,
+        bookId: selectedBookId,
+        chapter: selectedChapter,
+        translation
+      });
+    };
     try {
       setLoadingChapter(true);
       setMessage('');
@@ -725,8 +775,7 @@ export default function Bible() {
       const bookCache = await getBookCache(translation, selectedBookId);
       const offlineVersionChapter = bookCache?.chapters?.[selectedChapter];
       if (offlineVersionChapter) {
-        setReading(offlineVersionChapter);
-        setLoadingChapter(false);
+        paint(offlineVersionChapter);
         return;
       }
 
@@ -739,19 +788,20 @@ export default function Bible() {
         if (!response.ok) throw error;
         data = normalizeChapterData(selectedBook?.name || selectedBookId, selectedBookId, selectedChapter, translation, payload);
       }
-      setReading(data);
+      paint(data);
     } catch {
-      const bookCache = await getBookCache(translation, bookId);
-      const offlineFallback = bookCache?.chapters?.[chapter];
+      if (!isCurrent()) return;
+      const bookCache = await getBookCache(translation, selectedBookId);
+      const offlineFallback = bookCache?.chapters?.[selectedChapter];
       if (offlineFallback) {
-        setReading(offlineFallback);
+        paint(offlineFallback);
         setMessage('Carregando capítulo salvo localmente.');
       } else {
         setReading(null);
         setMessage('Não foi possível carregar este capítulo.');
       }
     } finally {
-      setLoadingChapter(false);
+      if (isCurrent()) setLoadingChapter(false);
     }
   }
 
@@ -781,6 +831,13 @@ export default function Bible() {
 
   async function toggleFavorite(verse) {
     if (!selectedBook || !reading) return;
+    // Salva o texto EXIBIDO da tradução atual. Se a leitura ainda é do
+    // capítulo/tradução anterior (troca em andamento), não grava texto
+    // de uma fonte sob a referência de outra.
+    if (!isReadingForPosition(reading, { translation, bookId, chapter })) {
+      setMessage('Aguarde o capítulo carregar para favoritar.');
+      return;
+    }
 
     const favoriteKey = makeFavoriteKey({ translation, bookId, chapter, verse: verse.verse });
     const existing = favorites.find(item => item.key === favoriteKey);
