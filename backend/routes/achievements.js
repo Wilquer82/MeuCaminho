@@ -5,6 +5,7 @@ const router = express.Router();
 const { auth, requireAdmin } = require('../middleware/auth');
 const Achievement = require('../models/Achievement');
 const User = require('../models/User');
+const { countLessonsCompleted } = require('../utils/metrics');
 
 
 // GET /api/achievements - Lista todas as conquistas
@@ -31,14 +32,17 @@ router.get('/me', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
     const achievements = await Achievement.find();
-    
+    // Mesma definição do Perfil (utils/metrics): lições distintas do
+    // catálogo atual, sem duplicados/IDs legados.
+    const lessonsCompleted = await countLessonsCompleted(user);
+
     const progress = achievements.map(ach => {
       const unlocked = user.unlockedAchievements?.includes(ach._id.toString());
       
       let userValue = 0;
       switch (ach.criterionType) {
         case 'lessons':
-          userValue = user.lessonsCompleted?.length || 0;
+          userValue = lessonsCompleted;
           break;
         case 'streak':
           userValue = user.streak || 0;

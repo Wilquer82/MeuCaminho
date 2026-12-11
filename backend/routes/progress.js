@@ -6,8 +6,8 @@ const Progress = require('../models/Progress');
 const BibleReading = require('../models/BibleReading');
 const ReadingSession = require('../models/ReadingSession');
 const XpEvent = require('../models/XpEvent');
-const Mission = require('../models/Mission');
 const User = require('../models/User');
+const { countLessonsCompleted, countMissionsCompleted } = require('../utils/metrics');
 const { getSaoPauloDayStart } = require('../utils/dateKey');
 const { tierForXpWeek } = require('../utils/league');
 
@@ -124,11 +124,12 @@ router.get('/stats', auth, async (req, res) => {
 
     const todayStart = getSaoPauloDayStart();
     const weekStart = new Date(todayStart.getTime() - 6 * 86400000);
-    const [xpToday, xpWeek, totalChaptersRead, missionsCompleted, usersAhead, totalUsers, readingSecondsTotal, readingSecondsWeek] = await Promise.all([
+    const [xpToday, xpWeek, totalChaptersRead, missions, lessonsCompleted, usersAhead, totalUsers, readingSecondsTotal, readingSecondsWeek] = await Promise.all([
       sumXpSince(user._id, todayStart),
       sumXpSince(user._id, weekStart),
       BibleReading.countDocuments({ user: user._id }),
-      Mission.countDocuments({ 'completedBy.user': user._id }),
+      countMissionsCompleted(user),
+      countLessonsCompleted(user),
       User.countDocuments({ xp: { $gt: user.xp || 0 } }),
       User.countDocuments({}),
       sumReadingSeconds(user._id),
@@ -144,14 +145,16 @@ router.get('/stats', auth, async (req, res) => {
       streak: user.streak || 0,
       bestStreak: user.bestStreak || 0,
       streakFreezes: user.streakFreezes || 0,
-      lessonsCompleted: (user.lessonsCompleted || []).length,
+      lessonsCompleted,
       chaptersRead: totalChaptersRead,
       biblePercentage: Math.round((totalChaptersRead / TOTAL_CHAPTERS) * 100),
       totalChapters: TOTAL_CHAPTERS,
       quizAnswered,
       quizCorrect: user.quizCorrect || 0,
       quizAccuracy: quizAnswered ? Math.round(((user.quizCorrect || 0) / quizAnswered) * 100) : null,
-      missionsCompleted,
+      missionsCompleted: missions.missionsCompleted,
+      dailyMissionsCompleted: missions.dailyMissionsCompleted,
+      planMissionsCompleted: missions.planMissionsCompleted,
       readingMinutes: Math.floor(readingSecondsTotal / 60),
       readingMinutesWeek: Math.floor(readingSecondsWeek / 60),
       leagueTier: tierForXpWeek(xpWeek),
