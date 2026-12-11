@@ -178,7 +178,7 @@ export default function AdditionalContent() {
           </span>
         </div>
 
-        {activeId === 'review' ? (
+        {activeId === 'review' || activeId === 'lexicon' ? (
           <div
             style={{
               width: '100%',

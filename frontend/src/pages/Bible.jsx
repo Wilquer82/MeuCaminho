@@ -25,6 +25,8 @@ import {
   isReadingForPosition,
   HISTORY_DWELL_MS
 } from '../utils/bibleLibrary';
+import BibleProjectVideo from '../components/UI/BibleProjectVideo';
+import { findVideoForReading } from '../data/bibleProjectVideos';
 
 const VERSION_CACHE_KEY = 'meucaminho_bible_version_cache';
 const FAVORITES_KEY = 'meucaminho_bible_favorites';
@@ -407,6 +409,19 @@ export default function Bible() {
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [hasPartialDownload, setHasPartialDownload] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [watchedVideos, setWatchedVideos] = useState(() => new Set());
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/videos/watched')
+      .then(({ data }) => {
+        if (!cancelled && Array.isArray(data)) {
+          setWatchedVideos(new Set(data.map((item) => item.videoId)));
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchFilter, setSearchFilter] = useState('all');
@@ -1464,6 +1479,15 @@ export default function Bible() {
                     width: `${Math.min(100, Math.round(((selectedBook.completedChapters || 0) / selectedBook.chapters) * 100))}%`
                   }} />
                 </div>
+              </div>
+            )}
+            {findVideoForReading(bookId, chapter) && (
+              <div style={{ marginBottom: 16 }}>
+                <BibleProjectVideo
+                  video={findVideoForReading(bookId, chapter)}
+                  watched={watchedVideos.has(findVideoForReading(bookId, chapter).videoId)}
+                  onWatched={(videoId) => setWatchedVideos((prev) => new Set(prev).add(videoId))}
+                />
               </div>
             )}
             <div style={{ display: 'grid', gap: 14 }}>

@@ -26,7 +26,11 @@ const MIDVASH_BOOK_IDS = {
   genesis: 'genesis',
   psalms: 'salmos',
   john: 'john',
-  romans: 'romans'
+  romans: 'romans',
+  isaiah: 'isaiah',
+  matthew: 'matthew',
+  philippians: 'philippians',
+  hebrews: 'hebrews'
 };
 
 function fetchWithTimeout(url, ms = 10000) {

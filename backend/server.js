@@ -40,7 +40,8 @@ app.use(helmet({
       connectSrc: ["'self'", 'https://meucaminhoback.onrender.com', 'https://api.midvash.com', 'https://bible-api.com', 'https://www.biblegateway.com'],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
-      frameAncestors: ["'none'"]
+      frameAncestors: ["'none'"],
+      frameSrc: ['https://www.youtube-nocookie.com', 'https://www.youtube.com']
     }
   },
   crossOriginResourcePolicy: false,
@@ -125,6 +126,8 @@ app.use('/api/missions', require('./routes/missions'));
 app.use('/api/achievements', require('./routes/achievements'));
 app.use('/api/quiz', require('./routes/quiz'));
 app.use('/api/review', require('./routes/review'));
+app.use('/api/word-studies', require('./routes/wordStudies'));
+app.use('/api/videos', require('./routes/videos'));
 app.use('/api/theology', require('./routes/theology'));
 app.use('/api/community', require('./routes/community'));
 app.use('/api/feedback', require('./routes/feedback'));
