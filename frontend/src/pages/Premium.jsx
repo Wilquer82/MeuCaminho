@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { useSubscription } from '../context/SubscriptionContext';
 
 const plans = [
   {
@@ -12,8 +11,8 @@ const plans = [
       'Todos os devocionais exclusivos',
       'Módulo completo de Teologia',
       'Congeladores de ofensiva ilimitados',
-      'Modo offline',
-      'Sem anúncios'
+      'Leitura offline já disponível no beta',
+      'Experiência sem anúncios'
     ],
     highlighted: false,
     badge: null
@@ -28,7 +27,7 @@ const plans = [
       'Tudo do plano Mensal',
       'Economia de 30%',
       'Acesso antecipado a novas funcionalidades',
-      'Suporte prioritário'
+      'Suporte prioritário (planejado)'
     ],
     highlighted: true,
     badge: '-30% POPULAR'
@@ -42,8 +41,8 @@ const plans = [
       'Tudo dos planos anteriores',
       'Pagamento único — sem mensalidades',
       'Todas as futuras atualizações',
-      'Acesso para sempre',
-      'Suporte VIP vitalício'
+      'Acesso enquanto o serviço existir',
+      'Suporte prioritário (planejado)'
     ],
     highlighted: false,
     badge: '🏆 MELHOR VALOR'
@@ -51,7 +50,9 @@ const plans = [
 ];
 
 export default function Premium() {
-  const { goToCheckout } = useSubscription();
+  // Vendas ainda não abertas (beta): preços/recursos abaixo são o plano
+  // pretendido, não uma oferta ativa. Sem checkout até a abertura oficial,
+  // com valor final confirmado na tela de pagamento (ver Termos, seção 5).
 
   return (
     <div style={{ padding: '0 16px 100px' }} className="fade-in">
@@ -69,8 +70,18 @@ export default function Premium() {
           Meu Caminho de Luz Premium
         </h1>
         <p style={{ fontSize: 14, color: 'var(--muted)', margin: 0, maxWidth: 320 }}>
-          Leve sua jornada na Palavra para o próximo nível
+          Recursos e preços planejados — as vendas ainda não estão abertas
         </p>
+      </div>
+
+      <div role="note" style={{
+        background: 'var(--premium-soft)', border: '1px solid var(--premium)',
+        borderRadius: 14, padding: 14, marginBottom: 16, fontSize: 13, lineHeight: 1.6
+      }}>
+        <strong>Em preparação:</strong> o Premium ainda não está à venda e nada
+        será cobrado agora. Os valores abaixo são os preços planejados e podem
+        mudar até a abertura; o valor final será confirmado na tela de
+        pagamento. A regra de reembolso está nos <Link to="/termos">Termos de Uso</Link>.
       </div>
 
       {/* Planos */}
@@ -129,16 +140,19 @@ export default function Premium() {
             </ul>
 
             <button
-              onClick={() => goToCheckout(plan.id)}
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="Vendas ainda não abertas"
               style={{
                 width: '100%', padding: 14, borderRadius: 12, border: 'none',
                 background: plan.highlighted
                   ? 'linear-gradient(135deg, #7c3aed, #4f46e5)'
                   : 'var(--accent)',
-                color: plan.highlighted ? '#fff' : 'var(--on-accent)', fontSize: 14, fontWeight: 700, cursor: 'pointer'
+                color: plan.highlighted ? '#fff' : 'var(--on-accent)', fontSize: 14, fontWeight: 700, cursor: 'not-allowed', opacity: .75
               }}
             >
-              Assinar {plan.name}
+              Em breve — vendas não abertas
             </button>
           </div>
         ))}
@@ -149,7 +163,7 @@ export default function Premium() {
         textAlign: 'center', marginTop: 24, padding: '0 10px'
       }}>
         <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
-          🔒 Pagamento seguro via Stripe · Cancele quando quiser
+          Quando as vendas abrirem: desistência em até 7 dias com reembolso integral e cancelamento a qualquer momento, conforme os Termos de Uso.
         </p>
         <Link to="/" style={{
           display: 'inline-block', marginTop: 12,

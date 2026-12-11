@@ -141,6 +141,9 @@ export default function Register() {
         >
           {loading ? 'Criando conta...' : 'Criar conta'}
         </button>
+        <p style={{ textAlign: 'center', fontSize: 11, color: 'var(--muted)', marginTop: 14 }}>
+          Ao criar a conta, você concorda com os <Link to="/termos">Termos de Uso</Link> e a <Link to="/privacidade">Política de Privacidade</Link>.
+        </p>
       </form>
     </div>
   );

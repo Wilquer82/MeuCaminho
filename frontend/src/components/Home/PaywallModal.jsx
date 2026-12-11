@@ -1,13 +1,7 @@
-import { useSubscription } from '../../context/SubscriptionContext';
-
 export default function PaywallModal({ isOpen, onClose, completedToday, dailyLimit }) {
-  const { goToCheckout } = useSubscription();
-
+  // Beta: Premium ainda não está à venda. O modal só informa o plano
+  // pretendido, sem checkout nem promessa de liberação imediata.
   if (!isOpen) return null;
-
-  const handleUpgrade = (planType) => {
-    goToCheckout(planType);
-  };
 
   return (
     <div
@@ -52,7 +46,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
 
         <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 20px', lineHeight: 1.5 }}>
           Você completou <strong style={{ color: 'var(--premium-text)' }}>{completedToday}/{dailyLimit}</strong> lições hoje.
-          Assine o <strong>Meu Caminho de Luz Premium</strong> e continue sem limites!
+          O <strong>Meu Caminho de Luz Premium</strong> está em preparação e ainda não está à venda. Os valores abaixo são os preços planejados.
         </p>
 
         {/* Benefícios */}
@@ -60,7 +54,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
           {[
             '✓ Lições ilimitadas por dia',
             '✓ Todos os devocionais exclusivos',
-            '✓ Download para ler offline',
+            '✓ Leitura offline já disponível no beta',
             '✓ Módulo completo de Teologia',
             '✓ Sem anúncios',
             '✓ Congeladores de ofensiva ilimitados'
@@ -72,7 +66,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
         {/* Planos */}
         <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
           <button
-            onClick={() => handleUpgrade('monthly')}
+            disabled aria-disabled="true" title="Vendas ainda não abertas"
             style={{
               flex: 1, padding: '14px 8px', borderRadius: 12, border: '2px solid var(--premium)',
               background: 'var(--card)', color: 'var(--premium-text)', fontSize: 13, fontWeight: 700,
@@ -84,7 +78,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
           </button>
 
           <button
-            onClick={() => handleUpgrade('annual')}
+            disabled aria-disabled="true" title="Vendas ainda não abertas"
             style={{
               flex: 1, padding: '14px 8px', borderRadius: 12, border: 'none',
               background: 'linear-gradient(135deg,#7c3aed,#4f46e5)',
@@ -105,7 +99,7 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
         </div>
 
         <button
-          onClick={() => handleUpgrade('lifetime')}
+          disabled aria-disabled="true" title="Vendas ainda não abertas"
           style={{
             width: '100%', padding: 12, borderRadius: 12, border: '1px dashed var(--premium)',
             background: 'var(--premium-soft)', color: 'var(--premium-text)', fontSize: 13,

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../services/api';
 
 export default function About() {
@@ -82,7 +83,7 @@ export default function About() {
             <strong>BibleProject</strong> — Vídeos educacionais (bibleproject.com)
           </li>
           <li style={{ fontSize: 13, marginBottom: 6 }}>
-            <strong>Bíblia NVI</strong> — Nova Versão Internacional
+            <strong>Textos bíblicos</strong> — tradução indicada na tela de leitura (ex.: ONBV no offline; devocionais na tradição Almeida)
           </li>
           <li style={{ fontSize: 13, marginBottom: 6 }}>
             <strong>Credos históricos</strong> — Apostólico, Niceia, Calcedônia
@@ -106,7 +107,7 @@ export default function About() {
           Tem sugestões, encontrou um bug ou quer apenas dizer olá?
           Sua opinião faz toda a diferença!
         </p>
-        <a href="mailto:verbovivo.app@gmail.com" style={{
+        <a href="mailto:fox.tail.cons@gmail.com" style={{
           display: 'inline-block', padding: '10px 20px', borderRadius: 10,
           background: '#fff', color: '#7c3aed', textDecoration: 'none',
           // Roxo fixo #7c3aed: o fundo do botão é branco fixo nos dois temas,
@@ -224,7 +225,7 @@ export default function About() {
       {/* Rodapé */}
       <div style={{ textAlign: 'center', marginTop: 24 }}>
         <p style={{ fontSize: 11, color: 'var(--muted)', margin: '4px 0' }}>
-          Termos de Uso · Política de Privacidade
+          <Link to="/termos">Termos de Uso</Link> · <Link to="/privacidade">Política de Privacidade</Link>
         </p>
         <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>
           © 2026 Meu Caminho de Luz · Feito com ❤️ para a glória de Deus

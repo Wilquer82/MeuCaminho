@@ -10,7 +10,10 @@ function getDevotionalForDate(date = new Date()) {
   return {
     ...entry,
     date: getSaoPauloDayStart(date),
-    bibleVersion: entry.bibleVersion || 'ACF'
+    // Rótulo honesto enquanto a decisão ARC 1911 x ACF não é tomada:
+    // 42 textos divergem da ARC 1911 e coincidem com a ACF, então não
+    // rotulamos a edição — só a tradição Almeida.
+    bibleVersion: entry.bibleVersion || 'Almeida'
   };
 }
 

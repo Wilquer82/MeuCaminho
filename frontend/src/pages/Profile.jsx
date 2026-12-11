@@ -16,6 +16,11 @@ export default function Profile() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => localStorage.getItem('readingReminderEnabled') === 'true');
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [logoutError, setLogoutError] = useState('');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const navigate = useNavigate();
 
   async function loadPublicTranslations() {
@@ -153,6 +158,24 @@ export default function Profile() {
     } catch {
       setConfirmingLogout(false);
       setLogoutError('Não foi possível sair agora. Tente de novo.');
+    }
+  };
+
+  // Exclusão de conta (LGPD): confirmação dentro do app com senha +
+  // digitar EXCLUIR, igual à exigência do backend (DELETE /auth/me).
+  const confirmDeleteAccount = async () => {
+    setDeleteError('');
+    setDeleting(true);
+    try {
+      await api.delete('/auth/me', {
+        data: { password: deletePassword, confirmText: deleteConfirmText }
+      });
+      logout();
+      navigate('/login', { replace: true });
+    } catch (err) {
+      setDeleteError(err.response?.data?.message || 'Não foi possível excluir a conta agora. Tente de novo.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -420,6 +443,12 @@ export default function Profile() {
         <Link to="/about" style={{ textDecoration: 'none', color: 'inherit' }}>
           <MenuItem icon="ℹ️" label="Sobre e contato" />
         </Link>
+        <Link to="/termos" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <MenuItem icon="📄" label="Termos de Uso" />
+        </Link>
+        <Link to="/privacidade" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <MenuItem icon="🔒" label="Política de Privacidade" />
+        </Link>
         {!confirmingLogout ? (
           <button
             type="button"
@@ -468,6 +497,96 @@ export default function Profile() {
           <p role="alert" style={{ fontSize: 12, color: 'var(--danger)', margin: 0, padding: '0 14px 14px' }}>
             {logoutError}
           </p>
+        )}
+      </div>
+
+      {/* Exclusão de conta (LGPD) */}
+      <div style={{
+        background: 'var(--card)', border: '1px solid var(--danger)',
+        borderRadius: 14, padding: 16, marginTop: 20
+      }}>
+        <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 6px', color: 'var(--danger)' }}>
+          Excluir minha conta
+        </h3>
+        <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6, margin: '0 0 12px' }}>
+          Apaga sua conta e os dados associados — progresso, favoritos,
+          histórico e reflexões. Não pode ser desfeito. A Bíblia baixada
+          offline fica no aparelho e pode ser removida na tela da Bíblia.
+        </p>
+        {!confirmingDelete ? (
+          <button
+            type="button"
+            onClick={() => setConfirmingDelete(true)}
+            style={{
+              width: '100%', border: '1px solid var(--danger)', borderRadius: 10,
+              padding: '10px 12px', background: 'transparent', color: 'var(--danger)',
+              fontWeight: 700, cursor: 'pointer'
+            }}
+          >
+            Excluir minha conta
+          </button>
+        ) : (
+          <div aria-live="polite">
+            <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+              Sua senha
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={e => setDeletePassword(e.target.value)}
+                autoComplete="current-password"
+                style={{
+                  width: '100%', padding: 12, borderRadius: 10, marginTop: 6,
+                  border: '1px solid var(--border)', background: 'var(--bg)',
+                  color: 'var(--text)', fontSize: 14, boxSizing: 'border-box'
+                }}
+              />
+            </label>
+            <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 12 }}>
+              Digite EXCLUIR para confirmar
+              <input
+                type="text"
+                value={deleteConfirmText}
+                onChange={e => setDeleteConfirmText(e.target.value)}
+                autoComplete="off"
+                style={{
+                  width: '100%', padding: 12, borderRadius: 10, marginTop: 6,
+                  border: '1px solid var(--border)', background: 'var(--bg)',
+                  color: 'var(--text)', fontSize: 14, boxSizing: 'border-box'
+                }}
+              />
+            </label>
+            {deleteError && (
+              <p role="alert" style={{ fontSize: 12, color: 'var(--danger)', margin: '0 0 12px' }}>
+                {deleteError}
+              </p>
+            )}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                onClick={confirmDeleteAccount}
+                disabled={deleting || !deletePassword || deleteConfirmText !== 'EXCLUIR'}
+                style={{
+                  flex: 1, border: 'none', borderRadius: 10, padding: '10px 12px',
+                  background: 'var(--danger)', color: '#fff', fontWeight: 700,
+                  cursor: deleting ? 'wait' : 'pointer',
+                  opacity: (!deletePassword || deleteConfirmText !== 'EXCLUIR') ? .6 : 1
+                }}
+              >
+                {deleting ? 'Excluindo...' : 'Excluir definitivamente'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setConfirmingDelete(false); setDeleteError(''); }}
+                style={{
+                  flex: 1, border: '1px solid var(--border)', borderRadius: 10,
+                  padding: '10px 12px', background: 'var(--card)', color: 'var(--text)',
+                  fontWeight: 600, cursor: 'pointer'
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
         )}
       </div>
 

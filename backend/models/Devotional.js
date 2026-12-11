@@ -6,7 +6,9 @@ const devotionalSchema = new mongoose.Schema({
   title: { type: String, required: true },
   bibleReference: { type: String, required: true },
   bibleText: { type: String, required: true },
-  bibleVersion: { type: String, default: 'NVI' },
+  // Sem edição afirmada: pool segue a tradição Almeida e a decisão
+  // ARC 1911 x ACF está pendente (ver data/devotionals.js).
+  bibleVersion: { type: String, default: 'Almeida' },
   reflection: { type: String, required: true },
   meditationQuestion: String,
   prayer: String,
