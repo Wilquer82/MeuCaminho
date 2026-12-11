@@ -13,6 +13,13 @@ export function biblePercentValue(chaptersRead, totalChapters = 1189) {
   return Math.min(100, (read / total) * 100);
 }
 
+// Largura CSS da barra de progresso: número com ponto decimal.
+// Nunca usar formatBiblePercent aqui — "0,3%" é CSS inválido e a
+// barra cai para a largura automática (cheia) mesmo com 3/1189.
+export function bibleProgressWidth(chaptersRead, totalChapters = 1189) {
+  return `${biblePercentValue(chaptersRead, totalChapters)}%`;
+}
+
 export function formatBiblePercent(chaptersRead, totalChapters = 1189) {
   const read = Math.max(0, Number(chaptersRead) || 0);
   if (read === 0) return '0%';

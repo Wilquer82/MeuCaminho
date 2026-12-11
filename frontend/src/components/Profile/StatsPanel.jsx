@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { biblePercentValue, formatBiblePercent, formatDayCount } from '../../utils/format';
+import { biblePercentValue, bibleProgressWidth, formatBiblePercent, formatDayCount } from '../../utils/format';
 
 // Painel de métricas estilo Duolingo/YouVersion (sprint 1).
 // Fonte única: GET /progress/stats. Sem dados fixos/mock.
@@ -51,8 +51,23 @@ export default function StatsPanel() {
           <span style={{ fontSize: 13, fontWeight: 700 }}>📖 Bíblia lida</span>
           <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>{formatBiblePercent(stats.chaptersRead || 0, stats.totalChapters || 1189)}</span>
         </div>
-        <div style={{ height: 8, background: 'var(--track)', borderRadius: 4, overflow: 'hidden' }}>
-          <div style={{ height: '100%', width: `${formatBiblePercent(stats.chaptersRead || 0, stats.totalChapters || 1189)}`, background: 'linear-gradient(90deg, var(--accent), #4caf50)', borderRadius: 4 }} />
+        <div
+          role="progressbar"
+          aria-label="Bíblia lida"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(biblePercentValue(stats.chaptersRead || 0, stats.totalChapters || 1189) * 10) / 10}
+          style={{ height: 8, background: 'var(--track)', borderRadius: 4, overflow: 'hidden' }}
+        >
+          {/* Largura proporcional ao percentual real; mínimo de 4px só
+              para o preenchimento ser visível sem parecer cheio. */}
+          <div style={{
+            height: '100%',
+            width: bibleProgressWidth(stats.chaptersRead || 0, stats.totalChapters || 1189),
+            minWidth: (stats.chaptersRead || 0) > 0 ? 4 : 0,
+            background: 'linear-gradient(90deg, var(--accent), #4caf50)',
+            borderRadius: 4
+          }} />
         </div>
         <p style={{ fontSize: 11, color: 'var(--muted)', margin: '6px 0 0' }}>
           {stats.chaptersRead || 0} de {stats.totalChapters || 1189} capítulos
