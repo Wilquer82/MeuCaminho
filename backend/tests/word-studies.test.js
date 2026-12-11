@@ -99,13 +99,19 @@ test('GET detalhe traz Strong (Open Scriptures) e versículo ARC 1911', async ()
   stubFetch((url) => {
     const u = String(url);
     if (u.includes('raw.githubusercontent.com/openscriptures/strongs')) {
+      // Regressão 11/12/2026: o arquivo real é .js, não .json (404).
+      assert.match(u, /strongs-hebrew-dictionary\.js$/);
       return Promise.resolve({ ok: true, text: async () => JSON.stringify(strongsFixture) });
     }
     if (u.includes('bible-api.com')) {
-      assert.match(u, /translation=arc1911/);
+      // API parametrizada; a User Input API dá 404 na ARC 1911.
+      assert.equal(u, 'https://bible-api.com/data/arc1911/PSA/136');
       return Promise.resolve({
         ok: true,
-        json: async () => ({ verses: [{ verse: 1, text: 'Louvai ao Senhor, porque ele é bom;' }] })
+        json: async () => ({ verses: [
+          { verse: 1, text: 'Louvai ao Senhor, porque ele é bom;' },
+          { verse: 2, text: 'Louvai ao Deus dos deuses;' }
+        ] })
       });
     }
     throw new Error(`URL inesperada: ${u}`);
@@ -117,6 +123,7 @@ test('GET detalhe traz Strong (Open Scriptures) e versículo ARC 1911', async ()
   assert.match(word.strongs.entry.definition, /kindness/);
   assert.match(word.strongs.attribution, /Open Scriptures/);
   assert.equal(word.example.status, 'ok');
+  assert.equal(word.example.verses.length, 1);
   assert.match(word.example.verses[0].text, /Louvai ao Senhor/);
   assert.equal(word.quiz.options.length, 3);
   assert.equal(word.quiz.correctIndex, undefined);
