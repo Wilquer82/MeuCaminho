@@ -56,14 +56,23 @@ export function appendCompletedLessonId(completedIds, lessonId) {
 // GET /lessons/today (completed/completedToday/repairAvailable).
 // Concluída hoje sem reparo pendente não mostra botão Concluir ativo;
 // com XP faltante de gravação parcial, oferece concluir/reparar.
-export function getLessonStatus(lesson) {
+//
+// Semântica do backend: /lessons/today devolve a primeira lição ainda
+// NÃO concluída da trilha. Se a missão do dia já foi cumprida com outra
+// lição (dailyGoalDone), a exibida é a PRÓXIMA da trilha — o texto não
+// pode chamá-la de "lição de hoje" pendente, senão contradiz o quadro
+// de missões ("1 concluída hoje").
+export function getLessonStatus(lesson, { dailyGoalDone = false } = {}) {
   const completedToday = Boolean(lesson?.completedToday);
   const repairAvailable = Boolean(lesson?.repairAvailable);
   const canComplete = !completedToday || repairAvailable;
+  const isNextLesson = Boolean(dailyGoalDone) && canComplete && !repairAvailable && !completedToday;
   const statusText = repairAvailable
     ? `Toque para concluir e receber +${lesson?.xpReward ?? 20} XP`
     : completedToday
       ? '✓ Lição de hoje concluída'
-      : `Toque para concluir · +${lesson?.xpReward ?? 20} XP`;
-  return { completedToday, repairAvailable, canComplete, statusText };
+      : isNextLesson
+        ? `✓ Missão de hoje cumprida · Próxima lição da trilha — toque para continuar · +${lesson?.xpReward ?? 20} XP`
+        : `Toque para concluir · +${lesson?.xpReward ?? 20} XP`;
+  return { completedToday, repairAvailable, canComplete, isNextLesson, statusText };
 }

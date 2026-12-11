@@ -317,7 +317,11 @@ export default function Home() {
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           marginBottom: 8
         }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>Lição de hoje</h3>
+          <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>
+            {getLessonStatus(todayLesson, { dailyGoalDone: lessonDoneToday }).isNextLesson
+              ? 'Próxima lição'
+              : 'Lição de hoje'}
+          </h3>
           <span style={{ fontSize: 11, color: 'var(--muted)' }}>
             {todayLesson?.reference || ''}
           </span>
@@ -330,6 +334,7 @@ export default function Home() {
           feedback={lessonFeedback}
           loadError={lessonLoadError}
           onRetryLoad={() => loadTodayLesson()}
+          dailyGoalDone={lessonDoneToday}
         />
       </div>
 

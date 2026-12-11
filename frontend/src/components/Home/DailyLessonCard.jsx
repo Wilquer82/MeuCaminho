@@ -7,7 +7,8 @@ export default function DailyLessonCard({
   completing = false,
   feedback = null,
   loadError = null,
-  onRetryLoad
+  onRetryLoad,
+  dailyGoalDone = false
 }) {
   if (!lesson) {
     return (
@@ -57,7 +58,7 @@ export default function DailyLessonCard({
     : feedback?.type === 'success'
       ? 'var(--accent)'
       : 'var(--muted)';
-  const lessonStatus = getLessonStatus(lesson);
+  const lessonStatus = getLessonStatus(lesson, { dailyGoalDone });
   const doneToday = lessonStatus.completedToday && !lessonStatus.repairAvailable;
   const statusText = completing
     ? 'Concluindo lição...'
@@ -72,7 +73,11 @@ export default function DailyLessonCard({
       role="button"
       tabIndex={completing || doneToday ? -1 : 0}
       aria-disabled={completing || doneToday}
-      aria-label={doneToday ? `Lição do dia concluída: ${lesson.title}` : `Concluir lição do dia: ${lesson.title}`}
+      aria-label={doneToday
+        ? `Lição do dia concluída: ${lesson.title}`
+        : lessonStatus.isNextLesson
+          ? `Missão de hoje cumprida. Continuar a trilha com a próxima lição: ${lesson.title}`
+          : `Concluir lição do dia: ${lesson.title}`}
       onClick={handleActivate}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {

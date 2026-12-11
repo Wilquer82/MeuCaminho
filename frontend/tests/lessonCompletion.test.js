@@ -78,3 +78,25 @@ test('getLessonStatus: pendente pode concluir, concluída hoje não, reparo pode
   assert.equal(repair.canComplete, true);
   assert.match(repair.statusText, /receber \+20 XP/);
 });
+
+test('getLessonStatus: missão do dia cumprida, lição exibida é a próxima da trilha', () => {
+  // /lessons/today devolve a primeira não concluída: com outra lição já
+  // feita hoje, o cartão não pode parecer pendência da missão do dia.
+  const next = getLessonStatus({ xpReward: 20 }, { dailyGoalDone: true });
+  assert.equal(next.canComplete, true);
+  assert.equal(next.isNextLesson, true);
+  assert.match(next.statusText, /Missão de hoje cumprida/);
+  assert.match(next.statusText, /Próxima lição da trilha/);
+
+  const pending = getLessonStatus({ xpReward: 20 }, { dailyGoalDone: false });
+  assert.equal(pending.isNextLesson, false);
+  assert.match(pending.statusText, /Toque para concluir/);
+
+  const done = getLessonStatus(
+    { xpReward: 20, completedToday: true },
+    { dailyGoalDone: true }
+  );
+  assert.equal(done.isNextLesson, false);
+  assert.equal(done.canComplete, false);
+  assert.match(done.statusText, /Lição de hoje concluída/);
+});
