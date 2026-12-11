@@ -207,6 +207,29 @@ mongorestore --uri "$MONGO_URI" --drop backend/backups/<timestamp>/<banco>
 
 O `--drop` apaga as coleções de destino antes de restaurar: só com certeza absoluta do destino e com um backup fresco em mãos. Backup que nunca foi restaurado em teste não é backup comprovado.
 
+### 3.4. Monetização — desafio, Fundador e ativação manual (Ponto 5)
+
+Fluxo atual, sem checkout dentro do app:
+
+1. Página pública `/desafio` (também `/fundador`): explica o desafio
+   gratuito **7 Dias para Voltar à Palavra** e captura interesse nas
+   listas `challenge7`/`founder` com consentimento (LGPD), sem duplicar
+   o mesmo e-mail na mesma lista (`POST /api/monetization/interest`).
+2. Vendas do Fundador ficam **fechadas** até Wilquer criar o checkout
+   Pix/Kiwify e definir `FOUNDER_CHECKOUT_URL` nas variáveis do back no
+   Render. Sem essa variável, nenhum botão de compra aparece e nenhum
+   preço é publicado como oferta ativa.
+3. Depois de confirmar o pagamento fora do app, Wilquer ativa pelo
+   Perfil (admin): funil + ativação manual por e-mail
+   (`POST /api/monetization/admin/activate`, protegido por
+   `ADMIN_EMAIL`), com auditoria de quem/quando/origem
+   (`kiwify`/`pix`/`manual`). A pessoa precisa já ter conta no app com
+   o mesmo e-mail.
+4. Funil mínimo em `GET /api/monetization/admin/funnel` (só admin):
+   interessados no desafio, interessados Fundador e ativados.
+
+Stripe/assinatura recorrente continua adiado até haver pagantes reais.
+
 ---
 
 ## 🔌 Principais endpoints da API

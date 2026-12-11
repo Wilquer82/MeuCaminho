@@ -17,6 +17,7 @@ import DailyLessonCard from '../components/Home/DailyLessonCard';
 import DailyMissionBoard from '../components/Home/DailyMissionBoard';
 import MissionSelectionModal from '../components/UI/MissionSelectionModal';
 import DailyReminder from '../components/Home/DailyReminder';
+import { verseDayShareText, streakShareText, dayDoneShareText, shareOrCopy } from '../utils/share';
 
 export default function Home() {
   const { user, updateUser } = useAuth();
@@ -28,6 +29,19 @@ export default function Home() {
   const [lessonLoadError, setLessonLoadError] = useState(null);
   const [verseOfDay, setVerseOfDay] = useState(null);
   const [showMissionModal, setShowMissionModal] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState(null);
+
+  const handleShare = async (text) => {
+    const result = await shareOrCopy({
+      text,
+      url: `${window.location.origin}/desafio`
+    });
+    setShareFeedback(
+      result === 'copied' ? 'Texto copiado. É só colar onde quiser compartilhar.'
+        : result === 'failed' ? 'Não foi possível compartilhar agora.'
+          : null
+    );
+  };
 
   useEffect(() => {
     loadTodayLesson();
@@ -228,6 +242,45 @@ export default function Home() {
       {/* Quadro de Missão Diária */}
       <DailyMissionBoard />
 
+      {/* Desafio de 7 dias + compartilhar (Ponto 5) */}
+      <div style={{
+        background: 'var(--card)', border: '1px solid var(--border)',
+        borderRadius: 16, padding: 14, marginBottom: 14
+      }}>
+        <Link to="/desafio" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <p style={{ fontSize: 14, fontWeight: 800, margin: '0 0 4px' }}>
+            🌱 Desafio gratuito: 7 Dias para Voltar à Palavra
+          </p>
+          <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px', lineHeight: 1.5 }}>
+            Devocional, leitura curta e missão simples por 7 dias. Toque para conhecer e entrar na lista.
+          </p>
+        </Link>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {verseOfDay && (
+            <button type="button" onClick={() => handleShare(verseDayShareText({
+              text: verseOfDay.bibleText, reference: verseOfDay.bibleReference
+            }))} style={shareButtonStyle}>
+              ↗ Versículo do dia
+            </button>
+          )}
+          <button type="button" onClick={() => handleShare(streakShareText({ streak: user.streak || 0 }))}
+            style={shareButtonStyle}>
+            ↗ Minha ofensiva
+          </button>
+          {hasCompletedDaily && (
+            <button type="button" onClick={() => handleShare(dayDoneShareText({}))}
+              style={shareButtonStyle}>
+              ↗ Concluí hoje
+            </button>
+          )}
+        </div>
+        {shareFeedback && (
+          <p role="status" style={{ fontSize: 12, color: 'var(--muted)', margin: '10px 0 0' }}>
+            {shareFeedback}
+          </p>
+        )}
+      </div>
+
       {/* Alerta de Fim de Dia */}
       <DailyReminder hasCompletedDaily={hasCompletedDaily} />
 
@@ -340,6 +393,12 @@ export default function Home() {
     </div>
   );
 }
+
+const shareButtonStyle = {
+  padding: '9px 12px', borderRadius: 999, cursor: 'pointer',
+  border: '1px solid var(--border)', background: 'transparent',
+  color: 'var(--text)', fontSize: 12, fontWeight: 700
+};
 
 function QuickAction({ to, icon, label, color }) {
   return (

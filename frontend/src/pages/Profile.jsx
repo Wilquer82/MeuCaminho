@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import api from '../services/api';
 import StatsPanel from '../components/Profile/StatsPanel';
+import AdminMonetization from '../components/Profile/AdminMonetization';
 import { requestNotificationPermission, scheduleDailyReadingReminder } from '../utils/mobileNotifications';
 
 export default function Profile() {
@@ -231,6 +232,9 @@ export default function Profile() {
           <Stat label="Congeladores" value={user.streakFreezes || 2} />
         </div>
       </div>
+
+      {/* Funil/ativação manual — só admin (Ponto 5) */}
+      {user.role === 'admin' && <AdminMonetization />}
 
       {/* Status Premium */}
       {user.plan === 'free' ? (

@@ -24,6 +24,12 @@ const userSchema = new mongoose.Schema({
   },
   subscriptionId: String,
   subscriptionExpires: Date,
+  // Fundador (Ponto 5): ativação manual após Pix/Kiwify fora do app.
+  // plan continua sendo a fonte de acesso (lifetime/premium); founder
+  // marca quem entrou como apoiador inicial.
+  founder: { type: Boolean, default: false },
+  planSource: { type: String, enum: ['kiwify', 'pix', 'manual', 'stripe', 'other'] },
+  planActivatedAt: Date,
   dailyLessonsCompleted: {
     count: { type: Number, default: 0 },
     date: { type: Date, default: Date.now }
