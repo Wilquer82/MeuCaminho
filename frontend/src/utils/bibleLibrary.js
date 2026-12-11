@@ -1,6 +1,6 @@
 // Lógica pura da biblioteca da Bíblia (offline, favoritos, histórico).
 // Testável em node: `node --test frontend/tests/bibleLibrary.test.js`.
-import { TOTAL_CHAPTERS } from './offlineBible.js';
+import { TOTAL_CHAPTERS, normalizeBookSlug } from './offlineBible.js';
 
 // Tamanho aproximado do texto completo em JSON no IndexedDB.
 // É estimativa para a interface, nunca um número exato prometido.
@@ -110,3 +110,61 @@ export function verseShareText({ bookName, chapter, verse, text, translationName
   const ref = `${bookName} ${chapter}:${verse}`;
   return translationName ? `"${text}"\n— ${ref} (${translationName})` : `"${text}"\n— ${ref}`;
 }
+
+// Resolve livro+capítulo ao abrir/recarregar a Bíblia.
+// Prioridade: URL (?book=&chapter=) > última posição salva > estado
+// atual > primeiro livro. Livro e capítulo andam SEMPRE juntos: o bug
+// ao vivo era recarregar em Salmos 23 e reabrir "Gênesis 23" — o efeito
+// que carregava os livros forçava o primeiro livro sem tocar no capítulo.
+export function resolveBiblePosition({
+  books = [],
+  requestedBook,
+  requestedChapter,
+  lastPosition,
+  currentBookId,
+  currentChapter
+} = {}) {
+  const findBook = (id) => {
+    if (!id) return null;
+    const wanted = normalizeBookSlug(id);
+    return books.find(book => normalizeBookSlug(book.id) === wanted) || null;
+  };
+  const clamp = (book, chapter) => {
+    const parsed = Math.floor(Number(chapter)) || 1;
+    return Math.min(Math.max(parsed, 1), Math.max(book.chapters || 1, 1));
+  };
+
+  const fromUrl = findBook(requestedBook);
+  if (fromUrl) {
+    return { bookId: fromUrl.id, chapter: clamp(fromUrl, requestedChapter), source: 'url' };
+  }
+  const fromLast = findBook(lastPosition?.bookId);
+  if (fromLast) {
+    return { bookId: fromLast.id, chapter: clamp(fromLast, lastPosition.chapter), source: 'last-position' };
+  }
+  const fromCurrent = findBook(currentBookId);
+  if (fromCurrent) {
+    return { bookId: fromCurrent.id, chapter: clamp(fromCurrent, currentChapter), source: 'current' };
+  }
+  const first = books[0];
+  return first
+    ? { bookId: first.id, chapter: 1, source: 'first-book' }
+    : { bookId: '', chapter: 1, source: 'empty' };
+}
+
+// A leitura exibida corresponde à posição atual? Durante troca de
+// livro/capítulo/tradução, `reading` pode ser o capítulo anterior até o
+// novo carregar — histórico e favorito não podem usar esse estado velho.
+export function isReadingForPosition(reading, { translation, bookId, chapter } = {}) {
+  if (!reading || !bookId) return false;
+  if (reading.bookId && normalizeBookSlug(reading.bookId) !== normalizeBookSlug(bookId)) return false;
+  if (reading.chapter != null && Number(reading.chapter) !== Number(chapter)) return false;
+  if (reading.translation && translation
+    && String(reading.translation).toLowerCase() !== String(translation).toLowerCase()) return false;
+  return true;
+}
+
+// Tempo mínimo de permanência para um capítulo entrar no histórico.
+// Capítulos de passagem (navegação rápida, restauração transitória,
+// troca de tradução de teste) não poluem o "Continuar lendo".
+export const HISTORY_DWELL_MS = 1500;

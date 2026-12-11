@@ -221,7 +221,10 @@ router.post('/favorites', auth, async (req, res) => {
   try {
     const favorite = await VerseFavorite.findOneAndUpdate(
       { user: req.user._id, translation: ref.translation, book: ref.book.id, chapter: ref.chapter, verse: ref.verse },
-      { $setOnInsert: { bookName: ref.book.name, text } },
+      // $set (não só $setOnInsert): se o favorito já existia com texto de
+      // outra fonte/cache, o texto exibido agora é o que fica salvo —
+      // senão a lista mostrava trecho diferente do capítulo aberto.
+      { $set: { bookName: ref.book.name, text } },
       { upsert: true, new: true }
     );
     res.json({ success: true, favorite: favoriteToJson(favorite) });
