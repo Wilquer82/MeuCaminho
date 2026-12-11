@@ -79,7 +79,7 @@ export default function AdditionalContent() {
         </p>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8, marginBottom: 18 }} className="no-scrollbar">
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8, marginBottom: 18 }} className="no-scrollbar chip-row">
         {additionalContent.map((item) => (
           <button
             key={item.id}

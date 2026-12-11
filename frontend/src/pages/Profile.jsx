@@ -7,6 +7,7 @@ import StatsPanel from '../components/Profile/StatsPanel';
 import AdminMonetization from '../components/Profile/AdminMonetization';
 import { requestNotificationPermission, scheduleDailyReadingReminder } from '../utils/mobileNotifications';
 import { formatDayCount } from '../utils/format';
+import Icon from '../components/UI/Icon';
 
 export default function Profile() {
   const { user, logout, theme, setTheme } = useAuth();
@@ -428,31 +429,35 @@ export default function Profile() {
           </select>
         </div>
 
-        <div
+        <button
+          type="button"
           onClick={handleNotificationsToggle}
-          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
+          aria-pressed={notificationsEnabled}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, width: '100%', minHeight: 44, border: 'none', borderBottom: '1px solid var(--border)', background: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
         >
-          <span style={{ fontSize: 18 }}>🔔</span>
+          <Icon name="bell" size={20} />
           <span style={{ fontSize: 14, fontWeight: 500, flex: 1 }}>Lembretes diários</span>
           <span style={{ color: 'var(--muted)', fontSize: 12 }}>{notificationsEnabled ? 'Ativo' : 'Desativado'}</span>
-        </div>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
+          aria-pressed={theme === 'dark'}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, width: '100%', minHeight: 44, border: 'none', borderBottom: '1px solid var(--border)', background: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
         >
-          <span style={{ fontSize: 18 }}>{theme === 'dark' ? '☀️' : '🌙'}</span>
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={20} />
           <span style={{ fontSize: 14, fontWeight: 500, flex: 1 }}>Tema escuro</span>
           <span style={{ color: 'var(--muted)', fontSize: 12 }}>{theme === 'dark' ? 'Ativo' : 'Desativado'}</span>
-        </div>
+        </button>
         <Link to="/about" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <MenuItem icon="ℹ️" label="Sobre e contato" />
+          <MenuItem icon="info" label="Sobre e contato" />
         </Link>
         <Link to="/termos" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <MenuItem icon="📄" label="Termos de Uso" />
+          <MenuItem icon="file" label="Termos de Uso" />
         </Link>
         <Link to="/privacidade" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <MenuItem icon="🔒" label="Política de Privacidade" />
+          <MenuItem icon="lock" label="Política de Privacidade" />
         </Link>
         {!confirmingLogout ? (
           <button
@@ -465,7 +470,7 @@ export default function Profile() {
               background: 'transparent', textAlign: 'left', font: 'inherit'
             }}
           >
-            <span style={{ fontSize: 18 }}>🚪</span>
+            <Icon name="logout" size={20} />
             <span style={{ fontSize: 14, fontWeight: 500 }}>Sair</span>
           </button>
         ) : (
@@ -613,11 +618,11 @@ function MenuItem({ icon, label }) {
     <div style={{
       display: 'flex', alignItems: 'center', gap: 10,
       padding: '14px', borderBottom: '1px solid var(--border)',
-      cursor: 'pointer'
+      cursor: 'pointer', minHeight: 44
     }} className="card-tap">
-      <span style={{ fontSize: 18 }}>{icon}</span>
+      <Icon name={icon} size={20} />
       <span style={{ fontSize: 14, fontWeight: 500, flex: 1 }}>{label}</span>
-      <span style={{ color: 'var(--muted)' }}>›</span>
+      <span style={{ color: 'var(--muted)' }}><Icon name="chevronRight" size={18} /></span>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { dailyMissionState, streakNotice } from '../../utils/format';
+import Icon from '../UI/Icon';
 
 // Quadro de missões do dia — fonte única: GET /missions/me/today.
 // Mostra o estado real (XP de hoje, devocional concluído, lições do dia),
@@ -29,10 +30,10 @@ export default function DailyMissionBoard() {
   };
 
   const missionIcons = {
-    free: '📖',
-    monthly: '🎯',
-    semiannual: '📚',
-    annual: '👑'
+    free: 'book',
+    monthly: 'target',
+    semiannual: 'layers',
+    annual: 'crown'
   };
 
   const currentPlan = today?.missionPlan || user.selectedMissionPlan || 'free';
@@ -80,7 +81,7 @@ export default function DailyMissionBoard() {
       border: '2px solid var(--accent)'
     }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
-        <div style={{ fontSize: 28 }}>{missionIcons[currentPlan]}</div>
+        <div style={{ color: 'var(--accent)' }}><Icon name={missionIcons[currentPlan]} size={28} /></div>
         <div>
           <div style={{ fontWeight: 700, fontSize: 14 }}>
             {missionLabels[currentPlan]}
@@ -111,7 +112,7 @@ export default function DailyMissionBoard() {
           textAlign: 'center',
           border: '1px solid var(--border)'
         }}>
-          <div style={{ fontSize: 24, marginBottom: 4 }}>📖</div>
+          <div style={{ marginBottom: 4, color: 'var(--accent)', display: 'flex', justifyContent: 'center' }}><Icon name="book" size={24} /></div>
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
             Devocional
           </div>
@@ -127,7 +128,7 @@ export default function DailyMissionBoard() {
           textAlign: 'center',
           border: '1px solid var(--border)'
         }}>
-          <div style={{ fontSize: 24, marginBottom: 4 }}>📚</div>
+          <div style={{ marginBottom: 4, color: 'var(--accent)', display: 'flex', justifyContent: 'center' }}><Icon name="layers" size={24} /></div>
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
             Lição do dia
           </div>

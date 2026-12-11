@@ -229,14 +229,16 @@ export default function Review() {
       </div>
 
       {levels.map(level => (
-        <div
+        <button
+          type="button"
           key={level.id}
           onClick={() => startQuiz(level.id)}
-          className="card-tap"
+          aria-label={`Iniciar revisão ${level.name}, vale ${level.xp} XP`}
+          className="card-tap card-button"
           style={{
             background: 'var(--card)', border: '1px solid var(--border)',
             borderRadius: 16, padding: 14, marginBottom: 10,
-            display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer'
+            display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', minHeight: 44
           }}
         >
           <div style={{
@@ -255,7 +257,7 @@ export default function Review() {
             fontSize: 12, fontWeight: 700, color: level.color,
             background: `${level.color}1a`, padding: '4px 10px', borderRadius: 10
           }}>+{level.xp} XP</span>
-        </div>
+        </button>
       ))}
     </div>
   );

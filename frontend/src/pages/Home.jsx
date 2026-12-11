@@ -17,6 +17,7 @@ import DailyLessonCard from '../components/Home/DailyLessonCard';
 import DailyMissionBoard from '../components/Home/DailyMissionBoard';
 import MissionSelectionModal from '../components/UI/MissionSelectionModal';
 import DailyReminder from '../components/Home/DailyReminder';
+import Icon from '../components/UI/Icon';
 import { verseDayShareText, streakShareText, dayDoneShareText, shareOrCopy } from '../utils/share';
 
 export default function Home() {
@@ -230,6 +231,8 @@ export default function Home() {
       {/* XP + Nível */}
       <XPProgress xp={user.xp || 0} level={user.level || 1} />
 
+      <SectionTitle>Hoje</SectionTitle>
+
       {/* Versículo do dia (YouVersion) */}
       {loadingVerse && !verseOfDay && (
         <div
@@ -253,7 +256,7 @@ export default function Home() {
             borderRadius: 16, padding: 14, marginBottom: 14, cursor: 'pointer'
           }}>
             <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '.08em' }}>
-              📖 Versículo do dia
+              <Icon name="book" size={13} style={{ display: 'inline-block', verticalAlign: -2, marginRight: 5 }} />Versículo do dia
             </p>
             <p style={{ fontSize: 14, lineHeight: 1.5, margin: '0 0 6px', color: 'var(--text)', fontFamily: 'Georgia, serif' }}>
               “{verseOfDay.bibleText}”
@@ -268,45 +271,6 @@ export default function Home() {
 
       {/* Quadro de Missão Diária */}
       <DailyMissionBoard />
-
-      {/* Desafio de 7 dias + compartilhar (Ponto 5) */}
-      <div style={{
-        background: 'var(--card)', border: '1px solid var(--border)',
-        borderRadius: 16, padding: 14, marginBottom: 14
-      }}>
-        <Link to="/desafio" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <p style={{ fontSize: 14, fontWeight: 800, margin: '0 0 4px' }}>
-            🌱 Desafio gratuito: 7 Dias para Voltar à Palavra
-          </p>
-          <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px', lineHeight: 1.5 }}>
-            Devocional, leitura curta e missão simples por 7 dias. Toque para conhecer e entrar na lista.
-          </p>
-        </Link>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {verseOfDay && (
-            <button type="button" onClick={() => handleShare(verseDayShareText({
-              text: verseOfDay.bibleText, reference: verseOfDay.bibleReference
-            }))} style={shareButtonStyle}>
-              ↗ Versículo do dia
-            </button>
-          )}
-          <button type="button" onClick={() => handleShare(streakShareText({ streak: user.streak || 0 }))}
-            style={shareButtonStyle}>
-            ↗ Minha ofensiva
-          </button>
-          {hasCompletedDaily && (
-            <button type="button" onClick={() => handleShare(dayDoneShareText({}))}
-              style={shareButtonStyle}>
-              ↗ Concluí hoje
-            </button>
-          )}
-        </div>
-        {shareFeedback && (
-          <p role="status" style={{ fontSize: 12, color: 'var(--muted)', margin: '10px 0 0' }}>
-            {shareFeedback}
-          </p>
-        )}
-      </div>
 
       {/* Alerta de Fim de Dia */}
       {dailyStateKnown && <DailyReminder hasCompletedDaily={hasCompletedDaily} pendingLabel={pendingDailyLabel} />}
@@ -338,16 +302,59 @@ export default function Home() {
         />
       </div>
 
+      <SectionTitle>Continuar</SectionTitle>
+
       {/* Ações rápidas */}
       <div style={{
         display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)',
         gap: 8, marginBottom: 14
       }}>
-        <QuickAction to="/streak" icon="📅" label="Ofensiva" color="var(--accent2-soft)" />
-        <QuickAction to="/categories" icon="📚" label="Categorias" color="var(--accent-soft)" />
-        <QuickAction to="/bible" icon="📖" label="Bíblia" color="var(--accent2-soft)" />
-        <QuickAction to="/review" icon="🔄" label="Revisar" color="var(--premium-soft)" />
-        <QuickAction to="/extras" icon="✨" label="Extras" color="var(--accent2-soft)" />
+        <QuickAction to="/streak" icon="calendar" label="Ofensiva" color="var(--accent2-soft)" />
+        <QuickAction to="/categories" icon="layers" label="Categorias" color="var(--accent-soft)" />
+        <QuickAction to="/bible" icon="book" label="Bíblia" color="var(--accent2-soft)" />
+        <QuickAction to="/review" icon="refresh" label="Revisar" color="var(--premium-soft)" />
+        <QuickAction to="/extras" icon="sparkles" label="Extras" color="var(--accent2-soft)" />
+      </div>
+
+      <SectionTitle>Caminhar junto</SectionTitle>
+
+      {/* Desafio de 7 dias + compartilhar (Ponto 5) */}
+      <div style={{
+        background: 'var(--card)', border: '1px solid var(--border)',
+        borderRadius: 16, padding: 14, marginBottom: 14
+      }}>
+        <Link to="/desafio" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <p style={{ fontSize: 14, fontWeight: 800, margin: '0 0 4px' }}>
+            <Icon name="sprout" size={17} style={{ display: 'inline-block', verticalAlign: -3, marginRight: 6, color: 'var(--accent)' }} />Desafio gratuito: 7 Dias para Voltar à Palavra
+          </p>
+          <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px', lineHeight: 1.5 }}>
+            Devocional, leitura curta e missão simples por 7 dias. Toque para conhecer e entrar na lista.
+          </p>
+        </Link>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {verseOfDay && (
+            <button type="button" onClick={() => handleShare(verseDayShareText({
+              text: verseOfDay.bibleText, reference: verseOfDay.bibleReference
+            }))} style={shareButtonStyle}>
+              <Icon name="share" size={14} style={{ display: 'inline-block', verticalAlign: -2, marginRight: 5 }} />Versículo do dia
+            </button>
+          )}
+          <button type="button" onClick={() => handleShare(streakShareText({ streak: user.streak || 0 }))}
+            style={shareButtonStyle}>
+            <Icon name="share" size={14} style={{ display: 'inline-block', verticalAlign: -2, marginRight: 5 }} />Minha ofensiva
+          </button>
+          {hasCompletedDaily && (
+            <button type="button" onClick={() => handleShare(dayDoneShareText({}))}
+              style={shareButtonStyle}>
+              <Icon name="share" size={14} style={{ display: 'inline-block', verticalAlign: -2, marginRight: 5 }} />Concluí hoje
+            </button>
+          )}
+        </div>
+        {shareFeedback && (
+          <p role="status" style={{ fontSize: 12, color: 'var(--muted)', margin: '10px 0 0' }}>
+            {shareFeedback}
+          </p>
+        )}
       </div>
 
       {/* Missão mensal: mesma descrição do quadro de missões, sem progresso inventado */}
@@ -358,7 +365,7 @@ export default function Home() {
           cursor: 'pointer', minHeight: 44
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <span style={{ fontSize: 16 }}>🏆</span>
+            <Icon name="trophy" size={18} />
             <span style={{
               fontSize: 11, fontWeight: 700,
               background: 'rgba(255,255,255,.2)', padding: '3px 10px', borderRadius: 10
@@ -384,8 +391,8 @@ export default function Home() {
               width: 42, height: 42, borderRadius: '50%',
               background: 'var(--accent2-soft)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0, fontSize: 20
-            }}>👥</div>
+              flexShrink: 0, color: 'var(--accent2-text)'
+            }}><Icon name="users" size={21} /></div>
             <div style={{ flex: 1 }}>
               <p style={{ fontSize: 13, fontWeight: 600, margin: 0 }}>Missão em dupla</p>
               <p style={{ fontSize: 11, color: 'var(--muted)', margin: '2px 0 0' }}>
@@ -402,9 +409,9 @@ export default function Home() {
 
       {/* Versão de teste */}
       <div className="card-tap" style={{
-        borderRadius: 16, padding: 16, marginTop: 14, color: '#fff',
+        borderRadius: 16, padding: 14, marginTop: 18,
         cursor: 'default', textAlign: 'center',
-        background: 'linear-gradient(135deg, #14532d, #166534)'
+        background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--muted)'
       }}>
         <p style={{ fontSize: 11, margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '.1em' }}>
           Versão de Teste
@@ -415,6 +422,16 @@ export default function Home() {
       </div>
 
     </div>
+  );
+}
+
+function SectionTitle({ children }) {
+  return (
+    <h3 style={{
+      fontSize: 12, fontWeight: 800, letterSpacing: '.08em',
+      textTransform: 'uppercase', color: 'var(--muted)',
+      margin: '22px 0 10px'
+    }}>{children}</h3>
   );
 }
 
@@ -435,8 +452,8 @@ function QuickAction({ to, icon, label, color }) {
         <div style={{
           width: 32, height: 32, borderRadius: 10, background: color,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          margin: '0 auto 6px', fontSize: 16
-        }}>{icon}</div>
+          margin: '0 auto 6px', color: 'var(--accent)'
+        }}><Icon name={icon} size={18} /></div>
         <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text)' }}>{label}</span>
       </div>
     </Link>

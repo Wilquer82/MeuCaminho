@@ -17,6 +17,13 @@ resultado ou progresso inventado — progressos decorativos encontrados foram
 trocados por dados reais ou removidos.
 
 Resultado após as correções: **18 leis passam, 12 parciais, 0 falhas**.
+
+**Evolução visual (11/12/2026, branch `mimo/evolucao-visual`, aprovada por
+Wilquer):** Home reorganizada em seções (Hoje / Continuar / Caminhar junto),
+bottom nav reduzida de 6 para 5 itens, ícones SVG inline no lugar de emojis
+funcionais, cards-lista como botões de verdade e snap nos chips horizontais.
+Novo resultado: **24 leis passam, 6 parciais, 0 falhas** (parciais restantes:
+9, 10, 13, 15, 24 e 30 — ver tabela).
 "Parcial" = funciona, mas com pendência explícita na tabela. Este teste é de
 código + build; o reteste visual em aparelho (claro/escuro, modo avião)
 continua com o agente principal/Wilquer após o merge.
@@ -26,8 +33,8 @@ continua com o agente principal/Wilquer após o merge.
 | # | Lei | Resultado | Evidência e correção |
 |---|-----|-----------|----------------------|
 | 1 | Jakob — padrões familiares | Passa | Bottom nav, cards, chips e trilha estilo Duolingo/YouVersion mantidos em todas as telas. |
-| 2 | Fitts — alvos grandes/perto do polegar | Parcial | Regra global `button{min-height:44px}`, bottom nav 56px, nós da trilha 44px. Pendência: alguns cards-lista (Curiosidades/Vídeos) ainda são `div onClick` grandes, sem semântica de botão. |
-| 3 | Hick — poucas opções | Parcial | Bottom nav tem 6 itens (a lei pede ~4 + "Mais") e Extras tem muitas abas. Não reduzido neste PR para não quebrar rotas/hábito; decisão de produto pendente. |
+| 2 | Fitts — alvos grandes/perto do polegar | Passa | Regra global `button{min-height:44px}`, bottom nav 56px, nós da trilha 44px. Evolução visual: cards-lista de Curiosidades, Vídeos, Review e Teologia viraram `<button>` com `aria-label` e alvo ≥44px; toggles do Perfil idem com `aria-pressed`. |
+| 3 | Hick — poucas opções | Passa | Evolução visual: bottom nav reduzida de 6 para 5 itens (Início, Categorias, Bíblia, Extras, Perfil) com estado ativo em pílula. A Ofensiva saiu da barra e continua acessível pelo contador de ofensiva (link ≥44px) e pela ação rápida da Home; rota `/streak` intacta, nenhuma tela órfã. Ressalva: Extras mantém muitas abas internas. |
 | 4 | Miller — chunking | Passa | Home em blocos (versículo, lição, missões, ações), Bíblia por livro/capítulo, Perfil em seções. |
 | 5 | Tesler — complexidade no sistema | Passa | Última tradução/livro/capítulo lembrados, ONBV baixada visível, defaults sensatos; nada novo a digitar. |
 | 6 | Doherty — feedback <400ms | Passa | Home não mostra mais "0 XP hoje"/pendências falsas: skeleton `role="status"` em missões, versículo, lição e liga semanal; erro de carga vira mensagem, não zero. |
@@ -40,21 +47,21 @@ continua com o agente principal/Wilquer após o merge.
 | 13 | Pareto — 3 fluxos principais | Parcial | Home, Bíblia e Devocional auditados e corrigidos em código; falta o passe visual em aparelho físico. |
 | 14 | Parkinson — poucos campos | Passa | Login/Cadastro/Recuperar/Desafio em 1 coluna, campos 16px (sem zoom do iOS) e 48px de altura. |
 | 15 | Postel — tolerante na entrada | Parcial | `autocomplete`/`type=email` no Desafio e autenticação; busca tolerante não foi o foco deste PR. |
-| 16 | Occam — remover ruído | Parcial | Home continua densa (muitos blocos); redução é decisão de produto, não feita aqui. |
+| 16 | Occam — remover ruído | Passa | Evolução visual: Home em três seções com respiro e títulos (Hoje: versículo, missões, lição e aviso; Continuar: ações rápidas; Caminhar junto: desafio, compartilhar, missão mensal e em dupla). Card "Versão de Teste" virou nota discreta no fim. Nenhuma funcionalidade removida. |
 | 17 | Chunking — agrupar dados | Passa | Categorias por Testamento, Extras por módulo, conquistas por medalha. |
 | 18 | Proximidade Gestalt | Passa | Rótulo acima do campo e erro junto do formulário em autenticação/Desafio; `aria-label` onde só havia placeholder. |
 | 19 | Similaridade | Passa | Tokens únicos (`--muted`, `--success-text`, `--info-text`, variantes escuras de módulo) substituem cores soltas repetidas. |
 | 20 | Região Comum | Passa | Cards com borda completa; `--border` claro reforçado (alpha .08 → .16). |
-| 21 | Continuidade — scroll com snap | Parcial | Chips horizontais rolam sem snap; cosmético, pendente. |
+| 21 | Continuidade — scroll com snap | Passa | Evolução visual: classe `.chip-row` com `scroll-snap-type: x proximity` aplicada aos chips de Extras, Curiosidades, Vídeos (conteúdo e livro) e Bíblia; chips de filtro ganharam `aria-pressed`. |
 | 22 | Fechamento — bordas completas | Passa | Banner de instalação reserva espaço de rolagem e respeita safe-area: não cobre mais o fim do conteúdo nem a bottom nav. |
 | 23 | Figura/Fundo — contraste | Passa | Ver tabela de contrastes abaixo; textos secundários, pills, avatares e gradientes recalculados nos dois temas. |
-| 24 | Prägnanz — formas simples | Parcial | Emojis continuam como ícones em todo o app (a lei pede SVG). Troca completa de iconografia é pendência assumida, fora deste PR. |
+| 24 | Prägnanz — formas simples | Parcial | Evolução visual: componente `Icon` (SVG inline, traço consistente, `currentColor`, `aria-hidden`) substitui emojis funcionais na bottom nav, Home (ações rápidas, compartilhar, desafio, missões), contador de ofensiva, Curiosidades e menu do Perfil. Pendência: emojis restantes em conteúdo/módulos de Extras e telas secundárias. |
 | 25 | Zona do Polegar | Passa | Ações primárias embaixo/full-width; banner acima da bottom nav com safe-area. |
-| 26 | Alvo de toque 44px | Parcial | Global para botões/inputs/links principais, fechar modal/banner 44px, checkbox/radio 20px com rótulo clicável. Pendência: links dentro de frase (Termos/Privacidade no rodapé do login) e cards `div onClick`. |
+| 26 | Alvo de toque 44px | Passa | Global para botões/inputs/links principais, fechar modal/banner 44px, checkbox/radio 20px com rótulo clicável. Evolução visual: cards `div onClick` eliminados (Curiosidades/Vídeos/Review/Teologia/Perfil). Ressalva: links dentro de frase (Termos/Privacidade no rodapé do login) seguem no tamanho do texto. |
 | 27 | Safe Area | Passa | `viewport-fit=cover`, safe-area em App/BottomNav e agora também no banner de instalação. |
-| 28 | Revelação Progressiva | Parcial | Categorias expandem sob demanda e Extras usa abas; Home mostra tudo de uma vez. |
+| 28 | Revelação Progressiva | Passa | Categorias expandem sob demanda e Extras usa abas. Evolução visual: Home hierarquizada — o dia primeiro (versículo/missões/lição), secundário agrupado abaixo com títulos; nada escondido de forma enganosa. |
 | 29 | Visibilidade do Estado | Passa | Skeleton/erro em vez de estado falso; "Baixadas neste aparelho", favorito e histórico visíveis na Bíblia; liga não some mais durante a carga. |
-| 30 | Acessibilidade WCAG | Parcial | Contraste ≥4,5:1 recalculado, `:focus-visible`, `prefers-reduced-motion`, `aria-pressed`/`aria-expanded`/`aria-label` onde faltavam, status nunca só por cor. Pendências: teste com leitor de tela/aparelho, emojis como ícone (lei 24) e cards sem semântica. |
+| 30 | Acessibilidade WCAG | Parcial | Contraste ≥4,5:1 recalculado, `:focus-visible`, `prefers-reduced-motion`, `aria-pressed`/`aria-expanded`/`aria-label` onde faltavam, status nunca só por cor. Evolução visual: ícones decorativos com `aria-hidden`, cards semânticos e toggles com `aria-pressed`. Pendência: teste com leitor de tela/aparelho físico. |
 
 ## Contrastes calculados (WCAG 2.1) — antes → depois
 
@@ -110,9 +117,7 @@ troca com o tema é a meta `theme-color` atualizada por JS no `index.html`.
 
 ## Pendências assumidas
 
-1. Bottom nav com 6 itens e Home densa (leis 3/16/28) — decisão de produto.
-2. Emojis como ícones (lei 24) e cards-lista `div onClick` sem semântica
-   (leis 2/26/30) — próxima passada de iconografia/semântica.
-3. Snap nos chips horizontais (lei 21).
-4. Reteste visual em aparelho: claro/escuro, banner, safe-area real e
-   modo avião (este último já era pendência do Ponto 2).
+1. Emojis restantes em conteúdo/módulos de Extras e telas secundárias
+   (lei 24) — próxima passada de iconografia.
+2. Reteste visual em aparelho: claro/escuro, banner, safe-area real,
+   leitor de tela e modo avião (este último já era pendência do Ponto 2).

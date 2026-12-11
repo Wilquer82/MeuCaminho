@@ -245,11 +245,12 @@ export default function Videos() {
         <div style={{
           display: 'flex', gap: 8, marginBottom: 10,
           overflowX: 'auto', paddingBottom: 4
-        }} className="no-scrollbar">
+        }} className="no-scrollbar chip-row">
           {contentFilters.map(f => (
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
+              aria-pressed={filter === f.id}
               style={{
                 padding: '10px 14px', minHeight: 44, borderRadius: 20, fontSize: 12, fontWeight: 600,
                 border: filter === f.id ? '1px solid transparent' : '1px solid var(--border)',
@@ -268,11 +269,12 @@ export default function Videos() {
         </p>
         <div style={{
           display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4
-        }} className="no-scrollbar">
+        }} className="no-scrollbar chip-row">
           {bookFilters.map(f => (
             <button
               key={f.id}
               onClick={() => setBookFilter(f.id)}
+              aria-pressed={bookFilter === f.id}
               style={{
                 padding: '10px 12px', minHeight: 44, borderRadius: 20, fontSize: 12, fontWeight: 600,
                 border: bookFilter === f.id ? '1px solid transparent' : '1px solid var(--border)',
@@ -350,9 +352,11 @@ export default function Videos() {
 
       {/* Vídeo em destaque */}
       {featured && (
-        <div
-          className="card-tap"
+        <button
+          type="button"
+          className="card-tap card-button"
           onClick={() => openYouTube(featured)}
+          aria-label={`Assistir no YouTube: ${featured.title}`}
           style={{
             background: 'var(--card)', border: '1px solid var(--border)',
             borderRadius: 16, overflow: 'hidden', marginBottom: 14,
@@ -401,19 +405,21 @@ export default function Videos() {
               }}>{featured.description}</p>
             )}
           </div>
-        </div>
+        </button>
       )}
 
       {/* Lista de vídeos */}
       {rest.map(video => (
-        <div
+        <button
+          type="button"
           key={video.id}
           onClick={() => openYouTube(video)}
-          className="card-tap"
+          aria-label={`Assistir no YouTube: ${video.title}`}
+          className="card-tap card-button"
           style={{
             display: 'flex', gap: 10, background: 'var(--card)',
             border: '1px solid var(--border)', borderRadius: 12,
-            padding: 10, marginBottom: 8, cursor: 'pointer'
+            padding: 10, marginBottom: 8, cursor: 'pointer', minHeight: 44
           }}
         >
           <div style={{
@@ -445,7 +451,7 @@ export default function Videos() {
               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
             }}>Bible Project • Abrir no YouTube →</p>
           </div>
-        </div>
+        </button>
       ))}
 
       {/* Nota sobre as fontes */}
@@ -455,7 +461,7 @@ export default function Videos() {
         textAlign: 'center'
       }}>
         <p style={{ fontSize: 11, color: 'var(--danger)', margin: 0, fontWeight: 600 }}>
-          ▶️ Todos os vídeos abrem no YouTube
+          Todos os vídeos abrem no YouTube
         </p>
         <p style={{ fontSize: 11, color: 'var(--muted)', margin: '4px 0 0' }}>
           Conteúdo oficial do Bible Project · youtube.com/@bibleproject
