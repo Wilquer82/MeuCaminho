@@ -21,6 +21,10 @@ export default function WordStudies() {
   const [answer, setAnswer] = useState(null);
   const [completing, setCompleting] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [freeResults, setFreeResults] = useState(null);
+  const [freeLoading, setFreeLoading] = useState(false);
+  const [freeError, setFreeError] = useState('');
+  const [freeActive, setFreeActive] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,6 +63,39 @@ export default function WordStudies() {
     } finally {
       setLoadingWord(false);
     }
+  };
+
+
+  // Busca livre no Strong's completo (além das 18 do catálogo): número
+  // H/G ou transliteração. Sem XP — pontuação só no catálogo com quiz.
+  const searchFree = async () => {
+    const q = query.trim();
+    if (q.length < 2 || freeLoading) return;
+    setFreeLoading(true);
+    setFreeError('');
+    setFreeActive(null);
+    try {
+      const { data } = await api.get('/word-studies/strong/search', { params: { q } });
+      if (data.status === 'unavailable') {
+        setFreeResults(null);
+        setFreeError('A fonte do Strong\'s está indisponível agora. Tente de novo mais tarde.');
+      } else {
+        setFreeResults(data);
+      }
+    } catch {
+      setFreeResults(null);
+      setFreeError('Não foi possível buscar no Strong\'s agora.');
+    } finally {
+      setFreeLoading(false);
+    }
+  };
+
+  const openFreeResult = (item) => {
+    if (item.catalogId) {
+      const word = (words || []).find((w) => w.id === item.catalogId);
+      if (word) { openWord(word); return; }
+    }
+    setFreeActive(item);
   };
 
   const completeWord = async () => {
@@ -245,7 +282,7 @@ export default function WordStudies() {
 
       <label style={{ display: 'block', marginBottom: 16 }}>
         <span style={{ display: 'block', fontSize: 12, fontWeight: 800, color: 'var(--muted)', marginBottom: 6 }}>
-          Buscar palavra, transliteração ou Strong (ex.: H2617)
+          Buscar palavra do catálogo ou no Strong’s completo (ex.: H2617)
         </span>
         <input
           type="search"
@@ -277,9 +314,92 @@ export default function WordStudies() {
       {error && <p role="alert" style={{ fontSize: 14, fontWeight: 800 }}>{error}</p>}
       {!loading && !error && filtered.length === 0 && (
         <p style={{ fontSize: 14, color: 'var(--muted)', lineHeight: 1.6 }}>
-          Nenhuma palavra encontrada para essa busca no catálogo atual.
+          Nenhuma palavra do catálogo para essa busca — tente a busca livre no Strong&apos;s completo abaixo.
         </p>
       )}
+
+      <div style={{ ...cardStyle, marginBottom: 14 }}>
+        <h3 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 900 }}>Busca livre no Strong&apos;s</h3>
+        <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px', lineHeight: 1.6 }}>
+          Qualquer número Strong (ex.: H2617, G26) ou transliteração (ex.: chesed, agape),
+          com a definição clássica dentro do app. Sem XP: a pontuação continua nas
+          palavras do catálogo com quiz.
+        </p>
+        <button
+          type="button"
+          onClick={searchFree}
+          disabled={query.trim().length < 2 || freeLoading}
+          style={{
+            width: '100%', minHeight: 44, border: 'none', borderRadius: 14,
+            background: query.trim().length < 2 ? 'var(--border)' : ACCENT,
+            color: query.trim().length < 2 ? 'var(--muted)' : '#fff',
+            fontWeight: 900, padding: '13px 14px',
+            cursor: query.trim().length < 2 || freeLoading ? 'default' : 'pointer',
+            fontFamily: 'inherit'
+          }}
+        >
+          {freeLoading ? 'Buscando…' : 'Buscar no Strong’s completo'}
+        </button>
+        {freeError && <p role="alert" style={{ fontSize: 13, fontWeight: 800, margin: '12px 0 0' }}>{freeError}</p>}
+        {freeResults && freeResults.results.length === 0 && (
+          <p style={{ fontSize: 13, color: 'var(--muted)', margin: '12px 0 0', lineHeight: 1.6 }}>
+            Nada encontrado no Strong&apos;s para essa busca. Confira o número (H/G + número) ou a transliteração.
+          </p>
+        )}
+        {freeResults && freeResults.results.length > 0 && (
+          <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+            {freeResults.results.map((item) => (
+              <button
+                key={item.strong}
+                type="button"
+                onClick={() => openFreeResult(item)}
+                aria-label={`Abrir ${item.strong} ${item.transliteration || ''}`}
+                style={{
+                  textAlign: 'left', minHeight: 44, borderRadius: 14, padding: '12px 14px',
+                  border: '1px solid var(--border)', background: 'var(--bg)',
+                  color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit'
+                }}
+              >
+                <span style={{ display: 'block', fontSize: 18, fontWeight: 900 }}>
+                  {item.lemma} <span style={{ fontSize: 13, color: ACCENT }}>{item.transliteration} · {item.language} · {item.strong}</span>
+                </span>
+                {item.definition && (
+                  <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', marginTop: 4, lineHeight: 1.55 }}>
+                    {item.definition}
+                  </span>
+                )}
+                {item.catalogId && (
+                  <span style={{ display: 'block', fontSize: 12, fontWeight: 900, color: ACCENT, marginTop: 4 }}>
+                    Está no catálogo com quiz · +15 XP
+                  </span>
+                )}
+              </button>
+            ))}
+            <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0 }}>Fonte: {freeResults.attribution}</p>
+          </div>
+        )}
+        {freeActive && (
+          <div style={{ marginTop: 14, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+            <p style={{ fontSize: 30, fontWeight: 900, margin: 0, lineHeight: 1.2 }}>{freeActive.lemma}</p>
+            <p style={{ fontSize: 15, fontWeight: 800, color: ACCENT, margin: '6px 0 0' }}>
+              {freeActive.transliteration} · {freeActive.language} · Strong {freeActive.strong}
+            </p>
+            {freeActive.definition && (
+              <p style={{ fontSize: 14, lineHeight: 1.7, margin: '10px 0 0' }}>{freeActive.definition}</p>
+            )}
+            {freeActive.kjvRenderings && (
+              <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6, margin: '8px 0 0' }}>
+                Traduções na KJV: {freeActive.kjvRenderings}
+              </p>
+            )}
+            {freeActive.derivation && (
+              <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6, margin: '8px 0 0' }}>
+                Origem: {freeActive.derivation}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
 
       <div style={{ display: 'grid', gap: 12 }}>
         {filtered.map((word) => (

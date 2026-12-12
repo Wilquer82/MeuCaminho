@@ -22,8 +22,8 @@ test.after(async () => {
   if (mongod) await mongod.stop();
 });
 
-test('catálogo tem 16 lições com contagem por categoria conhecida', () => {
-  assert.equal(lessons.length, 16);
+test('catálogo tem 22 lições com contagem por categoria conhecida', () => {
+  assert.equal(lessons.length, 22);
   assert.deepEqual(countLessonsByCategory(), {
     pentateuco: 3,
     poeticos: 2,
@@ -32,27 +32,27 @@ test('catálogo tem 16 lições com contagem por categoria conhecida', () => {
     profetas: 2,
     cartas: 2,
     apocalipse: 2,
-    teologia: 1
+    teologia: 7
   });
 });
 
 test('dry-run relata inserções sem gravar nada', async () => {
   const report = await upsertLessons({ dryRun: true });
   assert.equal(report.dryRun, true);
-  assert.equal(report.inserted.length, 16);
+  assert.equal(report.inserted.length, 22);
   assert.equal(await Lesson.countDocuments(), 0);
 });
 
 test('apply insere o catálogo e reaplicar é idempotente', async () => {
   const first = await upsertLessons({ dryRun: false });
-  assert.equal(first.inserted.length, 16);
-  assert.equal(await Lesson.countDocuments(), 16);
+  assert.equal(first.inserted.length, 22);
+  assert.equal(await Lesson.countDocuments(), 22);
 
   const second = await upsertLessons({ dryRun: false });
   assert.equal(second.inserted.length, 0);
   assert.equal(second.updated.length, 0);
-  assert.equal(second.unchanged.length, 16);
-  assert.equal(await Lesson.countDocuments(), 16);
+  assert.equal(second.unchanged.length, 22);
+  assert.equal(await Lesson.countDocuments(), 22);
 });
 
 test('upsert preserva completedBy e usuários, atualiza só o catálogo', async () => {

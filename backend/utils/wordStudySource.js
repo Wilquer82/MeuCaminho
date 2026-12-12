@@ -64,16 +64,7 @@ async function fetchStrongsEntry(word, now = Date.now()) {
   const url = STRONGS_URLS[word.language];
   if (!url) return { status: 'unavailable', entry: null };
   try {
-    const cached = dictionaryCache.get(word.language);
-    let dictionary;
-    if (cached && now - cached.at < CACHE_TTL_MS) {
-      dictionary = cached.data;
-    } else {
-      const response = await fetchWithTimeout(url, 15000);
-      if (!response.ok) throw new Error(`Open Scriptures respondeu ${response.status}`);
-      dictionary = parseStrongsDictionary(await response.text());
-      dictionaryCache.set(word.language, { at: now, data: dictionary });
-    }
+    const dictionary = await loadDictionary(word.language, now);
     const entry = normalizeStrongsEntry(dictionary[word.strong]);
     if (!entry) return { status: 'unavailable', entry: null };
     return { status: 'ok', entry };
@@ -105,6 +96,96 @@ async function fetchExampleVerse(word, now = Date.now()) {
   }
 }
 
+
+// --- Busca livre no Strong's (além das 18 palavras do catálogo) ---
+// Por número (H2617/G26) ou transliteração (chesed/agape). Reusa o cache
+// do dicionário; sem XP — pontuação só nas palavras do catálogo com quiz.
+
+const LANGUAGE_BY_PREFIX = { H: 'Hebraico', G: 'Grego' };
+
+function parseStrongCode(value) {
+  const match = String(value || '').trim().toUpperCase().match(/^([HG])(\d{1,5})$/);
+  if (!match) return null;
+  const number = Number(match[2]);
+  if (number < 1) return null;
+  return { code: `${match[1]}${number}`, language: LANGUAGE_BY_PREFIX[match[1]] };
+}
+
+async function loadDictionary(language, now = Date.now()) {
+  const cached = dictionaryCache.get(language);
+  if (cached && now - cached.at < CACHE_TTL_MS) return cached.data;
+  const response = await fetchWithTimeout(STRONGS_URLS[language], 15000);
+  if (!response.ok) throw new Error(`Open Scriptures respondeu ${response.status}`);
+  const dictionary = parseStrongsDictionary(await response.text());
+  dictionaryCache.set(language, { at: now, data: dictionary });
+  return dictionary;
+}
+
+// A grafia do Strong's difere da comum (chêçêd, shâlôwm, rûwach): dobra
+// variantes dos dois lados para "chesed"/"shalom"/"ruach" encontrarem.
+function normalizeSearchTerm(value) {
+  return String(value || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .trim().toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/ch/g, 'h').replace(/c/g, 's')
+    .replace(/ow/g, 'o').replace(/uw/g, 'u');
+}
+
+// Busca por transliteração nos dois dicionários: igualdade primeiro,
+// depois prefixo. Devolve no máximo `limit` entradas normalizadas.
+function searchDictionary(dictionary, language, term, limit = 8) {
+  const q = normalizeSearchTerm(term);
+  if (q.length < 3) return [];
+  const exact = [];
+  const prefix = [];
+  for (const [code, raw] of Object.entries(dictionary)) {
+    const entry = normalizeStrongsEntry(raw);
+    if (!entry?.transliteration) continue;
+    const translit = normalizeSearchTerm(entry.transliteration);
+    const item = { strong: code, language, ...entry };
+    if (translit === q) exact.push(item);
+    else if (translit.startsWith(q)) prefix.push(item);
+  }
+  return [...exact, ...prefix].slice(0, limit);
+}
+
+async function fetchStrongsByCode(value) {
+  const parsed = parseStrongCode(value);
+  if (!parsed) return null;
+  try {
+    const dictionary = await loadDictionary(parsed.language);
+    const entry = normalizeStrongsEntry(dictionary[parsed.code]);
+    if (!entry) return { status: 'not-found', strong: parsed.code, language: parsed.language, entry: null };
+    return { status: 'ok', strong: parsed.code, language: parsed.language, entry };
+  } catch (err) {
+    console.warn('⚠️ Strong livre falhou:', err.message);
+    return { status: 'unavailable', strong: parsed.code, language: parsed.language, entry: null };
+  }
+}
+
+async function searchStrongs(term, limit = 8) {
+  const parsed = parseStrongCode(term);
+  if (parsed) {
+    const found = await fetchStrongsByCode(parsed.code);
+    return found?.status === 'ok'
+      ? [{ strong: found.strong, language: found.language, ...found.entry }]
+      : [];
+  }
+  try {
+    const [hebrew, greek] = await Promise.all([
+      loadDictionary('Hebraico'), loadDictionary('Grego')
+    ]);
+    return [
+      ...searchDictionary(hebrew, 'Hebraico', term, limit),
+      ...searchDictionary(greek, 'Grego', term, limit)
+    ].slice(0, limit);
+  } catch (err) {
+    console.warn('⚠️ Busca Strong livre falhou:', err.message);
+    return null; // fonte fora do ar != nenhum resultado
+  }
+}
+
 function clearWordStudyCaches() {
   dictionaryCache.clear();
   verseCache.clear();
@@ -116,5 +197,9 @@ module.exports = {
   normalizeStrongsEntry,
   fetchStrongsEntry,
   fetchExampleVerse,
+  parseStrongCode,
+  searchDictionary,
+  fetchStrongsByCode,
+  searchStrongs,
   clearWordStudyCaches
 };

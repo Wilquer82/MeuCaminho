@@ -34,11 +34,11 @@ test.after(async () => {
 test('startup sync insere o catálogo completo e loga o resumo', async () => {
   const logger = fakeLogger();
   const report = await syncLessonsOnStartup({ env: {}, logger });
-  assert.equal(report.inserted.length, 16);
+  assert.equal(report.inserted.length, 22);
   assert.equal(report.updated.length, 0);
-  assert.equal(await Lesson.countDocuments(), 16);
+  assert.equal(await Lesson.countDocuments(), 22);
   assert.equal(await Lesson.countDocuments({ category: 'poeticos' }), 2);
-  assert.ok(logger.lines.some(line => line.includes('inseridas=16')));
+  assert.ok(logger.lines.some(line => line.includes('inseridas=22')));
 });
 
 test('startup sync é idempotente e preserva completedBy/progresso', async () => {
@@ -52,8 +52,8 @@ test('startup sync é idempotente e preserva completedBy/progresso', async () =>
   const report = await syncLessonsOnStartup({ env: {}, logger: fakeLogger() });
   assert.equal(report.inserted.length, 0);
   assert.equal(report.updated.length, 0);
-  assert.equal(report.unchanged.length, 16);
-  assert.equal(await Lesson.countDocuments(), 16);
+  assert.equal(report.unchanged.length, 22);
+  assert.equal(await Lesson.countDocuments(), 22);
 
   const after = await Lesson.findById(lesson._id);
   assert.ok(after.completedBy.some(id => id.toString() === user._id.toString()));

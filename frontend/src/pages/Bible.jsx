@@ -382,6 +382,7 @@ export default function Bible() {
   const [history, setHistory] = useState(() => getLocalHistory());
   const [showFavorites, setShowFavorites] = useState(false);
   const [selectedVerse, setSelectedVerse] = useState(null);
+  const [crossRefs, setCrossRefs] = useState(null); // { verse, loading, data, error }
   const [favorites, setFavorites] = useState(() => getFavorites());
 
   // Minutos de leitura: marca quando o capítulo passa a ser exibido.
@@ -696,6 +697,7 @@ export default function Bible() {
     if (!bookId) return;
     readingStartedAt.current = Date.now();
     readingReported.current = false;
+    setCrossRefs(null);
     loadChapter(bookId, chapter);
     // Ao trocar de capítulo/sair da página, registra o tempo lido aqui.
     return () => { reportReadingTime(); };
@@ -842,6 +844,35 @@ export default function Bible() {
     } catch {
       setMessage('Não foi possível registrar a leitura.');
     }
+  }
+
+
+  // Referências cruzadas do versículo selecionado (OpenBible.info CC BY
+  // 4.0 via backend, texto ARC 1911 rotulado): tudo dentro do app; tocar
+  // numa referência abre a passagem na Bíblia daqui.
+  async function toggleCrossReferences(verse) {
+    if (crossRefs?.verse === verse.verse && !crossRefs.loading) {
+      setCrossRefs(null);
+      return;
+    }
+    setCrossRefs({ verse: verse.verse, loading: true, data: null, error: '' });
+    try {
+      const { data } = await api.get(`/bible/cross-references/${bookId}/${chapter}/${verse.verse}`);
+      setCrossRefs({ verse: verse.verse, loading: false, data, error: '' });
+    } catch {
+      setCrossRefs({
+        verse: verse.verse, loading: false, data: null,
+        error: 'Não foi possível carregar as passagens relacionadas agora.'
+      });
+    }
+  }
+
+  function openCrossReference(ref) {
+    setCrossRefs(null);
+    setSelectedVerse(null);
+    setBookId(ref.bookId);
+    setChapter(ref.chapter);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function toggleFavorite(verse) {
@@ -1536,6 +1567,73 @@ export default function Bible() {
                           <button type="button" onClick={() => shareVerse(verse)} style={verseActionStyle}>
                             Compartilhar
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleCrossReferences(verse)}
+                            aria-expanded={crossRefs?.verse === verse.verse}
+                            style={verseActionStyle}
+                          >
+                            Passagens relacionadas
+                          </button>
+                        </div>
+                      )}
+                      {isSelected && crossRefs?.verse === verse.verse && (
+                        <div style={{
+                          marginTop: 10, border: '1px solid var(--border)', borderRadius: 14,
+                          padding: 12, background: 'var(--bg)'
+                        }}>
+                          <p style={{ fontSize: 12, fontWeight: 800, margin: '0 0 8px' }}>
+                            Passagens relacionadas a {selectedBook?.name} {chapter}:{verse.verse}
+                          </p>
+                          {crossRefs.loading && (
+                            <div role="status" aria-label="Carregando passagens relacionadas" style={{ display: 'grid', gap: 8 }}>
+                              {[0, 1, 2].map((item) => (
+                                <div key={item} style={{ minHeight: 44, borderRadius: 10, background: 'var(--card)', opacity: 0.55 }} />
+                              ))}
+                            </div>
+                          )}
+                          {crossRefs.error && (
+                            <p role="alert" style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>{crossRefs.error}</p>
+                          )}
+                          {crossRefs.data?.status === 'unavailable' && (
+                            <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0, lineHeight: 1.6 }}>
+                              A fonte de referências cruzadas está indisponível agora. Tente de novo mais tarde.
+                            </p>
+                          )}
+                          {crossRefs.data?.status === 'ok' && crossRefs.data.references.length === 0 && (
+                            <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
+                              Nenhuma passagem relacionada registrada para este versículo.
+                            </p>
+                          )}
+                          <div style={{ display: 'grid', gap: 8 }}>
+                            {(crossRefs.data?.references || []).map((ref) => (
+                              <button
+                                key={`${ref.bookId}-${ref.chapter}-${ref.verse}-${ref.verseEnd}`}
+                                type="button"
+                                onClick={() => openCrossReference(ref)}
+                                aria-label={`Abrir ${ref.reference} na Bíblia do app`}
+                                style={{
+                                  textAlign: 'left', minHeight: 44, borderRadius: 12, padding: '10px 12px',
+                                  border: '1px solid var(--border)', background: 'var(--card)',
+                                  color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit'
+                                }}
+                              >
+                                <span style={{ display: 'block', fontSize: 13, fontWeight: 900, color: 'var(--accent)' }}>
+                                  {ref.reference}
+                                </span>
+                                {ref.verses?.length > 0 && (
+                                  <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', lineHeight: 1.55, marginTop: 3 }}>
+                                    {ref.verses.map((v) => v.text).join(' ')}
+                                  </span>
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                          {crossRefs.data && (
+                            <p style={{ fontSize: 11, color: 'var(--muted)', margin: '10px 0 0', lineHeight: 1.6 }}>
+                              {crossRefs.data.attribution}. Texto: {crossRefs.data.translationName}.
+                            </p>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1566,7 +1664,7 @@ const fieldStyle = {
 };
 
 const verseActionStyle = {
-  border: '1px solid var(--border)', borderRadius: 999, padding: '8px 14px',
+  border: '1px solid var(--border)', borderRadius: 999, padding: '8px 14px', minHeight: 44,
   background: 'var(--card)', color: 'var(--text)', fontWeight: 700,
   fontSize: 13, cursor: 'pointer'
 };

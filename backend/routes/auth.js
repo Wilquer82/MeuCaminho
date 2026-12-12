@@ -17,6 +17,7 @@ const ReadingSession = require('../models/ReadingSession');
 const ReviewCompletion = require('../models/ReviewCompletion');
 const WordStudyCompletion = require('../models/WordStudyCompletion');
 const VideoCompletion = require('../models/VideoCompletion');
+const CuriosityCompletion = require('../models/CuriosityCompletion');
 const Feedback = require('../models/Feedback');
 const Subscription = require('../models/Subscription');
 const Lesson = require('../models/Lesson');
@@ -355,6 +356,7 @@ router.delete('/me', auth, async (req, res) => {
       ReviewCompletion.deleteMany({ user: userId }),
       WordStudyCompletion.deleteMany({ user: userId }),
       VideoCompletion.deleteMany({ user: userId }),
+      CuriosityCompletion.deleteMany({ user: userId }),
       Feedback.deleteMany({ user: userId }),
       Subscription.deleteMany({ user: userId }),
       CampaignInterest.deleteMany({ $or: [{ user: userId }, { email: user.email }] }),

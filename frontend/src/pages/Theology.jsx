@@ -1,353 +1,219 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import Icon from '../components/UI/Icon';
+import LessonStudyModal from '../components/Home/LessonStudyModal';
+import {
+  appendCompletedLessonId,
+  completeLesson,
+  getLessonErrorMessage,
+  getLessonId
+} from '../utils/lessonCompletion';
 
-const units = [
-  { 
-    id: 1, 
-    title: 'A Bíblia', 
-    desc: 'Inspiração, autoridade e canonicidade', 
-    status: 'completed', 
-    icon: '✓',
-    content: 'A Bíblia é a Palavra de Deus, inspirada pelo Espírito Santo e escrita por homens. É a autoridade suprema para a fé e prática cristã. O conceito de canonicidade refere-se aos livros que foram reconhecidos pela comunidade cristã como originários de Deus.'
-  },
-  { 
-    id: 2, 
-    title: 'Deus', 
-    desc: 'Trindade, atributos e obra de criação', 
-    status: 'current', 
-    icon: '2',
-    content: 'Deus existe eternamente em três pessoas: Pai, Filho e Espírito Santo — um em essência, mas distintos em pessoa. Seus atributos incluem: onipotência, onisciência, eternidade, justiça, misericórdia e amor. Deus criou o universo do nada pela palavra de seu poder.'
-  },
-  { 
-    id: 3, 
-    title: 'Cristo', 
-    desc: 'Encarnação, pessoa e obra de Jesus', 
-    status: 'locked', 
-    icon: '🔒',
-    content: 'Jesus Cristo é Deus encarnado, plenamente Deus e plenamente homem. Viveu uma vida sem pecado, morreu em sacrifício pelos pecados da humanidade e ressuscitou ao terceiro dia. Sua obra redentora oferece salvação a todos os que creem.'
-  },
-  { 
-    id: 4, 
-    title: 'Espírito Santo', 
-    desc: 'Pessoa, obra e dons espirituais', 
-    status: 'locked', 
-    icon: '🔒',
-    content: 'O Espírito Santo é a terceira pessoa da Trindade, responsável por convidar os homens ao arrependimento, regenerar os crentes e capacitá-los para o serviço. Distribui dons espirituais para edificação da Igreja.'
-  },
-  { 
-    id: 5, 
-    title: 'Homem e Pecado', 
-    desc: 'Criação, queda e depravação total', 
-    status: 'locked', 
-    icon: '🔒',
-    content: 'O homem foi criado à imagem e semelhança de Deus com capacidade de escolha. Através de Adão, o pecado entrou no mundo, afetando toda a humanidade. A depravação total não significa que o homem é tão mau quanto possível, mas que o pecado afeta todas as áreas de sua vida.'
-  },
-  { 
-    id: 6, 
-    title: 'Salvação', 
-    desc: 'Graça, fé, justificação e santificação', 
-    status: 'locked', 
-    icon: '🔒',
-    content: 'A salvação é pela graça de Deus, recebida pela fé em Jesus Cristo. Inclui: justificação (declaração de justo), adoção (entrada na família de Deus), regeneração (novo nascimento) e santificação (processo de crescimento em santidade).'
-  },
-  { 
-    id: 7, 
-    title: 'Igreja', 
-    desc: 'Corpo de Cristo, ordenanças e missão', 
-    status: 'locked', 
-    icon: '🔒',
-    content: 'A Igreja é o corpo de Cristo, composta por todos os redimidos. Pratica as ordenanças (batismo e ceia) como memoriais de Cristo. Sua missão é pregar o evangelho, fazer discípulos e servir aos necessitados.'
-  },
-  { 
-    id: 8, 
-    title: 'Reino de Deus', 
-    desc: 'Já e ainda não — escatologia bíblica', 
-    status: 'locked', 
-    icon: '🔒',
-    content: 'O Reino de Deus é presente (no coração dos crentes agora) e futuro (será consumado quando Cristo retornar). Esta tensão do "já e ainda não" caracteriza a vida cristã entre a primeira e segunda vinda de Cristo.'
-  },
-  { 
-    id: 9, 
-    title: 'Escatologia', 
-    desc: 'Fim dos tempos, volta de Cristo e eternidade', 
-    status: 'locked', 
-    icon: '🔒',
-    content: 'A escatologia é o estudo dos últimos tempos. Envolve a volta de Cristo, o julgamento final, a ressurreição dos mortos e a vida eterna. Cristãos de diferentes tradições interpretam esses eventos de maneiras distintas, mas todos aguardam o retorno glorioso de Cristo.'
-  },
-  { 
-    id: 10, 
-    title: 'Ética Cristã', 
-    desc: 'Vida santa, relacionamentos e cultura', 
-    status: 'locked', 
-    icon: '🔒',
-    content: 'Seguidores de Cristo são chamados a uma vida de santidade e integridade. A ética cristã abrange: relacionamentos (família, amigos, inimigos), trabalho, finanças, política e engajamento cultural. O fundamento é o amor a Deus e ao próximo.'
-  }
-];
-
+// Trilha de Teologia: lições reais da categoria `teologia` (catálogo do
+// backend, sincronizado na inicialização), com o mesmo fluxo das outras
+// trilhas — tocar abre o estudo da passagem, concluir é o botão explícito
+// de dentro do estudo (+20 XP uma vez por lição). Antes: unidades mock
+// com paywall falso e XP por endpoint inexistente.
 export default function Theology() {
+  const navigate = useNavigate();
   const { user, updateUser } = useAuth();
-  const [selectedUnitId, setSelectedUnitId] = useState(2);
-  const [message, setMessage] = useState('');
-  const [completingReading, setCompletingReading] = useState(false);
-  const [completedReadings, setCompletedReadings] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('completedTheologyUnits') || '[]');
-    } catch {
-      return [];
-    }
-  });
+  const [lessons, setLessons] = useState(null);
+  const [error, setError] = useState('');
+  const [studyLesson, setStudyLesson] = useState(null);
+  const [completing, setCompleting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
-  const isPremium = user?.isPremium || user?.plan !== 'free';
-  const selectedUnit = units.find(u => u.id === selectedUnitId) || units[0];
-  const isReadingCompleted = completedReadings.includes(selectedUnitId);
-
-  async function completeReading() {
-    if (!selectedUnit || isReadingCompleted) return;
-    setCompletingReading(true);
-    setMessage('');
-
-    try {
-      const xpReward = 25;
-      const response = await api.post('/progress/theology-complete', {
-        unitId: selectedUnit.id,
-        title: selectedUnit.title,
-        xpReward
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/lessons', { params: { category: 'teologia' } })
+      .then(({ data }) => {
+        if (!cancelled) setLessons(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (!cancelled) setError('Não foi possível carregar a trilha de Teologia agora. Verifique a conexão e tente novamente.');
       });
+    return () => { cancelled = true; };
+  }, []);
 
-      const newCompleted = [...completedReadings, selectedUnitId];
-      setCompletedReadings(newCompleted);
-      localStorage.setItem('completedTheologyUnits', JSON.stringify(newCompleted));
+  const completedIds = new Set((user?.lessonsCompleted || []).map((id) => String(id)));
+  const sorted = [...(lessons || [])].sort((a, b) => (a.unit - b.unit) || (a.order - b.order));
+  const completedCount = sorted.filter((lesson) => completedIds.has(String(lesson._id))).length;
+  const firstIncompleteIndex = sorted.findIndex((lesson) => !completedIds.has(String(lesson._id)));
 
-      updateUser({ xp: response.data.newXp });
-      setMessage(`+${xpReward} XP! Unidade concluída.`);
-    } catch {
-      setMessage('Erro ao registrar leitura. Tente novamente.');
-    } finally {
-      setCompletingReading(false);
+  const openLesson = (lesson, done, isNext) => {
+    if (completing) return;
+    if (!done && !isNext) {
+      setFeedback({ type: 'error', message: 'Conclua a lição anterior da trilha para liberar esta.' });
+      return;
     }
-  }
+    setFeedback(null);
+    setStudyLesson(done ? { ...lesson, completed: true, completedToday: true } : lesson);
+  };
 
-  return (
-    <div style={{ padding: '0 18px 100px' }} className="fade-in">
-
-      <div style={{ margin: '16px 0 14px' }}>
-        <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 4px' }}>
-          Teologia Básica
-        </h2>
-        <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
-          Como um "novo idioma" · Estude a doutrina cristã
-        </p>
-      </div>
-
-      {/* Cabeçalho do curso */}
-      <div style={{
-        background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
-        borderRadius: 16, padding: 16, marginBottom: 14, color: '#fff'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 12,
-            background: 'rgba(255,255,255,.2)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 22
-          }}>🎓</div>
-          <div>
-            <p style={{ fontSize: 11, margin: 0, textTransform: 'uppercase', letterSpacing: '.05em' }}>Curso</p>
-            <p style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Teologia Sistemática</p>
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 20 }}>
-          <div><p style={{ fontSize: 11, margin: 0 }}>Unidades</p><p style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>10</p></div>
-          <div><p style={{ fontSize: 11, margin: 0 }}>Progresso</p><p style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>1/10</p></div>
-          <div><p style={{ fontSize: 11, margin: 0 }}>Fonte</p><p style={{ fontSize: 11, fontWeight: 600, margin: 0 }}>BibleProject + Credos</p></div>
-        </div>
-      </div>
-
-      {/* Aviso Premium */}
-      {!isPremium && (
-        <div style={{
-          background: 'var(--premium-soft)', border: '1px solid var(--premium)',
-          borderRadius: 12, padding: 12, marginBottom: 14,
-          display: 'flex', alignItems: 'center', gap: 10
-        }}>
-          <span style={{ fontSize: 20 }}>🔒</span>
-          <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--premium-text)', margin: 0 }}>
-              Conteúdo Premium
-            </p>
-            <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0 }}>
-              Unidades 3-10 disponíveis apenas para assinantes
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* View de leitura detalhada */}
-      {selectedUnit && (
-        <div style={{
-          background: 'var(--card)',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: 16,
-          marginBottom: 14
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-            <div>
-              <p style={{
-                fontSize: 11, fontWeight: 700, color: 'var(--premium-text)',
-                margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '.05em'
-              }}>
-                Unidade {selectedUnit.id}
-              </p>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
-                {selectedUnit.title}
-              </h2>
-            </div>
-            {isReadingCompleted && (
-              <span style={{
-                fontSize: 18, fontWeight: 700, color: 'var(--success-text)',
-                background: 'rgba(16, 185, 129, 0.1)',
-                padding: '4px 8px',
-                borderRadius: 6
-              }}>✓</span>
-            )}
-          </div>
-
-          <div style={{
-            fontSize: 14,
-            lineHeight: 1.7,
-            color: 'var(--text)',
-            marginBottom: 14
-          }}>
-            <p style={{ margin: 0 }}>
-              {selectedUnit.content}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={completeReading}
-            disabled={isReadingCompleted || completingReading}
-            style={{
-              width: '100%',
-              padding: 12,
-              borderRadius: 10,
-              border: 'none',
-              background: isReadingCompleted ? 'var(--success)' : 'var(--premium-text)',
-              color: 'var(--on-accent)',
-              fontWeight: 700,
-              fontSize: 14,
-              cursor: isReadingCompleted ? 'default' : 'pointer',
-              opacity: completingReading ? 0.6 : 1
-            }}
-          >
-            {completingReading ? 'Registrando...' : isReadingCompleted ? '✓ Unidade concluída • +25 XP' : 'Marcar como lido (+25 XP)'}
-          </button>
-
-          {message && (
-            <p style={{
-              marginTop: 10,
-              fontSize: 12,
-              color: message.includes('+') ? 'var(--success-text)' : 'var(--danger)',
-              textAlign: 'center',
-              fontWeight: 600
-            }}>
-              {message}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Lista de unidades */}
-      {units.map(unit => (
-        <UnitCard 
-          key={unit.id} 
-          unit={unit} 
-          isPremium={isPremium}
-          isSelected={selectedUnitId === unit.id}
-          onSelect={() => setSelectedUnitId(unit.id)}
-          isCompleted={completedReadings.includes(unit.id)}
-        />
-      ))}
-
-      {/* Nota sobre fontes */}
-      <div style={{
-        marginTop: 14, padding: 12, borderRadius: 12,
-        background: 'var(--premium-soft)', border: '1px solid rgba(139,92,246,.2)'
-      }}>
-        <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--premium-text)', margin: '0 0 4px' }}>
-          📚 FONTES LEGÍTIMAS E GRATUITAS
-        </p>
-        <p style={{ fontSize: 11, margin: 0, lineHeight: 1.5 }}>
-          Conteúdo baseado em: BibleProject (vídeos gratuitos), Credo Apostólico,
-          Credo de Niceia, Confissão de Fé de Westminster (domínio público),
-          e artigos da Got Questions.
-        </p>
-      </div>
-
-    </div>
-  );
-}
-
-function UnitCard({ unit, isPremium, isSelected, onSelect, isCompleted }) {
-  const isLocked = unit.status === 'locked' && !isPremium;
-
-  const styles = {
-    completed: {
-      bg: 'var(--card)', border: '1px solid var(--accent)',
-      iconBg: 'var(--accent)', iconColor: 'var(--on-accent)'
-    },
-    current: {
-      bg: 'linear-gradient(135deg, var(--premium-soft), var(--card))',
-      border: '1px solid var(--premium)',
-      iconBg: 'var(--premium)', iconColor: 'var(--on-accent)'
-    },
-    locked: {
-      bg: 'var(--card)', border: '1px solid var(--border)',
-      iconBg: 'var(--track)', iconColor: 'var(--muted)', opacity: isLocked ? .6 : 1
+  const handleComplete = async () => {
+    const lesson = studyLesson;
+    if (!lesson || completing) return;
+    setCompleting(true);
+    setFeedback({ type: 'loading', message: `Concluindo “${lesson.title}”...` });
+    try {
+      const data = await completeLesson(api, lesson);
+      updateUser({
+        xp: data.newXp,
+        level: data.newLevel,
+        streak: data.newStreak,
+        bestStreak: data.bestStreak,
+        dailyLessonsCompleted: data.dailyLessonsCompleted,
+        lessonsCompleted: appendCompletedLessonId(user?.lessonsCompleted, data.lessonId || getLessonId(lesson))
+      });
+      setFeedback({
+        type: 'success',
+        message: data.xpEarned > 0
+          ? `Lição concluída! +${data.xpEarned} XP`
+          : 'Esta lição já estava concluída.'
+      });
+    } catch (err) {
+      setFeedback({ type: 'error', message: getLessonErrorMessage(err) });
+    } finally {
+      setCompleting(false);
     }
   };
 
-  const s = styles[unit.status];
+  const cardStyle = {
+    background: 'var(--card)',
+    border: '1px solid var(--border)',
+    borderRadius: 20,
+    padding: 16,
+    boxShadow: '0 12px 26px rgba(15,23,42,0.04)'
+  };
 
   return (
-    <button
-      type="button"
-      className="card-tap card-button"
-      disabled={isLocked}
-      aria-pressed={isSelected}
-      aria-label={isLocked ? `Unidade ${unit.id}, ${unit.title}, bloqueada` : `Abrir unidade ${unit.id}, ${unit.title}`}
-      onClick={() => !isLocked && onSelect()}
-      style={{
-        background: isSelected ? 'linear-gradient(135deg, var(--premium-soft), var(--card))' : s.bg, 
-        border: isSelected ? '2px solid var(--premium)' : s.border,
-        borderRadius: 14, padding: 12, marginBottom: 10,
-        display: 'flex', alignItems: 'center', gap: 10, minHeight: 44,
-        cursor: isLocked ? 'not-allowed' : 'pointer',
-        opacity: s.opacity || 1
-      }}
-    >
-      <div style={{
-        width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-        background: s.iconBg, color: s.iconColor,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontWeight: 700, fontSize: 14
-      }}>{unit.icon}</div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{
-          fontSize: 13, fontWeight: 700, margin: 0,
-          color: isLocked ? 'var(--muted)' : 'var(--text)'
-        }}>
-          Unidade {unit.id} · {unit.title}
-        </p>
-        <p style={{ fontSize: 11, color: 'var(--muted)', margin: '2px 0 0' }}>
-          {unit.desc}
+    <div style={{ padding: '0 18px 100px' }} className="fade-in">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16, marginBottom: 12 }}>
+        <button
+          type="button"
+          onClick={() => navigate('/extras')}
+          style={{
+            minHeight: 44, background: 'var(--card)', color: 'var(--text)', borderRadius: 12,
+            padding: '9px 12px', fontWeight: 800, cursor: 'pointer',
+            border: '1px solid var(--border)', fontFamily: 'inherit'
+          }}
+        >
+          ← Voltar
+        </button>
+        <p style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: '.08em', textTransform: 'uppercase', margin: 0, fontWeight: 800 }}>
+          Conteúdo extra
         </p>
       </div>
-      {isCompleted && (
-        <span style={{ color: 'var(--success-text)', fontWeight: 700 }}>✓</span>
+
+      <h2 style={{ fontSize: 28, fontWeight: 900, margin: '6px 0 8px', lineHeight: 1.1 }}>
+        Teologia
+      </h2>
+      <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 16px', lineHeight: 1.6 }}>
+        Estudo guiado a partir da passagem: quem é Jesus, Trindade, graça, fé,
+        Espírito Santo, igreja e esperança. Toque para estudar; concluir vale
+        +20 XP por lição, uma única vez.
+      </p>
+
+      {lessons && (
+        <div style={{ ...cardStyle, marginBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>
+            <span>Progresso da trilha</span>
+            <span>{completedCount} de {sorted.length} lições</span>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={sorted.length}
+            aria-valuenow={completedCount}
+            style={{ height: 8, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}
+          >
+            <div style={{
+              height: '100%', borderRadius: 999, background: 'var(--premium-text)',
+              width: sorted.length ? `${Math.round((completedCount / sorted.length) * 100)}%` : '0%'
+            }} />
+          </div>
+        </div>
       )}
-    </button>
+
+      {!lessons && !error && (
+        <div role="status" aria-label="Carregando trilha de Teologia" style={{ display: 'grid', gap: 12 }}>
+          {[0, 1, 2].map((item) => (
+            <div key={item} style={{ ...cardStyle, minHeight: 84, opacity: 0.55 }} />
+          ))}
+        </div>
+      )}
+      {error && <p role="alert" style={{ fontSize: 14, fontWeight: 800 }}>{error}</p>}
+      {feedback && !studyLesson && (
+        <p role="status" style={{ fontSize: 14, fontWeight: 800, color: feedback.type === 'error' ? 'var(--danger)' : 'var(--success-text)' }}>
+          {feedback.message}
+        </p>
+      )}
+
+      <div style={{ display: 'grid', gap: 12 }}>
+        {sorted.map((lesson, index) => {
+          const done = completedIds.has(String(lesson._id));
+          const isNext = index === firstIncompleteIndex;
+          const locked = !done && !isNext;
+          return (
+            <button
+              key={lesson._id}
+              type="button"
+              onClick={() => openLesson(lesson, done, isNext)}
+              aria-label={locked
+                ? `Lição ${index + 1}, ${lesson.title}, bloqueada até concluir a anterior`
+                : `Abrir estudo da lição ${index + 1}: ${lesson.title}`}
+              style={{
+                ...cardStyle, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
+                color: 'var(--text)', minHeight: 44, opacity: locked ? 0.65 : 1
+              }}
+            >
+              <span style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                <span style={{
+                  width: 40, height: 40, borderRadius: 999, flexShrink: 0,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: done ? 'var(--success)' : isNext ? 'var(--premium-text)' : 'var(--border)',
+                  color: done || isNext ? '#fff' : 'var(--muted)', fontWeight: 900
+                }}>
+                  {done ? <Icon name="check" size={18} /> : index + 1}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 16, fontWeight: 900, lineHeight: 1.3 }}>
+                    {lesson.title.replace(/^Teologia: /, '')}
+                  </span>
+                  <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--premium-text)', marginTop: 3 }}>
+                    {lesson.reference}
+                  </span>
+                  <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', marginTop: 5, lineHeight: 1.55 }}>
+                    {lesson.text}
+                  </span>
+                </span>
+                <span style={{ fontSize: 12, fontWeight: 900, color: done ? 'var(--success-text)' : 'var(--muted)', whiteSpace: 'nowrap' }}>
+                  {done ? 'Concluída ✓' : `+${lesson.xpReward ?? 20} XP`}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <p style={{ fontSize: 11, color: 'var(--muted)', margin: '16px 0 0', lineHeight: 1.6 }}>
+        Passagens: Almeida Revista e Corrigida (Lisboa, 1911) — domínio público,
+        com fallback ONBV rotulado. Estudo guiado: a reflexão é sua.
+      </p>
+
+      <LessonStudyModal
+        lesson={studyLesson}
+        open={Boolean(studyLesson)}
+        onClose={() => setStudyLesson(null)}
+        onComplete={handleComplete}
+        completing={completing}
+        feedback={feedback}
+        onVideoWatched={(data) => {
+          if (data?.newXp != null) updateUser({ xp: data.newXp, level: data.newLevel });
+        }}
+      />
+    </div>
   );
 }

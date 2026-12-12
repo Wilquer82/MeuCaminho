@@ -6,8 +6,8 @@ const { authRateLimiter } = require('../middleware/rateLimit');
 const User = require('../models/User');
 const WordStudyCompletion = require('../models/WordStudyCompletion');
 const { addXp } = require('../utils/xp');
-const { WORD_STUDY_XP, findWordStudy, searchWordStudies } = require('../data/wordStudies');
-const { fetchStrongsEntry, fetchExampleVerse } = require('../utils/wordStudySource');
+const { WORD_STUDY_XP, wordStudies, findWordStudy, searchWordStudies } = require('../data/wordStudies');
+const { fetchStrongsEntry, fetchExampleVerse, fetchStrongsByCode, searchStrongs } = require('../utils/wordStudySource');
 
 function toListItem(word, completed) {
   return {
@@ -31,6 +31,47 @@ router.get('/', auth, async (req, res) => {
     const completions = await WordStudyCompletion.find({ user: req.user._id }).select('wordId completedAt');
     const byWord = new Map(completions.map((c) => [c.wordId, c]));
     res.json(words.map((word) => toListItem(word, byWord.get(word.id) || null)));
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+
+const STRONGS_ATTRIBUTION =
+  "Strong's Exhaustive Concordance (James Strong, 1890/1894, domínio público), edição Open Scriptures (CC-BY-SA)";
+
+function catalogIdForStrong(code) {
+  const word = wordStudies.find((item) => item.strong === code);
+  return word ? word.id : null;
+}
+
+// GET /api/word-studies/strong/search?q= — busca livre no Strong's por
+// número (H2617/G26) ou transliteração, além do catálogo. Sem XP: a
+// pontuação continua só nas palavras do catálogo com quiz.
+router.get('/strong/search', auth, async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim();
+    if (q.length < 2) return res.json({ status: 'ok', results: [], attribution: STRONGS_ATTRIBUTION });
+    const results = await searchStrongs(q);
+    if (results === null) {
+      return res.json({ status: 'unavailable', results: [], attribution: STRONGS_ATTRIBUTION });
+    }
+    res.json({
+      status: 'ok',
+      attribution: STRONGS_ATTRIBUTION,
+      results: results.map((item) => ({ ...item, catalogId: catalogIdForStrong(item.strong) }))
+    });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+// GET /api/word-studies/strong/:code — entrada completa de um número Strong.
+router.get('/strong/:code', auth, async (req, res) => {
+  try {
+    const found = await fetchStrongsByCode(req.params.code);
+    if (!found) return res.status(400).json({ message: 'Use um número Strong válido, ex.: H2617 ou G26.' });
+    res.json({ ...found, catalogId: catalogIdForStrong(found.strong), attribution: STRONGS_ATTRIBUTION });
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });
   }
