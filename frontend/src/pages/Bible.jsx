@@ -27,6 +27,11 @@ import {
 } from '../utils/bibleLibrary';
 import BibleProjectVideo from '../components/UI/BibleProjectVideo';
 import { findVideoForReading } from '../data/bibleProjectVideos';
+import {
+  pushCrossReferenceOrigin,
+  popCrossReferenceOrigin,
+  crossReferenceOriginLabel
+} from '../utils/extrasNavigation';
 
 const VERSION_CACHE_KEY = 'meucaminho_bible_version_cache';
 const FAVORITES_KEY = 'meucaminho_bible_favorites';
@@ -383,6 +388,7 @@ export default function Bible() {
   const [showFavorites, setShowFavorites] = useState(false);
   const [selectedVerse, setSelectedVerse] = useState(null);
   const [crossRefs, setCrossRefs] = useState(null); // { verse, loading, data, error }
+  const [crossRefOriginStack, setCrossRefOriginStack] = useState([]);
   const [favorites, setFavorites] = useState(() => getFavorites());
 
   // Minutos de leitura: marca quando o capítulo passa a ser exibido.
@@ -394,6 +400,7 @@ export default function Bible() {
   const readingReported = useRef(false);
   const lastRecordedView = useRef('');
   const loadRequestRef = useRef(0);
+  const pendingVerseRef = useRef(null);
 
   async function reportReadingTime() {
     if (readingReported.current || !readingStartedAt.current) return;
@@ -621,6 +628,16 @@ export default function Bible() {
     setOfflineModeEnabled(localStorage.getItem(OFFLINE_MODE_KEY) === 'true');
     setSelectedVerse(null);
   }, [translation, bookId, chapter]);
+
+  // Ao voltar de uma referência cruzada, reseleciona o versículo de origem.
+  useEffect(() => {
+    if (!pendingVerseRef.current || !reading?.verses) return;
+    const verse = reading.verses.find((item) => item.verse === pendingVerseRef.current);
+    if (verse && isReadingForPosition(reading, { translation, bookId, chapter })) {
+      setSelectedVerse(verse);
+      pendingVerseRef.current = null;
+    }
+  }, [reading, translation, bookId, chapter]);
 
   // Histórico de visualizações ("Continuar lendo"). Só registra capítulo
   // efetivamente aberto: a leitura exibida precisa ser a da posição atual
@@ -868,10 +885,30 @@ export default function Bible() {
   }
 
   function openCrossReference(ref) {
+    // Guarda a passagem de origem: o "voltar" retorna a ela dentro do
+    // app, não ao histórico anterior do navegador.
+    setCrossRefOriginStack((stack) => pushCrossReferenceOrigin(stack, {
+      bookId,
+      bookName: selectedBook?.name || bookId,
+      chapter,
+      verse: crossRefs?.verse || selectedVerse?.verse || null
+    }));
     setCrossRefs(null);
     setSelectedVerse(null);
     setBookId(ref.bookId);
     setChapter(ref.chapter);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function backToCrossReferenceOrigin() {
+    const { origin, stack } = popCrossReferenceOrigin(crossRefOriginStack);
+    if (!origin) return;
+    setCrossRefOriginStack(stack);
+    setCrossRefs(null);
+    setBookId(origin.bookId);
+    setChapter(origin.chapter);
+    // Restaura o versículo de origem selecionado quando o capítulo voltar.
+    pendingVerseRef.current = origin.verse || null;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1489,6 +1526,16 @@ export default function Bible() {
       ) : reading && (
         <>
           <section style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 18 }}>
+            {crossRefOriginStack.length > 0 && (
+              <button
+                type="button"
+                onClick={backToCrossReferenceOrigin}
+                aria-label={`Voltar para ${crossReferenceOriginLabel(crossRefOriginStack[crossRefOriginStack.length - 1])}`}
+                style={{ ...verseActionStyle, marginBottom: 14 }}
+              >
+                ← Voltar para {crossReferenceOriginLabel(crossRefOriginStack[crossRefOriginStack.length - 1])}
+              </button>
+            )}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <div>
                 <h2 style={{ fontSize: 20, margin: 0 }}>{reading.reference}</h2>
@@ -1618,13 +1665,25 @@ export default function Bible() {
                                   color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit'
                                 }}
                               >
-                                <span style={{ display: 'block', fontSize: 13, fontWeight: 900, color: 'var(--accent)' }}>
-                                  {ref.reference}
+                                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
+                                  <span style={{ fontSize: 13, fontWeight: 900, color: 'var(--accent)' }}>
+                                    {ref.reference}
+                                  </span>
+                                  {ref.verses?.length > 0 && (
+                                    <span style={{ fontSize: 10, fontWeight: 900, color: 'var(--muted)', letterSpacing: '.04em', whiteSpace: 'nowrap' }}>
+                                      ARC 1911
+                                    </span>
+                                  )}
                                 </span>
                                 {ref.verses?.length > 0 && (
-                                  <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', lineHeight: 1.55, marginTop: 3 }}>
-                                    {ref.verses.map((v) => v.text).join(' ')}
-                                  </span>
+                                  <>
+                                    <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', lineHeight: 1.55, marginTop: 3 }}>
+                                      {ref.verses.map((v) => v.text).join(' ')}
+                                    </span>
+                                    <span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', marginTop: 4 }}>
+                                      Texto: {crossRefs.data.translationName}
+                                    </span>
+                                  </>
                                 )}
                               </button>
                             ))}

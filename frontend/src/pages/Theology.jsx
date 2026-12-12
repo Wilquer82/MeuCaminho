@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { requestedExtrasItem, theologyLessonIndexFromItemId } from '../utils/extrasNavigation';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import Icon from '../components/UI/Icon';
@@ -18,6 +19,7 @@ import {
 // com paywall falso e XP por endpoint inexistente.
 export default function Theology() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, updateUser } = useAuth();
   const [lessons, setLessons] = useState(null);
   const [error, setError] = useState('');
@@ -51,6 +53,20 @@ export default function Theology() {
     setFeedback(null);
     setStudyLesson(done ? { ...lesson, completed: true, completedToday: true } : lesson);
   };
+
+  // Deep-link da vitrine dos Extras (?item=teologia-N): abre o estudo da
+  // lição correspondente (respeitando a trava da trilha).
+  const requestedItem = requestedExtrasItem(location.search);
+  useEffect(() => {
+    if (!requestedItem || !lessons || studyLesson) return;
+    const index = theologyLessonIndexFromItemId(requestedItem);
+    const lesson = index >= 0 ? sorted[index] : null;
+    if (!lesson) return;
+    const done = completedIds.has(String(lesson._id));
+    openLesson(lesson, done, index === firstIncompleteIndex);
+    // Abertura única a partir da URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedItem, lessons]);
 
   const handleComplete = async () => {
     const lesson = studyLesson;

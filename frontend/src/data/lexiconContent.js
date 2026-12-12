@@ -5,7 +5,7 @@ export const lexiconContent = [
     language: 'Grego',
     meaning: 'Amor, afeto, cuidado, entrega sacrificial.',
     category: 'Lexicon',
-    source: 'BibleProject Lexicon',
+    source: "Strong's / Open Scriptures",
     context: 'Termo central para a apresentação do amor de Deus e do amor ao próximo.'
   },
   {
@@ -14,7 +14,7 @@ export const lexiconContent = [
     language: 'Hebraico',
     meaning: 'Bondade, misericórdia, fidelidade, amor leal.',
     category: 'Lexicon',
-    source: 'BibleProject Lexicon',
+    source: "Strong's / Open Scriptures",
     context: 'A ideia de fidelidade amorosa e de compromisso que marca o coração de Deus.'
   },
   {
@@ -23,7 +23,7 @@ export const lexiconContent = [
     language: 'Hebraico',
     meaning: 'Vento, sopro, vida, presença divina.',
     category: 'Lexicon',
-    source: 'BibleProject Lexicon',
+    source: "Strong's / Open Scriptures",
     context: 'A palavra também expressa o movimento do Espírito de Deus na criação e na redenção.'
   },
   {
@@ -32,7 +32,7 @@ export const lexiconContent = [
     language: 'Grego',
     meaning: 'Palavra, razão, discurso, revelação.',
     category: 'Lexicon',
-    source: 'BibleProject Lexicon',
+    source: "Strong's / Open Scriptures",
     context: 'A palavra é usada para descrever a revelação de Deus em Cristo e na Escritura.'
   },
   {
@@ -41,7 +41,7 @@ export const lexiconContent = [
     language: 'Hebraico',
     meaning: 'Paz, integridade, bem-estar, restauração.',
     category: 'Lexicon',
-    source: 'BibleProject Lexicon',
+    source: "Strong's / Open Scriptures",
     context: 'A paz de Deus envolve restauração de pessoas, relações e comunidade.'
   },
   {
@@ -50,16 +50,16 @@ export const lexiconContent = [
     language: 'Grego',
     meaning: 'Arrependimento, mudança de mente, conversão.',
     category: 'Lexicon',
-    source: 'BibleProject Lexicon',
+    source: "Strong's / Open Scriptures",
     context: 'Expressa a mudança de direção espiritual e moral que acompanha a fé.'
   },
   {
-    id: 'ekklésia',
+    id: 'ekklesia',
     title: 'Ekklesia',
     language: 'Grego',
     meaning: 'Assembléia, comunidade chamada, igreja.',
     category: 'Lexicon',
-    source: 'BibleProject Lexicon',
+    source: "Strong's / Open Scriptures",
     context: 'Descreve a comunidade de Deus reunida em missão e adoração.'
   }
 ];

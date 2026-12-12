@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import { getLessonId, getLessonStatus } from '../../utils/lessonCompletion';
 import { getLessonTip } from '../../utils/lessonTip';
@@ -50,14 +51,39 @@ export default function LessonStudyModal({
     return () => { cancelled = true; };
   }, [open, lessonId]);
 
+  const dialogRef = useRef(null);
+  const previouslyFocused = useRef(null);
+
   useEffect(() => {
     if (!open) return undefined;
+    previouslyFocused.current = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     closeRef.current?.focus();
     const onKey = (event) => {
       if (event.key === 'Escape' && !completing) onClose?.();
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll(
+          'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused.current?.focus?.();
+    };
   }, [open, completing, onClose]);
 
   if (!open || !lesson) return null;
@@ -76,7 +102,10 @@ export default function LessonStudyModal({
     : [];
   const xp = display.xpReward ?? 20;
 
-  return (
+  // Portal para o body: ancestral com transform (animação fade-in das
+  // páginas) vira bloco contenedor de position:fixed e cortava o topo do
+  // modal no desktop, com X/backdrop fora do lugar.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -84,21 +113,28 @@ export default function LessonStudyModal({
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
         background: 'rgba(2, 6, 23, 0.72)',
-        display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-        padding: 12
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        padding: 12, boxSizing: 'border-box'
       }}
       onClick={() => { if (!completing) onClose?.(); }}
     >
       <div
+        ref={dialogRef}
         style={{
-          width: '100%', maxWidth: 640, maxHeight: '92vh', overflowY: 'auto',
+          width: '100%', maxWidth: 640,
+          maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto',
           background: 'var(--card)', color: 'var(--text)',
-          borderRadius: 20, padding: 18,
-          boxShadow: '0 24px 48px rgba(2,6,23,0.35)'
+          borderRadius: 20, padding: '0 18px 18px',
+          boxShadow: '0 24px 48px rgba(2,6,23,0.35)',
+          boxSizing: 'border-box'
         }}
         onClick={(event) => event.stopPropagation()}
       >
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+        <div style={{
+          display: 'flex', alignItems: 'flex-start', gap: 12,
+          position: 'sticky', top: 0, zIndex: 1,
+          background: 'var(--card)', padding: '18px 0 10px'
+        }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{
               fontSize: 11, fontWeight: 800, letterSpacing: '.08em',
@@ -232,7 +268,11 @@ export default function LessonStudyModal({
           </p>
         )}
 
-        <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
+        <div style={{
+          display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap',
+          position: 'sticky', bottom: -18, background: 'var(--card)',
+          padding: '12px 0 18px'
+        }}>
           <button
             type="button"
             onClick={onComplete}
@@ -272,6 +312,7 @@ export default function LessonStudyModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

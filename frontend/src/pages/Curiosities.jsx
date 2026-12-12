@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { requestedExtrasItem } from '../utils/extrasNavigation';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import Icon from '../components/UI/Icon';
@@ -18,6 +19,7 @@ const ACCENT = '#b45309';
 // uma única vez por curiosidade. Sem mock e sem link de saída.
 export default function Curiosities() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { updateUser } = useAuth();
   const [items, setItems] = useState(null);
   const [activeCat, setActiveCat] = useState('');
@@ -60,6 +62,16 @@ export default function Curiosities() {
       setLoadingItem(false);
     }
   };
+
+  // Deep-link da vitrine dos Extras (?item=...): abre direto no detalhe.
+  const requestedItem = requestedExtrasItem(location.search);
+  useEffect(() => {
+    if (!requestedItem || !items || active) return;
+    const item = items.find((entry) => entry.id === requestedItem);
+    if (item) openItem(item);
+    // openItem é estável o bastante para este efeito de abertura única.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedItem, items]);
 
   const completeItem = async () => {
     if (answer === null || completing || !active) return;
@@ -119,7 +131,7 @@ export default function Curiosities() {
           {active.wordStudyId && (
             <button
               type="button"
-              onClick={() => navigate('/extras/lexicon')}
+              onClick={() => navigate(`/extras/lexicon?item=${encodeURIComponent(active.wordStudyId)}`)}
               style={{ ...backButtonStyle, marginTop: 12, color: ACCENT, borderColor: ACCENT }}
             >
               <Icon name="languages" size={16} style={{ display: 'inline-block', verticalAlign: -3, marginRight: 6 }} />
