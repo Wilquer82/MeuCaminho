@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import { embedUrl } from '../../data/bibleProjectVideos';
 
@@ -18,8 +19,13 @@ export default function BibleProjectVideo({ video, watched, onWatched }) {
     const onKey = (event) => {
       if (event.key === 'Escape') setOpen(false);
     };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [open]);
 
   if (!video) return null;
@@ -75,7 +81,7 @@ export default function BibleProjectVideo({ video, watched, onWatched }) {
         </span>
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -96,6 +102,8 @@ export default function BibleProjectVideo({ video, watched, onWatched }) {
             style={{
               width: '100%',
               maxWidth: 640,
+              maxHeight: 'calc(100dvh - 32px)',
+              overflowY: 'auto',
               background: 'var(--card)',
               color: 'var(--text)',
               borderRadius: 20,
@@ -190,7 +198,8 @@ export default function BibleProjectVideo({ video, watched, onWatched }) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { requestedExtrasItem } from '../utils/extrasNavigation';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -11,6 +12,7 @@ const ACCENT = '#0f766e';
 // por palavra. Sem link externo: a fonte é citada em texto, não como saída.
 export default function WordStudies() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { updateUser } = useAuth();
   const [words, setWords] = useState(null);
   const [query, setQuery] = useState('');
@@ -65,6 +67,16 @@ export default function WordStudies() {
     }
   };
 
+
+  // Deep-link (?item=...): abre direto no estudo da palavra.
+  const requestedItem = requestedExtrasItem(location.search);
+  useEffect(() => {
+    if (!requestedItem || !words || active) return;
+    const word = words.find((entry) => entry.id === requestedItem);
+    if (word) openWord(word);
+    // Abertura única a partir da URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedItem, words]);
 
   // Busca livre no Strong's completo (além das 18 do catálogo): número
   // H/G ou transliteração. Sem XP — pontuação só no catálogo com quiz.

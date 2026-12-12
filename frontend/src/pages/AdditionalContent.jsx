@@ -8,6 +8,7 @@ import { lexiconContent } from '../data/lexiconContent';
 import { curiosityContent } from '../data/curiosityContent';
 import { videosContent } from '../data/videosContent';
 import { reviewStudies } from '../data/reviewStudies';
+import { extrasItemRoute } from '../utils/extrasNavigation';
 
 const moduleMap = {
   // accent: fundo no claro · accentDark: fundo no escuro (decisão §7.2 — texto branco
@@ -63,7 +64,6 @@ export default function AdditionalContent() {
     () => additionalContent.find((item) => item.id === activeId) || additionalContent[0],
     [activeId]
   );
-  const moreLink = activeMeta?.onlineUrl || null;
 
   return (
     <div style={{ padding: '0 18px 100px' }} className="fade-in">
@@ -178,59 +178,22 @@ export default function AdditionalContent() {
           </span>
         </div>
 
-        {activeId === 'review' || activeId === 'lexicon' ? (
-          <div
-            style={{
-              width: '100%',
-              textAlign: 'center',
-              borderRadius: 14,
-              background: 'var(--card)',
-              color: textAccent,
-              border: `1px solid color-mix(in srgb, ${textAccent} 35%, transparent)`,
-              fontWeight: 900,
-              padding: '12px 14px',
-              marginBottom: 10,
-              boxShadow: '0 10px 20px rgba(15,23,42,0.04)'
-            }}
-          >
-            Estudo completo dentro do app — sem links externos
-          </div>
-        ) : isOnline && moreLink ? (
-          <a
-            href={moreLink}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              display: 'block',
-              width: '100%',
-              textAlign: 'center',
-              borderRadius: 14,
-              background: 'var(--card)',
-              color: textAccent,
-              border: `1px solid color-mix(in srgb, ${textAccent} 35%, transparent)`,
-              fontWeight: 900,
-              padding: '12px 14px',
-              marginBottom: 10,
-              boxShadow: '0 10px 20px rgba(15,23,42,0.04)'
-            }}
-          >
-            {activeMeta.onlineLabel || `Mais em ${active.label}`} ↗
-          </a>
-        ) : (
-          <div style={{
+        <div
+          style={{
             width: '100%',
+            textAlign: 'center',
             borderRadius: 14,
-            background: 'rgba(148, 163, 184, 0.08)',
-            color: 'var(--muted)',
-            border: '1px solid var(--border)',
-            fontWeight: 700,
+            background: 'var(--card)',
+            color: textAccent,
+            border: `1px solid color-mix(in srgb, ${textAccent} 35%, transparent)`,
+            fontWeight: 900,
             padding: '12px 14px',
             marginBottom: 10,
-            textAlign: 'center'
-          }}>
-            Mais conteúdo disponível ao entrar online.
-          </div>
-        )}
+            boxShadow: '0 10px 20px rgba(15,23,42,0.04)'
+          }}
+        >
+          Estudo completo dentro do app — sem links externos
+        </div>
 
         <button
           type="button"
@@ -253,16 +216,25 @@ export default function AdditionalContent() {
 
       <div style={{ display: 'grid', gap: 14 }}>
         {active.items.slice(0, 3).map((item, index) => (
-          <div
+          <button
             key={item.id}
+            type="button"
             className="card-tap"
+            onClick={() => navigate(extrasItemRoute(activeId, item.id))}
+            aria-label={`Abrir ${item.title} em ${active.label}, dentro do app`}
             style={{
               background: 'var(--card)',
               border: '1px solid var(--border)',
               borderLeft: `4px solid ${active.accent}`,
               borderRadius: 20,
               padding: 16,
-              boxShadow: '0 12px 26px rgba(15,23,42,0.04)'
+              boxShadow: '0 12px 26px rgba(15,23,42,0.04)',
+              textAlign: 'left',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              color: 'var(--text)',
+              minHeight: 44,
+              width: '100%'
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
@@ -320,24 +292,10 @@ export default function AdditionalContent() {
               </p>
             )}
 
-            {item.url && (
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  display: 'inline-block',
-                  marginTop: 12,
-                  fontSize: 11,
-                  fontWeight: 900,
-                  color: textAccent,
-                  textDecoration: 'none'
-                }}
-              >
-                Abrir link externo ↗
-              </a>
-            )}
-          </div>
+            <span style={{ display: 'block', marginTop: 12, fontSize: 12, fontWeight: 900, color: textAccent }}>
+              Toque para abrir dentro do app →
+            </span>
+          </button>
         ))}
       </div>
     </div>

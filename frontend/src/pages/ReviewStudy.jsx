@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { requestedExtrasItem } from '../utils/extrasNavigation';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import BibleProjectVideo from '../components/UI/BibleProjectVideo';
@@ -11,6 +13,7 @@ const ACCENT = '#0ea5e9';
 // contexto histórico, léxico hebraico/grego e perguntas de reflexão.
 // Concluir o estudo (com uma reflexão escrita) dá XP.
 export default function ReviewStudy() {
+  const location = useLocation();
   const { user, updateUser } = useAuth();
   const [studies, setStudies] = useState(null);
   const [active, setActive] = useState(null);
@@ -62,6 +65,16 @@ export default function ReviewStudy() {
       setLoadingStudy(false);
     }
   };
+
+  // Deep-link (?item=...): abre direto no estudo.
+  const requestedItem = requestedExtrasItem(location.search);
+  useEffect(() => {
+    if (!requestedItem || !studies || active) return;
+    const study = studies.find((entry) => entry.id === requestedItem);
+    if (study) openStudy(study);
+    // Abertura única a partir da URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedItem, studies]);
 
   const closeStudy = () => {
     setActive(null);

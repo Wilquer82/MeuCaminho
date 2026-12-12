@@ -92,7 +92,7 @@ export default function About() {
             <strong>Confissão de Westminster</strong> — Domínio público
           </li>
           <li style={{ fontSize: 13 }}>
-            <strong>Got Questions</strong> — Artigos apologéticos
+            <strong>Strong's / Open Scriptures e OpenBible.info</strong> — Léxico e referências cruzadas, com atribuição nas telas
           </li>
         </ul>
       </div>
