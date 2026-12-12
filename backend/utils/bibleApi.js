@@ -18,6 +18,10 @@ const BIBLE_API_TRANSLATION_NAME = 'Almeida Revista e Corrigida (Lisboa, 1911) â
 // da API parametrizada (USFM). Livro fora do mapa = erro honesto, sem chute.
 const BOOK_IDS = {
   genesis: 'GEN',
+  judges: 'JDG',
+  ruth: 'RUT',
+  jeremiah: 'JER',
+  revelation: 'REV',
   numbers: 'NUM',
   psalms: 'PSA',
   isaiah: 'ISA',

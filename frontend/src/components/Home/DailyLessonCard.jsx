@@ -67,20 +67,22 @@ export default function DailyLessonCard({
     ? 'Concluindo lição...'
     : feedback?.message || lessonStatus.statusText;
 
+  // Tocar abre o ESTUDO da lição (passagem/dica/vídeo); concluir é o
+  // botão explícito dentro do estudo — nunca este toque.
   const handleActivate = () => {
-    if (!completing && lessonStatus.canComplete) onStart?.();
+    if (!completing) onStart?.();
   };
 
   return (
     <div
       role="button"
-      tabIndex={completing || doneToday ? -1 : 0}
-      aria-disabled={completing || doneToday}
+      tabIndex={completing ? -1 : 0}
+      aria-disabled={completing}
       aria-label={doneToday
-        ? `Lição do dia concluída: ${lesson.title}`
+        ? `Abrir estudo da lição concluída: ${lesson.title}`
         : lessonStatus.isNextLesson
-          ? `Missão de hoje cumprida. Continuar a trilha com a próxima lição: ${lesson.title}`
-          : `Concluir lição do dia: ${lesson.title}`}
+          ? `Missão de hoje cumprida. Abrir estudo da próxima lição da trilha: ${lesson.title}`
+          : `Abrir estudo da lição do dia: ${lesson.title}`}
       onClick={handleActivate}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -94,7 +96,7 @@ export default function DailyLessonCard({
         border: feedback?.type === 'error' ? '2px solid var(--danger, #dc2626)' : '2px solid var(--border)',
         borderRadius: 16,
         padding: 14,
-        cursor: completing ? 'wait' : doneToday ? 'default' : 'pointer',
+        cursor: completing ? 'wait' : 'pointer',
         opacity: completing ? 0.75 : 1
       }}
     >

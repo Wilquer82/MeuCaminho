@@ -8,6 +8,7 @@ import {
   getLessonErrorMessage,
   getLessonId
 } from '../utils/lessonCompletion';
+import LessonStudyModal from '../components/Home/LessonStudyModal';
 
 const bookChapterMap = {
   psalms: 150,
@@ -421,26 +422,30 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
   const { user, updateUser } = useAuth();
   const [completingLessonId, setCompletingLessonId] = useState(null);
   const [lessonFeedback, setLessonFeedback] = useState(null);
+  const [studyLesson, setStudyLesson] = useState(null);
   const completedIds = new Set((user?.lessonsCompleted || []).map(id => String(id)));
   const sortedLessons = [...lessons].sort((a, b) => (a.unit - b.unit) || (a.order - b.order));
   const completedCount = sortedLessons.filter(l => completedIds.has(String(l._id))).length;
   const firstIncompleteIndex = sortedLessons.findIndex(l => !completedIds.has(String(l._id)));
 
-  const handleLessonClick = async (lesson, done, isNext) => {
+  // Tocar no nó abre o estudo da lição; concluir é o botão explícito
+  // de dentro do estudo — nunca o toque no nó.
+  const handleLessonClick = (lesson, done, isNext) => {
     if (completingLessonId) return;
-
-    if (done) {
-      setLessonFeedback({ type: 'success', message: `“${lesson.title}” já está concluída.` });
-      return;
-    }
-    if (!isNext) {
+    if (!done && !isNext) {
       setLessonFeedback({
         type: 'error',
         message: 'Conclua a lição anterior da trilha para liberar esta.'
       });
       return;
     }
+    setLessonFeedback(null);
+    setStudyLesson(done ? { ...lesson, completed: true, completedToday: true } : lesson);
+  };
 
+  const handleCompleteStudyLesson = async () => {
+    const lesson = studyLesson;
+    if (!lesson || completingLessonId) return;
     setCompletingLessonId(String(getLessonId(lesson)));
     setLessonFeedback({ type: 'loading', message: `Concluindo “${lesson.title}”...` });
 
@@ -541,9 +546,9 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
                     }}
                     title={`${lesson.title} — ${lesson.reference} · +${lesson.xpReward} XP`}
                     aria-label={done
-                      ? `Lição concluída: ${lesson.title}`
+                      ? `Abrir estudo da lição concluída: ${lesson.title}`
                       : isNext
-                        ? `Concluir lição: ${lesson.title}`
+                        ? `Abrir estudo da lição: ${lesson.title}`
                         : `Lição bloqueada: ${lesson.title}`}
                     style={{
                       width: 44, height: 44, borderRadius: '50%',
@@ -589,6 +594,18 @@ function CategoryCard({ category, progress, active, onClick, onBookClick, lesson
           )}
         </div>
       )}
+
+      <LessonStudyModal
+        lesson={studyLesson}
+        open={Boolean(studyLesson)}
+        onClose={() => setStudyLesson(null)}
+        onComplete={handleCompleteStudyLesson}
+        completing={Boolean(completingLessonId)}
+        feedback={lessonFeedback}
+        onVideoWatched={(data) => {
+          if (data?.newXp != null) updateUser({ xp: data.newXp, level: data.newLevel });
+        }}
+      />
 
       {active && category.booksList && (
         <div style={{

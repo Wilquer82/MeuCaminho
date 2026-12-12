@@ -7,6 +7,7 @@ const { checkDailyLimit, authRateLimiter } = require('../middleware/rateLimit');
 const { getSaoPauloDateKey, getSaoPauloDayRange, daysSinceEpoch } = require('../utils/dateKey');
 const { evaluateLessonCompletion, isCompletedToday } = require('../utils/lessonState');
 const { normalizeLessonTips } = require('../utils/lessonTip');
+const { fetchLessonPassage } = require('../utils/lessonPassage');
 const { addXp } = require('../utils/xp');
 const Lesson = require('../models/Lesson');
 const Progress = require('../models/Progress');
@@ -90,6 +91,50 @@ router.get('/today', auth, checkDailyLimit, async (req, res) => {
       // Concluída mas com XP faltante de gravação parcial: a Home deve
       // oferecer a conclusão/reparo em vez de esconder o botão.
       repairAvailable: state.repairAvailable
+    });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+// GET /api/lessons/:id/study — estudo da lição ANTES de concluir:
+// título/referência/dica + texto da passagem da fonte licenciada
+// (ARC 1911 via bible-api.com, ONBV via Midvash como fallback).
+// Tocar no cartão abre este estudo; concluir continua sendo o POST
+// /:id/complete, com a mesma idempotência/reparo de XP.
+router.get('/:id/study', auth, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Lição inválida. Atualize a tela e tente de novo.' });
+    }
+    const [lesson, user] = await Promise.all([
+      Lesson.findById(req.params.id),
+      User.findById(req.user._id)
+    ]);
+    if (!lesson) {
+      return res.status(404).json({ message: 'Lição não encontrada' });
+    }
+    if (!user) {
+      return res.status(404).json({ message: 'Usuário não encontrado' });
+    }
+    const [progress, evidence, passage] = await Promise.all([
+      Progress.findOne({ user: user._id, category: lesson.category }),
+      lessonXpEvidence(user._id, lesson._id),
+      fetchLessonPassage(lesson.reference)
+    ]);
+    const state = evaluateLessonCompletion({ user, lesson, progress, ...evidence });
+    const completedToday = isCompletedToday({
+      user,
+      completed: state.completed,
+      xpRefToday: evidence.xpRefToday,
+      progress
+    });
+    res.json({
+      ...normalizeLessonTips(lesson.toObject()),
+      completed: state.completed,
+      completedToday,
+      repairAvailable: state.repairAvailable,
+      passage
     });
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });

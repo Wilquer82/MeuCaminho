@@ -14,6 +14,7 @@ import {
 import XPProgress from '../components/Home/XPProgress';
 import StreakCounter from '../components/Home/StreakCounter';
 import DailyLessonCard from '../components/Home/DailyLessonCard';
+import LessonStudyModal from '../components/Home/LessonStudyModal';
 import DailyMissionBoard from '../components/Home/DailyMissionBoard';
 import MissionSelectionModal from '../components/UI/MissionSelectionModal';
 import DailyReminder from '../components/Home/DailyReminder';
@@ -31,6 +32,7 @@ export default function Home() {
   const [verseOfDay, setVerseOfDay] = useState(null);
   const [loadingVerse, setLoadingVerse] = useState(true);
   const [showMissionModal, setShowMissionModal] = useState(false);
+  const [studyLesson, setStudyLesson] = useState(null);
   const [shareFeedback, setShareFeedback] = useState(null);
 
   const handleShare = async (text) => {
@@ -116,11 +118,20 @@ export default function Home() {
     }
   };
 
-  const handleStartLesson = async () => {
-    if (completingLesson) return;
-    if (!getLessonStatus(todayLesson).canComplete) return;
+  // Tocar no cartão abre o estudo; concluir é o botão explícito de
+  // dentro do estudo. O snapshot congela a lição estudada mesmo que a
+  // Home recarregue e passe a exibir a próxima da trilha.
+  const handleOpenLessonStudy = () => {
+    if (!todayLesson || completingLesson) return;
+    setLessonFeedback(null);
+    setStudyLesson(todayLesson);
+  };
 
-    if (!getLessonId(todayLesson)) {
+  const handleCompleteLesson = async () => {
+    if (completingLesson || !studyLesson) return;
+    if (!getLessonStatus(studyLesson).canComplete) return;
+
+    if (!getLessonId(studyLesson)) {
       setLessonFeedback({
         type: 'error',
         message: 'Não consegui identificar esta lição. Atualize a tela e tente de novo.'
@@ -132,14 +143,14 @@ export default function Home() {
     setLessonFeedback({ type: 'loading', message: 'Concluindo lição...' });
 
     try {
-      const data = await completeLesson(api, todayLesson);
+      const data = await completeLesson(api, studyLesson);
       updateUser({
         xp: data.newXp,
         level: data.newLevel,
         streak: data.newStreak,
         bestStreak: data.bestStreak,
         dailyLessonsCompleted: data.dailyLessonsCompleted,
-        lessonsCompleted: appendCompletedLessonId(user?.lessonsCompleted, data.lessonId || getLessonId(todayLesson))
+        lessonsCompleted: appendCompletedLessonId(user?.lessonsCompleted, data.lessonId || getLessonId(studyLesson))
       });
       setLessonFeedback({
         type: 'success',
@@ -292,13 +303,25 @@ export default function Home() {
         </div>
         <DailyLessonCard
           lesson={todayLesson}
-          onStart={handleStartLesson}
+          onStart={handleOpenLessonStudy}
           loading={loadingLesson}
           completing={completingLesson}
           feedback={lessonFeedback}
           loadError={lessonLoadError}
           onRetryLoad={() => loadTodayLesson()}
           dailyGoalDone={lessonDoneToday}
+        />
+        <LessonStudyModal
+          lesson={studyLesson}
+          open={Boolean(studyLesson)}
+          onClose={() => setStudyLesson(null)}
+          onComplete={handleCompleteLesson}
+          completing={completingLesson}
+          feedback={lessonFeedback}
+          dailyGoalDone={lessonDoneToday}
+          onVideoWatched={(data) => {
+            if (data?.newXp != null) updateUser({ xp: data.newXp, level: data.newLevel });
+          }}
         />
       </div>
 

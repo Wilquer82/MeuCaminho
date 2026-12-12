@@ -68,7 +68,7 @@ test('appendCompletedLessonId não duplica a lição concluída', () => {
 test('getLessonStatus: pendente pode concluir, concluída hoje não, reparo pode', () => {
   const pending = getLessonStatus({ xpReward: 20 });
   assert.equal(pending.canComplete, true);
-  assert.match(pending.statusText, /Toque para concluir/);
+  assert.match(pending.statusText, /Toque para estudar/);
 
   const done = getLessonStatus({ xpReward: 20, completedToday: true });
   assert.equal(done.canComplete, false);
@@ -76,7 +76,7 @@ test('getLessonStatus: pendente pode concluir, concluída hoje não, reparo pode
 
   const repair = getLessonStatus({ xpReward: 20, completedToday: true, repairAvailable: true });
   assert.equal(repair.canComplete, true);
-  assert.match(repair.statusText, /receber \+20 XP/);
+  assert.match(repair.statusText, /estudar e receber \+20 XP/);
 });
 
 test('getLessonStatus: missão do dia cumprida, lição exibida é a próxima da trilha', () => {
@@ -90,7 +90,7 @@ test('getLessonStatus: missão do dia cumprida, lição exibida é a próxima da
 
   const pending = getLessonStatus({ xpReward: 20 }, { dailyGoalDone: false });
   assert.equal(pending.isNextLesson, false);
-  assert.match(pending.statusText, /Toque para concluir/);
+  assert.match(pending.statusText, /Toque para estudar/);
 
   const done = getLessonStatus(
     { xpReward: 20, completedToday: true },
