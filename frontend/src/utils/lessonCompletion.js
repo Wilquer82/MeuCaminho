@@ -68,11 +68,11 @@ export function getLessonStatus(lesson, { dailyGoalDone = false } = {}) {
   const canComplete = !completedToday || repairAvailable;
   const isNextLesson = Boolean(dailyGoalDone) && canComplete && !repairAvailable && !completedToday;
   const statusText = repairAvailable
-    ? `Toque para concluir e receber +${lesson?.xpReward ?? 20} XP`
+    ? `Toque para estudar e receber +${lesson?.xpReward ?? 20} XP ao concluir`
     : completedToday
       ? '✓ Lição de hoje concluída'
       : isNextLesson
-        ? `✓ Missão de hoje cumprida · Próxima lição da trilha — toque para continuar · +${lesson?.xpReward ?? 20} XP`
-        : `Toque para concluir · +${lesson?.xpReward ?? 20} XP`;
+        ? `✓ Missão de hoje cumprida · Próxima lição da trilha — toque para estudar · +${lesson?.xpReward ?? 20} XP`
+        : `Toque para estudar · +${lesson?.xpReward ?? 20} XP ao concluir`;
   return { completedToday, repairAvailable, canComplete, isNextLesson, statusText };
 }
