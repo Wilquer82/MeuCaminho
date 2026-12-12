@@ -169,7 +169,7 @@ const categories = [
   { id: 'evangelhos', name: 'Evangelhos', icon: '✨', color: '#0f766e', progress: 45, books: 'Mateus, Marcos, Lucas, João', booksList: categoryBooks.evangelhos },
   { id: 'cartas', name: 'Cartas & Atos', icon: '✉️', color: '#9a3412', progress: 15, books: 'Atos, Romanos a Judas · 22 livros', booksList: categoryBooks.cartas },
   { id: 'apocalipse', name: 'Apocalipse', icon: '📖', color: '#7c3aed', progress: 0, books: 'Apocalipse · 1 livro', booksList: categoryBooks.apocalipse },
-  { id: 'teologia', name: 'Teologia', icon: '🎓', color: 'var(--premium-text)', progress: 0, books: 'Doutrina a partir de João 1', booksList: categoryBooks.teologia }
+  { id: 'teologia', name: 'Teologia', icon: '🎓', color: 'var(--premium-text)', progress: 0, books: 'Trilha guiada · 7 lições a partir da passagem', booksList: categoryBooks.teologia }
 ];
 
 export default function Categories() {

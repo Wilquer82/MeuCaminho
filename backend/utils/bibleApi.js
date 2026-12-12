@@ -14,28 +14,16 @@
 const BIBLE_API_TRANSLATION = 'arc1911';
 const BIBLE_API_TRANSLATION_NAME = 'Almeida Revista e Corrigida (Lisboa, 1911) — domínio público';
 
-// Livros usados pelos catálogos (Review e estudo de palavra). IDs são os
-// da API parametrizada (USFM). Livro fora do mapa = erro honesto, sem chute.
-const BOOK_IDS = {
-  genesis: 'GEN',
-  judges: 'JDG',
-  ruth: 'RUT',
-  jeremiah: 'JER',
-  revelation: 'REV',
-  numbers: 'NUM',
-  psalms: 'PSA',
-  isaiah: 'ISA',
-  habakkuk: 'HAB',
-  matthew: 'MAT',
-  mark: 'MRK',
-  john: 'JHN',
-  acts: 'ACT',
-  romans: 'ROM',
-  '1 corinthians': '1CO',
-  ephesians: 'EPH',
-  philippians: 'PHP',
-  hebrews: 'HEB'
-};
+// Livros: mapa completo dos 66 (backend/data/books.js), slug do app ->
+// ID USFM da API parametrizada. Aliases com espaço mantêm compatibilidade
+// com as consultas já gravadas nos catálogos (ex.: '1 corinthians 13:13').
+const { BOOKS } = require('../data/books');
+const BOOK_IDS = Object.fromEntries(BOOKS.map((book) => [book.slug, book.usfm]));
+for (const book of BOOKS) {
+  const spaced = book.slug.replace(/^(\d)([a-z])/, '$1 $2');
+  if (spaced !== book.slug) BOOK_IDS[spaced] = book.usfm;
+}
+BOOK_IDS['song of solomon'] = 'SNG';
 
 // "psalms 136:1" | "genesis 1:1-5" | "psalms 23" (capítulo inteiro)
 function parseReferenceQuery(query) {

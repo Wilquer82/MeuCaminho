@@ -1,80 +1,75 @@
+// Espelho da trilha de Teologia (backend/data/lessons.js, categoria
+// teologia) para a vitrine dos Extras. O estudo completo, com passagem e
+// conclusão valendo XP, vive na tela de Teologia servida pela API.
 export const teologiaContent = [
   {
-    id: 'credo-apostolico',
-    title: 'Credo Apostólico',
-    summary: 'Resumo das crenças fundamentais da fé cristã.',
-    category: 'Teologia',
-    body: [
-      'Creio em Deus Pai Todo-Poderoso, criador do céu e da terra.',
-      'Creio em Jesus Cristo, seu único Filho, nosso Senhor, que foi concebido pelo Espírito Santo e nasceu da Virgem Maria.',
-      'Creio na sua paixão, morte e ressurreição, e na esperança da vida eterna.',
-      'Creio no Espírito Santo, na Igreja, na comunhão dos santos e na remissão dos pecados.'
-    ]
+    "id": "teologia-1",
+    "title": "o Verbo se fez carne",
+    "summary": "João 1:1-14 — toque para estudar a passagem.",
+    "category": "Teologia",
+    "body": [
+      "Quem é Jesus? O prólogo de João apresenta o Verbo eterno que se fez carne e habitou entre nós."
+    ],
+    "source": "Passagem: Almeida Revista e Corrigida (Lisboa, 1911) — domínio público"
   },
   {
-    id: 'trindade',
-    title: 'Trindade',
-    summary: 'O mistério da unidade de Deus em três pessoas.',
-    category: 'Teologia',
-    body: [
-      'O Deus da Bíblia é uno em essência e trino em pessoa: Pai, Filho e Espírito Santo.',
-      'A Trindade é um mistério revelado, mas não confundido em essência ou pessoa.',
-      'A fé cristã sustenta que Deus se revela em comunhão perfeita e amor eterno.'
-    ]
+    "id": "teologia-2",
+    "title": "Pai, Filho e Espírito Santo",
+    "summary": "Mateus 28:18-20 — toque para estudar a passagem.",
+    "category": "Teologia",
+    "body": [
+      "A grande comissão batiza em nome do Pai, do Filho e do Espírito Santo. Como a Bíblia fala de um só Deus em três pessoas?"
+    ],
+    "source": "Passagem: Almeida Revista e Corrigida (Lisboa, 1911) — domínio público"
   },
   {
-    id: 'salvacao',
-    title: 'Salvação',
-    summary: 'A graça de Deus e a obra redentora de Cristo.',
-    category: 'Teologia',
-    body: [
-      'A salvação é dom gratuito de Deus, acessível pela fé em Cristo.',
-      'A obra de Jesus na cruz e na ressurreição abre caminho para reconciliação, perdão e nova vida.',
-      'A resposta humana é receber essa graça com fé, arrependimento e transformação.'
-    ]
+    "id": "teologia-3",
+    "title": "graça que salva",
+    "summary": "Efésios 2:1-10 — toque para estudar a passagem.",
+    "category": "Teologia",
+    "body": [
+      "Mortos em ofensas, vivificados com Cristo: salvação pela graça, mediante a fé, para boas obras preparadas por Deus."
+    ],
+    "source": "Passagem: Almeida Revista e Corrigida (Lisboa, 1911) — domínio público"
   },
   {
-    id: 'biblia-e-inspiracao',
-    title: 'A Bíblia e a inspiração',
-    summary: 'Como a Escritura foi dada por Deus e preservada na história.',
-    category: 'Teologia',
-    body: [
-      'A Bíblia é a Palavra de Deus inspirada pelo Espírito Santo e escrita por homens usados por Ele.',
-      'Ela é a regra final de fé e prática para a vida cristã.',
-      'Sua autoridade não depende de cultura humana, mas da revelação divina.'
-    ]
+    "id": "teologia-4",
+    "title": "o que é a fé",
+    "summary": "Hebreus 11:1-6 — toque para estudar a passagem.",
+    "category": "Teologia",
+    "body": [
+      "A fé como certeza das coisas que se esperam e prova das que se não veem, na galeria dos que creram antes de ver."
+    ],
+    "source": "Passagem: Almeida Revista e Corrigida (Lisboa, 1911) — domínio público"
   },
   {
-    id: 'igreja',
-    title: 'Igreja e missão',
-    summary: 'O papel da comunidade cristã na missão de Deus.',
-    category: 'Teologia',
-    body: [
-      'A Igreja é o corpo de Cristo, chamada para anunciar o evangelho e discipular as nações.',
-      'Sua missão inclui adoração, ensino, serviço e testemunho.',
-      'O povo de Deus é chamado a viver em unidade e amor, refletindo a presença de Cristo.'
-    ]
+    "id": "teologia-5",
+    "title": "o Espírito Santo em Pentecostes",
+    "summary": "Atos 2:1-4 — toque para estudar a passagem.",
+    "category": "Teologia",
+    "body": [
+      "Vento, fogo e línguas: o Espírito Santo desce e a igreja nasce falando para todas as nações."
+    ],
+    "source": "Passagem: Almeida Revista e Corrigida (Lisboa, 1911) — domínio público"
   },
   {
-    id: 'graca',
-    title: 'Graça',
-    summary: 'Como a graça de Deus nos alcança e transforma.',
-    category: 'Teologia',
-    body: [
-      'A graça é o favor gratuito de Deus, não merecido por nós, mas ofertado em Cristo.',
-      'Ela não destrói a responsabilidade, mas nos leva à transformação por meio da fé.',
-      'Vivemos pela graça, crescemos pela graça e testemunhamos a graça.'
-    ]
+    "id": "teologia-6",
+    "title": "a igreja que persevera",
+    "summary": "Atos 2:42-47 — toque para estudar a passagem.",
+    "category": "Teologia",
+    "body": [
+      "Ensino, comunhão, partir do pão e orações: o retrato da primeira comunidade cristã."
+    ],
+    "source": "Passagem: Almeida Revista e Corrigida (Lisboa, 1911) — domínio público"
   },
   {
-    id: 'ferramenta-de-fe',
-    title: 'Fé e obediência',
-    summary: 'Fé não é apenas crença, mas caminhada em confiança.',
-    category: 'Teologia',
-    body: [
-      'A fé é confiança em Deus e na Sua Palavra, mesmo antes de ver o resultado completo.',
-      'A obediência prova a sinceridade da fé e fortalece a vida espiritual.',
-      'Cristo chama seu povo a viver em confiança, amor e ação.'
-    ]
+    "id": "teologia-7",
+    "title": "esperança na dor",
+    "summary": "Romanos 8:18-25 — toque para estudar a passagem.",
+    "category": "Teologia",
+    "body": [
+      "A criação geme e nós gememos, esperando a redenção: esperança que não se vê, mas se espera com paciência."
+    ],
+    "source": "Passagem: Almeida Revista e Corrigida (Lisboa, 1911) — domínio público"
   }
 ];

@@ -9,6 +9,7 @@ const BibleHistory = require('../models/BibleHistory');
 const User = require('../models/User');
 const { normalizeBookSlug } = require('../utils/slug');
 const { addXp } = require('../utils/xp');
+const { getCrossReferences } = require('../utils/crossReferences');
 
 // Minutos de leitura: o front mede o tempo na página do capítulo e envia
 // segundos inteiros (1–3600 por envio). Cada envio vira um ReadingSession;
@@ -284,6 +285,22 @@ router.post('/history', auth, async (req, res) => {
       { upsert: true, new: true }
     );
     res.json({ success: true, entry: historyToJson(entry) });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+
+// GET /api/bible/cross-references/:book/:chapter/:verse — passagens
+// relacionadas (OpenBible.info CC BY 4.0) com texto ARC 1911 rotulado,
+// para abrir dentro do app. Antes de /:book/:chapter para não colidir.
+router.get('/cross-references/:book/:chapter/:verse', auth, async (req, res) => {
+  try {
+    const data = await getCrossReferences(
+      normalizeBookSlug(req.params.book), req.params.chapter, req.params.verse
+    );
+    if (!data) return res.status(400).json({ message: 'Versículo inválido.' });
+    res.json(data);
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });
   }

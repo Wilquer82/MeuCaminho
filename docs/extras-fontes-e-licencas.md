@@ -45,9 +45,8 @@ contexto/léxico/reflexões autorais. XP inalterado: **+30 XP** por estudo.
 
 - **Sefaria**: textos com licenças variadas por obra; sem ganho claro para
   hebraico/grego bíblico em português neste escopo. Não usado.
-- **Referências cruzadas OpenBible.info (CC BY 4.0)**: dataset grande
-  (~340 mil relações); as passagens relacionadas dos estudos de palavra são
-  curadoria autoral enxuta. Fica como evolução futura com atribuição.
+- **Referências cruzadas OpenBible.info (CC BY 4.0)**: entrou na rodada
+  Extras profundidade 2 (ver seção 4 abaixo).
 - **ACF e traduções modernas protegidas**: não usadas (decisão ARC 1911 ×
   ACF segue pendente; devocionais rotulados só "Almeida").
 
@@ -66,3 +65,45 @@ produção por dois endereços errados, não por queda das fontes:
 Fontes e licenças não mudaram: Strong's domínio público na edição Open
 Scriptures CC-BY-SA (atribuição na tela) e ARC 1911 domínio público.
 Nenhum link de saída foi criado; a atribuição exibida é a dessas fontes.
+
+## 4. Referências cruzadas na leitura (Extras profundidade 2)
+
+- Fonte: **OpenBible.info Bible Cross References (CC BY 4.0)** — ~344 mil
+  relações versículo a versículo, vindas principalmente do Treasury of
+  Scripture Knowledge (domínio público) com votos da comunidade. Arquivo
+  TSV oficial redistribuído no GitHub (meichthys/bible_databases,
+  `cross_references.txt`, cabeçalho CC-BY no próprio arquivo).
+- Servir sem pesar o Render free: o backend busca o arquivo (~8 MB) uma
+  vez, indexa só as 8 melhores referências por versículo (votos
+  positivos) e cacheia por 7 dias; o texto das 5 primeiras vem da ARC
+  1911 (domínio público) com cache de 6h. Primeira chamada após deploy
+  leva alguns segundos (skeleton na tela); se a fonte cair sem cache, a
+  tela mostra indisponibilidade honesta, sem referência inventada.
+- UX: tocar num versículo → “Passagens relacionadas”; tocar numa
+  referência abre a passagem na Bíblia do app. Atribuição OpenBible.info
+  exibida em texto pequeno. Sem XP nesta função.
+
+## 5. Curiosidades com fonte e busca livre no Strong's
+
+- Curiosidades: catálogo autoral em que cada item nasce de passagem ARC
+  1911 (domínio público) e/ou palavra do Strong's/Open Scriptures
+  (CC-BY-SA), com fonte citada, aprofundamento, ligação para o Lexicon e
+  quiz de **+10 XP** uma única vez por curiosidade (idempotente, fonte
+  `curiosity`). Os textos antigos atribuídos a “Got Questions” e o mock
+  do frontend sem fonte verificável foram removidos.
+- Busca livre no Strong's: qualquer número H/G ou transliteração nos
+  mesmos dicionários Open Scriptures já licenciados (cache de 24h),
+  definição clássica dentro do app com atribuição. **Sem XP** fora do
+  catálogo, para não virar farm.
+
+## 6. Trilha de Teologia
+
+De 1 para **7 lições** na categoria `teologia` do catálogo de lições
+(João 1, Mateus 28, Efésios 2, Hebreus 11, Atos 2 ×2, Romanos 8),
+sincronizadas na inicialização do backend sem apagar progresso. Mesmo
+fluxo estudo-antes-de-concluir, passagem ARC 1911/ONBV rotulada, dica de
+grego com número Strong quando completa e **+20 XP** uma vez por lição.
+Estudo guiado a partir da passagem — doutrina apresentada como estudo e
+reflexão, não como fato fechado. A página antiga de unidades mock com
+paywall falso e XP por endpoint inexistente foi substituída pela trilha
+real.

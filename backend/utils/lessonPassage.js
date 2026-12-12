@@ -31,7 +31,10 @@ const BOOK_SLUGS = {
   joao: 'john',
   romanos: 'romans',
   '1 corintios': '1 corinthians',
-  apocalipse: 'revelation'
+  apocalipse: 'revelation',
+  efesios: 'ephesians',
+  atos: 'acts',
+  hebreus: 'hebrews'
 };
 
 function normalizeBookName(value) {
