@@ -1,0 +1,182 @@
+// Lógica pura da experiência de leitura (seleção, conforto, busca por
+// referência, áudio e anotações locais). Testável em node.
+export const HIGHLIGHT_COLORS = [
+  { id: 'yellow', label: 'Amarelo', background: 'rgba(250, 204, 21, .42)' },
+  { id: 'green', label: 'Verde', background: 'rgba(74, 222, 128, .38)' },
+  { id: 'blue', label: 'Azul', background: 'rgba(96, 165, 250, .38)' },
+  { id: 'pink', label: 'Rosa', background: 'rgba(244, 114, 182, .36)' },
+  { id: 'purple', label: 'Roxo', background: 'rgba(192, 132, 252, .38)' }
+];
+
+export const DEFAULT_READING_PREFS = {
+  fontSize: 18,
+  lineHeight: 1.75,
+  fontFamily: 'serif',
+  theme: 'auto'
+};
+
+export function normalizeReadingPrefs(value = {}) {
+  const fontSize = Math.min(26, Math.max(15, Number(value.fontSize) || DEFAULT_READING_PREFS.fontSize));
+  const lineHeight = Math.min(2.1, Math.max(1.45, Number(value.lineHeight) || DEFAULT_READING_PREFS.lineHeight));
+  return {
+    fontSize,
+    lineHeight: Math.round(lineHeight * 100) / 100,
+    fontFamily: value.fontFamily === 'sans' ? 'sans' : 'serif',
+    theme: ['auto', 'system', 'light', 'dark', 'sepia'].includes(value.theme) ? (value.theme === 'system' ? 'auto' : value.theme) : 'auto'
+  };
+}
+
+// Seleção sempre contígua: tocar num versículo começa; tocar em outro
+// expande/reduz o intervalo entre a âncora e ele; tocar de novo no único
+// selecionado limpa. Nunca gera seleção furada.
+export function toggleVerseSelection(selection, verse) {
+  const value = Math.floor(Number(verse));
+  if (!Number.isInteger(value) || value < 1) return null;
+  if (!selection) return { anchor: value, start: value, end: value };
+  if (selection.start === value && selection.end === value) return null;
+  const anchor = selection.anchor || selection.start;
+  return {
+    anchor,
+    start: Math.min(anchor, value),
+    end: Math.max(anchor, value)
+  };
+}
+
+export function selectionVerses(selection, verses = []) {
+  if (!selection) return [];
+  return verses.filter((item) => item.verse >= selection.start && item.verse <= selection.end);
+}
+
+export function selectionReference(bookName, chapter, selection) {
+  if (!selection) return `${bookName} ${chapter}`;
+  return selection.start === selection.end
+    ? `${bookName} ${chapter}:${selection.start}`
+    : `${bookName} ${chapter}:${selection.start}-${selection.end}`;
+}
+
+export function selectionShareText({ bookName, chapter, selection, verses = [], translationName }) {
+  const text = selectionVerses(selection, verses).map((item) => item.text).join(' ');
+  const ref = selectionReference(bookName, chapter, selection);
+  return translationName ? `"${text}"\n— ${ref} (${translationName})` : `"${text}"\n— ${ref}`;
+}
+
+function fold(value) {
+  return String(value || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+const BOOK_ALIASES = {
+  salmo: 'psalms', salmos: 'psalms', canticos: 'songofsolomon',
+  cantares: 'songofsolomon', atos: 'acts', apocalipse: 'revelation'
+};
+
+// "João 3:16", "joao 3 16", "1 Coríntios 13", "Salmos 23:1-6".
+export function parseBibleReference(query, books = []) {
+  const raw = String(query || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9:\-\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!raw) return null;
+  const match = raw.match(/^(.*?)\s+(\d{1,3})(?:\s*:\s*(\d{1,3})(?:\s*-\s*(\d{1,3}))?|\s+(\d{1,3}))?$/);
+  if (!match) return null;
+  const [, namePart, chapterRaw, verseRaw, verseEndRaw, spacedVerseRaw] = match;
+  const wanted = fold(namePart);
+  const aliasId = BOOK_ALIASES[wanted];
+  const book = books.find((item) => item.id === aliasId)
+    || books.find((item) => fold(item.name) === wanted)
+    || books.find((item) => fold(item.name).startsWith(wanted) && wanted.length >= 3);
+  if (!book) return null;
+  const chapter = Number(chapterRaw);
+  if (chapter < 1 || chapter > book.chapters) return null;
+  const verse = Number(verseRaw || spacedVerseRaw || 0) || null;
+  const verseEnd = Number(verseEndRaw || 0) || verse;
+  if (verse && (verse < 1 || verse > 200 || verseEnd < verse || verseEnd > 200)) return null;
+  return { bookId: book.id, bookName: book.name, chapter, verse, verseEnd };
+}
+
+export function annotationKey(item) {
+  return [item.bookId, item.chapter, item.verseStart, item.verseEnd].join(':');
+}
+
+// Une anotações da conta com a cópia local. A local pendente (criada
+// offline) vence até sincronizar; exclusões locais pendentes somem da
+// lista mas continuam na fila até o servidor confirmar.
+export function mergeAnnotations(remote = [], local = []) {
+  const byKey = new Map();
+  for (const item of remote) {
+    if (item?.bookId) byKey.set(annotationKey(item), { ...item, pending: false });
+  }
+  for (const item of local) {
+    if (!item?.bookId) continue;
+    const key = annotationKey(item);
+    if (item.deleted && item.pending) byKey.delete(key);
+    else if (!item.deleted) byKey.set(key, item);
+  }
+  return [...byKey.values()].sort((a, b) =>
+    String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+}
+
+export function annotationsForChapter(annotations = [], bookId, chapter) {
+  return annotations.filter((item) =>
+    item.bookId === bookId && Number(item.chapter) === Number(chapter) && !item.deleted);
+}
+
+export function highlightForVerse(annotations = [], verse) {
+  return annotations.find((item) =>
+    item.color && verse >= item.verseStart && verse <= item.verseEnd) || null;
+}
+
+export function pickPortugueseVoice(voices = []) {
+  return voices.find((voice) => /^pt[-_]BR/i.test(voice.lang || ''))
+    || voices.find((voice) => /^pt/i.test(voice.lang || ''))
+    || null;
+}
+
+// Um utterance por versículo: permite pausar/retomar e destacar o atual
+// sem depender de boundary events (frágeis entre navegadores).
+export function speechQueue(verses = [], reference = '') {
+  const queue = verses
+    .filter((item) => String(item.text || '').trim())
+    .map((item) => ({ verse: item.verse, text: String(item.text).trim() }));
+  if (reference && queue.length) queue.unshift({ verse: null, text: reference });
+  return queue;
+}
+
+export function adjacentChapter(books = [], bookId, chapter, direction) {
+  const index = books.findIndex((book) => book.id === bookId);
+  if (index < 0) return null;
+  const book = books[index];
+  const nextChapter = Number(chapter) + direction;
+  if (nextChapter >= 1 && nextChapter <= book.chapters) {
+    return { bookId: book.id, chapter: nextChapter };
+  }
+  const adjacent = books[index + direction];
+  if (!adjacent) return null;
+  return {
+    bookId: adjacent.id,
+    chapter: direction > 0 ? 1 : adjacent.chapters
+  };
+}
+
+// Catálogo honesto da leitura: só traduções já licenciadas/documentadas
+// no app. A fonte lista muitas outras (inclusive protegidas); elas não
+// entram no seletor nem na comparação.
+export const ARC1911_TRANSLATION = {
+  id: 'arc1911',
+  name: 'Almeida Revista e Corrigida (Lisboa, 1911)',
+  language: 'pt-BR'
+};
+
+export function licensedTranslations(translations = []) {
+  const allowed = translations.filter((version) => {
+    const id = String(version.id || '').toLowerCase();
+    const name = String(version.name || '');
+    return id === 'onbv' || id === 'arc1911' || /1819|1911/.test(id) || /1819|1911/.test(name);
+  });
+  const byId = new Map(allowed.map((version) => [version.id, version]));
+  if (!byId.has('onbv')) {
+    byId.set('onbv', { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' });
+  }
+  if (!byId.has('arc1911')) byId.set('arc1911', ARC1911_TRANSLATION);
+  return [...byId.values()].sort((a, b) => (a.id === 'onbv' ? -1 : b.id === 'onbv' ? 1 : a.name.localeCompare(b.name)));
+}

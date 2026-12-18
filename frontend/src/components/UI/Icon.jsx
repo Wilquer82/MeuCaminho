@@ -145,6 +145,19 @@ const paths = {
       <path d="M10 12h10M16.5 8l4 4-4 4" />
     </>
   ),
+  search: (<><circle cx="11" cy="11" r="6.5" /><path d="m16 16 5 5" /></>),
+  sliders: (<><path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="17" r="2" /></>),
+  star: <path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z" />,
+  copy: (<><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" transform="translate(2 1)" /></>),
+  note: (<><path d="M6 3.5h9L19 7.5v13H6v-17Z" /><path d="M15 3.5v4h4M9 12h6M9 15.5h6" /></>),
+  highlight: (<><path d="m14.5 4.5 5 5L10 19H5v-5l9.5-9.5Z" /><path d="m12.5 6.5 5 5M4 21h16" /></>),
+  columns: (<><rect x="4" y="4" width="7" height="16" rx="1.5" /><rect x="13" y="4" width="7" height="16" rx="1.5" /></>),
+  volume: (<><path d="M4 10v4h3.5L12 18V6l-4.5 4H4Z" /><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10" /></>),
+  pause: (<><path d="M8 5v14M16 5v14" /></>),
+  x: (<><path d="m6 6 12 12M18 6 6 18" /></>),
+  chevronLeft: <path d="m15 5-7 7 7 7" />,
+  link: (<><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5" /><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5" /></>),
+  trash: (<><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6" /></>),
   languages: (
     <>
       <path d="M4 6h9M8.5 4v2c0 3.4-2.2 6.8-4.5 8.5M6 9.5c1.2 2.4 3.4 4.6 6 5.8" />

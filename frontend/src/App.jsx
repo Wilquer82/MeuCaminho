@@ -30,6 +30,7 @@ import Premium from './pages/Premium';
 import Challenge from './pages/Challenge';
 import { Terms, Privacy } from './pages/Legal';
 import Bible from './pages/Bible';
+import ReadingPlans from './pages/ReadingPlans';
 
 // Componentes
 import PaywallModal from './components/Home/PaywallModal';
@@ -182,6 +183,7 @@ export default function App() {
         <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
         <Route path="/premium" element={<PrivateRoute><Premium /></PrivateRoute>} />
         <Route path="/bible" element={<PrivateRoute><Bible /></PrivateRoute>} />
+        <Route path="/planos" element={<PrivateRoute><ReadingPlans /></PrivateRoute>} />
 
         <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
       </Routes>

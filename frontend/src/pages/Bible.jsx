@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import {
@@ -26,6 +26,16 @@ import {
   HISTORY_DWELL_MS
 } from '../utils/bibleLibrary';
 import BibleProjectVideo from '../components/UI/BibleProjectVideo';
+import Icon from '../components/UI/Icon';
+import {
+  AnnotationsSheet, BookChapterSheet, CompareSheet, NoteSheet, ReadingSettingsSheet
+} from '../components/Bible/ReadingSheets';
+import {
+  HIGHLIGHT_COLORS, adjacentChapter, annotationsForChapter, highlightForVerse,
+  mergeAnnotations, normalizeReadingPrefs, parseBibleReference, pickPortugueseVoice,
+  licensedTranslations, selectionReference, selectionShareText, selectionVerses, speechQueue,
+  toggleVerseSelection
+} from '../utils/readingExperience';
 import { findVideoForReading } from '../data/bibleProjectVideos';
 import {
   pushCrossReferenceOrigin,
@@ -42,6 +52,8 @@ const VERSION_DB_NAME = 'meucaminho_bible_offline';
 const VERSION_DB_STORE = 'translations';
 const DOWNLOAD_PROGRESS_STORE = 'downloadProgress';
 const DOWNLOAD_PROGRESS_KEY = 'bible_download_progress';
+const ANNOTATIONS_KEY = 'meucaminho_bible_annotations';
+const READING_PREFS_KEY = 'meucaminho_reading_prefs';
 
 const OLD_TESTAMENT_BOOKS = new Set([
   'genesis', 'exodus', 'leviticus', 'numbers', 'deuteronomy',
@@ -288,6 +300,17 @@ function saveFavorites(favorites) {
   localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
 }
 
+function getLocalAnnotations() {
+  try { return JSON.parse(localStorage.getItem(ANNOTATIONS_KEY) || '[]'); } catch { return []; }
+}
+function saveLocalAnnotations(items) {
+  localStorage.setItem(ANNOTATIONS_KEY, JSON.stringify(items));
+}
+function getLocalReadingPrefs() {
+  try { return normalizeReadingPrefs(JSON.parse(localStorage.getItem(READING_PREFS_KEY) || '{}')); }
+  catch { return normalizeReadingPrefs(); }
+}
+
 function getLocalHistory() {
   try {
     return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
@@ -390,6 +413,23 @@ export default function Bible() {
   const [crossRefs, setCrossRefs] = useState(null); // { verse, loading, data, error }
   const [crossRefOriginStack, setCrossRefOriginStack] = useState([]);
   const [favorites, setFavorites] = useState(() => getFavorites());
+  const [selection, setSelection] = useState(null);
+  const [annotations, setAnnotations] = useState(() => getLocalAnnotations());
+  const [readingPrefs, setReadingPrefs] = useState(() => getLocalReadingPrefs());
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [annotationsOpen, setAnnotationsOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareItems, setCompareItems] = useState([]);
+  const [compareLoading, setCompareLoading] = useState(false);
+  const [compareError, setCompareError] = useState('');
+  const [showHighlightColors, setShowHighlightColors] = useState(false);
+  const [speechState, setSpeechState] = useState('idle'); // idle | playing | paused
+  const [speakingVerse, setSpeakingVerse] = useState(null);
+  const speechQueueRef = useRef([]);
+  const speechIndexRef = useRef(0);
+  const touchStartRef = useRef(null);
 
   // Minutos de leitura: marca quando o capítulo passa a ser exibido.
   // Ao concluir, os segundos vão junto no POST complete; ao trocar de
@@ -434,6 +474,8 @@ export default function Bible() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchFilter, setSearchFilter] = useState('all');
   const [showSearch, setShowSearch] = useState(false);
+  const [searchNotice, setSearchNotice] = useState('');
+  const searchTimerRef = useRef(null);
 
   // Verifica se há download parcial salvo ao mudar tradução
   useEffect(() => {
@@ -445,7 +487,7 @@ export default function Bible() {
     setHasPartialDownload(!!(progress?.completedChapters?.length));
   }
 
-  async function performSearch(query) {
+  async function performSearch(query, filter = searchFilter) {
     if (!query.trim() || query.length < 2) {
       setSearchResults([]);
       return;
@@ -453,6 +495,25 @@ export default function Bible() {
 
     setSearchLoading(true);
     setMessage('');
+    setSearchNotice('');
+    const reference = parseBibleReference(query, books);
+    if (reference) {
+      setSearchResults([{
+        bookId: reference.bookId, bookName: reference.bookName,
+        chapter: reference.chapter, verse: reference.verse || 1,
+        verseEnd: reference.verseEnd || reference.verse || 1,
+        text: 'Abrir esta passagem na leitura.',
+        testament: getTestament(reference.bookId),
+        reference: reference.verse
+          ? `${reference.bookName} ${reference.chapter}:${reference.verse}${reference.verseEnd > reference.verse ? `-${reference.verseEnd}` : ''}`
+          : `${reference.bookName} ${reference.chapter}`
+      }]);
+      setSearchLoading(false);
+      return;
+    }
+    const foldText = (value) => String(value || '').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const foldedQuery = foldText(query);
 
     try {
       const downloadedBooks = await listDownloadedBooks(translation);
@@ -465,7 +526,7 @@ export default function Bible() {
           const record = await getBookCache(translation, bookId);
           const chapters = record?.chapters || {};
           const testament = getTestament(bookId);
-          if (searchFilter !== 'all' && searchFilter !== testament) continue;
+          if (filter !== 'all' && filter !== testament) continue;
 
           const book = books.find(b => b.id === normalizeBookSlug(bookId));
           if (!book) continue;
@@ -474,7 +535,7 @@ export default function Bible() {
             if (!chapterData.verses) continue;
 
             for (const verse of chapterData.verses) {
-              if (verse.text && verse.text.toLowerCase().includes(query.toLowerCase())) {
+              if (verse.text && foldText(verse.text).includes(foldedQuery)) {
                 results.push({
                   bookId,
                   bookName: book.name,
@@ -490,7 +551,7 @@ export default function Bible() {
         }
       } else {
         // Fallback: search via API (limited to current book or first few books for performance)
-        setMessage('Busca offline indisponível. Baixe a tradução para buscar offline.');
+        setSearchNotice('Busca por palavra usa a tradução baixada neste aparelho. Baixe a tradução para buscar; referência como “João 3:16” funciona sem download.');
       }
 
       // Sort by book order (testament, then book index, then chapter, then verse)
@@ -505,7 +566,9 @@ export default function Bible() {
         return a.verse - b.verse;
       });
 
-      setSearchResults(results.slice(0, 100)); // Limit to 100 results
+      if (results.length > 100) setSearchNotice(`Mostrando os primeiros 100 de ${results.length} resultados na tradução baixada.`);
+      else if (downloadedBooks.length && downloadedBooks.length < books.length) setSearchNotice('Busca no download parcial salvo neste aparelho.');
+      setSearchResults(results.slice(0, 100));
     } catch (error) {
       setMessage('Erro ao realizar busca.');
       setSearchResults([]);
@@ -517,8 +580,9 @@ export default function Bible() {
   function handleSearchChange(event) {
     const value = event.target.value;
     setSearchQuery(value);
+    window.clearTimeout(searchTimerRef.current);
     if (value.length >= 2) {
-      performSearch(value);
+      searchTimerRef.current = window.setTimeout(() => performSearch(value), 250);
     } else {
       setSearchResults([]);
     }
@@ -527,7 +591,7 @@ export default function Bible() {
   function handleSearchFilterChange(filter) {
     setSearchFilter(filter);
     if (searchQuery.length >= 2) {
-      performSearch(searchQuery);
+      performSearch(searchQuery, filter);
     }
   }
 
@@ -549,29 +613,9 @@ export default function Bible() {
   }
 
   async function loadPublicTranslations() {
-    const fallbackList = [
-      { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' },
-      { id: 'ra', name: 'Almeida Revista e Atualizada', language: 'pt-BR' },
-      { id: 'acf', name: 'Almeida Corrigida Fiel', language: 'pt-BR' },
-      { id: 'ara', name: 'Almeida Revista e Atualizada (ARA)', language: 'pt-BR' },
-      { id: 'tb', name: 'Tradução Brasileira', language: 'pt-BR' },
-      { id: 'tbsi', name: 'Tradução Brasileira (TBSI)', language: 'pt-BR' },
-      { id: 'bb', name: 'Bíblia do Brasil', language: 'pt-BR' },
-      { id: 'blh', name: 'Bíblia Livre de Herança', language: 'pt-BR' },
-      { id: 'nvt', name: 'Nova Versão Transformadora', language: 'pt-BR' },
-      { id: 'rvr', name: 'Reina-Valera Revisada', language: 'pt-BR' },
-      { id: 'rv1960', name: 'Reina-Valera 1960', language: 'pt-BR' },
-      { id: 'vdl', name: 'Versão de Dom Lucas', language: 'pt-BR' },
-      { id: 'tr', name: 'Tradução de João Ferreira de Almeida', language: 'pt-BR' },
-      { id: 'pt', name: 'Português Tradicional', language: 'pt-BR' },
-      { id: 'jfa', name: 'João Ferreira de Almeida', language: 'pt-BR' },
-      { id: 'bpt', name: 'Bíblia Popular Traduzida', language: 'pt-BR' },
-      { id: 'bv', name: 'Bíblia Viva', language: 'pt-BR' },
-      { id: 'sbt', name: 'Sociedade Bíblica do Brasil', language: 'pt-BR' },
-      { id: 'capa', name: 'Capa da Bíblia', language: 'pt-BR' },
-      { id: 'gospel', name: 'Gospel Edition', language: 'pt-BR' },
-      { id: 'kjv', name: 'King James Version', language: 'en' }
-    ];
+    const fallbackList = licensedTranslations([
+      { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' }
+    ]);
 
     const candidateUrls = [
       'https://api.midvash.com/v1/versions?language=pt-BR',
@@ -601,7 +645,7 @@ export default function Bible() {
             acc[item.id] = item;
             return acc;
           }, {}));
-          return unique.length ? unique : fallbackList;
+          return licensedTranslations(unique);
         }
       } catch {
         // Continua para a próxima fonte.
@@ -627,14 +671,23 @@ export default function Bible() {
   useEffect(() => {
     setOfflineModeEnabled(localStorage.getItem(OFFLINE_MODE_KEY) === 'true');
     setSelectedVerse(null);
+    setSelection(null);
+    setShowHighlightColors(false);
+    stopSpeech();
   }, [translation, bookId, chapter]);
 
   // Ao voltar de uma referência cruzada, reseleciona o versículo de origem.
   useEffect(() => {
     if (!pendingVerseRef.current || !reading?.verses) return;
-    const verse = reading.verses.find((item) => item.verse === pendingVerseRef.current);
+    const pending = typeof pendingVerseRef.current === 'object'
+      ? pendingVerseRef.current
+      : { start: pendingVerseRef.current, end: pendingVerseRef.current };
+    const verse = reading.verses.find((item) => item.verse === pending.start);
     if (verse && isReadingForPosition(reading, { translation, bookId, chapter })) {
+      const end = Math.max(pending.start, Math.min(pending.end || pending.start,
+        reading.verses[reading.verses.length - 1]?.verse || pending.start));
       setSelectedVerse(verse);
+      setSelection({ anchor: pending.start, start: pending.start, end });
       pendingVerseRef.current = null;
     }
   }, [reading, translation, bookId, chapter]);
@@ -687,7 +740,7 @@ export default function Bible() {
       api.get('/bible/translations').then(response => response.data).catch(loadPublicTranslations)
     ])
       .then(([data, versionData]) => {
-        setTranslations(versionData);
+        setTranslations(licensedTranslations(versionData));
         setBooks(data);
         // Livro+capítulo resolvidos juntos (URL > última posição >
         // estado atual). Antes, sem ?book= válido, forçava o primeiro
@@ -763,6 +816,40 @@ export default function Bible() {
       }
     })();
     return () => { active = false; };
+  }, []);
+
+
+  useEffect(() => {
+    let active = true;
+    async function loadAnnotationsAndPrefs() {
+      try {
+        const [{ data: remoteAnnotations }, { data: remotePrefs }] = await Promise.all([
+          api.get('/bible/annotations', { params: { limit: 100 } }),
+          api.get('/bible/reading-preferences')
+        ]);
+        if (!active) return;
+        const local = getLocalAnnotations();
+        const merged = mergeAnnotations(remoteAnnotations.annotations || remoteAnnotations, local);
+        persistAnnotations(merged);
+        for (const item of local.filter((entry) => entry.pending)) {
+          // Fila offline: tenta sincronizar sem apagar a cópia local.
+          // eslint-disable-next-line no-await-in-loop
+          await syncAnnotation(item);
+        }
+        if (remotePrefs?.preferences && !remotePrefs.isDefault) {
+          const normalized = normalizeReadingPrefs(remotePrefs.preferences);
+          setReadingPrefs(normalized);
+          localStorage.setItem(READING_PREFS_KEY, JSON.stringify(normalized));
+        }
+      } catch {
+        // Offline: destaques, notas e ajustes locais continuam valendo.
+      }
+    }
+    loadAnnotationsAndPrefs();
+    const onOnline = () => loadAnnotationsAndPrefs();
+    window.addEventListener('online', onOnline);
+    return () => { active = false; window.removeEventListener('online', onOnline); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectedBook = books.find(book => book.id === bookId);
@@ -864,6 +951,239 @@ export default function Bible() {
   }
 
 
+
+  const chapterAnnotations = annotationsForChapter(annotations, bookId, chapter);
+  const selectedText = selectionShareText({
+    bookName: selectedBook?.name || bookId, chapter, selection,
+    verses: reading?.verses || [], translationName: reading?.translationName
+  });
+  const selectedReference = selectionReference(selectedBook?.name || bookId, chapter, selection);
+  const existingAnnotation = selection
+    ? chapterAnnotations.find((item) => item.verseStart === selection.start && item.verseEnd === selection.end)
+    : null;
+  const existingNote = existingAnnotation?.note ? existingAnnotation : null;
+  const existingHighlight = existingAnnotation?.color ? existingAnnotation : null;
+
+  function persistAnnotations(next) {
+    setAnnotations(next);
+    saveLocalAnnotations(next);
+  }
+
+  async function syncAnnotation(item) {
+    try {
+      if (item.deleted) {
+        if (item.id) await api.delete(`/bible/annotations/${item.id}`);
+        // Sem id, nunca chegou ao servidor: basta purgar a cópia local.
+        persistAnnotations(getLocalAnnotations().filter((entry) =>
+          !(entry.bookId === item.bookId
+            && entry.chapter === item.chapter && entry.verseStart === item.verseStart
+            && entry.verseEnd === item.verseEnd)));
+        return true;
+      }
+      const { data } = await api.post('/bible/annotations', item);
+      const saved = data.annotation || data;
+      persistAnnotations(mergeAnnotations([saved], getLocalAnnotations().map((entry) =>
+        entry.bookId === item.bookId && entry.chapter === item.chapter
+          && entry.verseStart === item.verseStart && entry.verseEnd === item.verseEnd
+          ? { ...entry, ...saved, pending: false } : entry)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function saveAnnotation(kind, extra = {}) {
+    if (!selection || !selectedBook || !reading) return;
+    if (!isReadingForPosition(reading, { translation, bookId, chapter })) {
+      setMessage('Aguarde o capítulo carregar para anotar.');
+      return;
+    }
+    const item = {
+      id: existingAnnotation?.id,
+      translation, bookId, bookName: selectedBook.name, chapter,
+      verseStart: selection.start, verseEnd: selection.end,
+      text: selectionVerses(selection, reading.verses).map((verse) => verse.text).join(' ').slice(0, 2000),
+      color: kind === 'highlight' ? extra.color : (existingAnnotation?.color || null),
+      note: kind === 'note' ? extra.note : (existingAnnotation?.note || ''),
+      pending: true,
+      updatedAt: new Date().toISOString()
+    };
+    const withoutSame = annotations.filter((entry) => !(
+      entry.bookId === bookId && entry.chapter === chapter
+      && entry.verseStart === selection.start && entry.verseEnd === selection.end));
+    persistAnnotations([item, ...withoutSame]);
+    const synced = await syncAnnotation(item);
+    setMessage(synced
+      ? (kind === 'note' ? 'Nota salva.' : 'Destaque salvo.')
+      : 'Salvo neste aparelho. Sincroniza quando houver conexão.');
+  }
+
+  async function deleteAnnotation(item, part) {
+    const remaining = {
+      ...item,
+      color: part === 'highlight' ? null : item.color,
+      note: part === 'note' ? '' : item.note,
+      pending: true,
+      updatedAt: new Date().toISOString()
+    };
+    if (remaining.color || remaining.note) {
+      persistAnnotations([remaining, ...annotations.filter((entry) => entry !== item)]);
+      const synced = await syncAnnotation(remaining);
+      setMessage(synced ? 'Anotação atualizada.' : 'Atualizada neste aparelho. Sincroniza quando houver conexão.');
+      return;
+    }
+    const pendingDelete = { ...item, deleted: true, pending: true, updatedAt: new Date().toISOString() };
+    persistAnnotations([pendingDelete, ...annotations.filter((entry) => entry !== item)]);
+    const synced = await syncAnnotation(pendingDelete);
+    setMessage(synced ? 'Anotação removida.' : 'Removida neste aparelho. Sincroniza quando houver conexão.');
+  }
+
+  async function updateReadingPrefs(nextPrefs) {
+    const normalized = normalizeReadingPrefs(nextPrefs);
+    setReadingPrefs(normalized);
+    localStorage.setItem(READING_PREFS_KEY, JSON.stringify(normalized));
+    try { await api.put('/bible/reading-preferences', { ...normalized, theme: normalized.theme === 'auto' ? 'system' : normalized.theme }); } catch { /* aparelho guarda */ }
+  }
+
+  function handleVerseTap(verse) {
+    const next = toggleVerseSelection(selection, verse.verse);
+    setSelection(next);
+    setSelectedVerse(next ? verse : null);
+    setShowHighlightColors(false);
+    if (!next) setCrossRefs(null);
+  }
+
+  async function copySelection() {
+    try {
+      await navigator.clipboard.writeText(selectedText);
+      setMessage('Seleção copiada.');
+    } catch { setMessage('Não foi possível copiar neste aparelho.'); }
+  }
+
+  async function shareSelection() {
+    try {
+      if (navigator.share) await navigator.share({ title: selectedReference, text: selectedText });
+      else await copySelection();
+    } catch { /* cancelado */ }
+  }
+
+  async function favoriteSelection() {
+    const verses = selectionVerses(selection, reading?.verses || []);
+    // Favoritar a seleção nunca desfavorita quem já era favorito.
+    const missing = verses.filter((verse) => !favorites.some((item) =>
+      item.key === makeFavoriteKey({ translation, bookId, chapter, verse: verse.verse })));
+    if (!missing.length) {
+      setMessage(verses.length === 1 ? 'Versículo já é favorito.' : 'Seleção já está nos favoritos.');
+      return;
+    }
+    for (const verse of missing) {
+      // eslint-disable-next-line no-await-in-loop
+      await toggleFavorite(verse);
+    }
+  }
+
+  async function compareSelection() {
+    if (!selection || !selectedBook) return;
+    setCompareOpen(true);
+    setCompareLoading(true);
+    setCompareError('');
+    const others = translations.filter((item) => item.id !== translation).slice(0, 3);
+    const current = {
+      translation, translationName: reading?.translationName || translation.toUpperCase(),
+      verses: selectionVerses(selection, reading?.verses || [])
+    };
+    try {
+      const loaded = await Promise.all(others.map(async (version) => {
+        try {
+          const cache = await getBookCache(version.id, bookId);
+          const cached = cache?.chapters?.[chapter];
+          if (cached?.verses?.length) {
+            return {
+              translation: version.id,
+              translationName: cached.translationName || version.name,
+              verses: cached.verses.filter((verse) => verse.verse >= selection.start && verse.verse <= selection.end)
+            };
+          }
+          const { data } = await api.get(`/bible/${bookId}/${chapter}`, { params: { translation: version.id } });
+          return {
+            translation: version.id,
+            translationName: data.translationName || version.name,
+            verses: (data.verses || []).filter((verse) => verse.verse >= selection.start && verse.verse <= selection.end)
+          };
+        } catch {
+          return { translation: version.id, translationName: version.name, verses: [] };
+        }
+      }));
+      setCompareItems([current, ...loaded]);
+      if (!loaded.some((item) => item.verses.length)) {
+        setCompareError('As outras traduções do catálogo não responderam agora. A tradução atual continua exibida.');
+      }
+    } finally {
+      setCompareLoading(false);
+    }
+  }
+
+  function stopSpeech() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    speechQueueRef.current = [];
+    speechIndexRef.current = 0;
+    setSpeechState('idle');
+    setSpeakingVerse(null);
+  }
+
+  function speakNext() {
+    const queue = speechQueueRef.current;
+    const item = queue[speechIndexRef.current];
+    if (!item) { stopSpeech(); return; }
+    const utterance = new SpeechSynthesisUtterance(item.text);
+    const voice = pickPortugueseVoice(window.speechSynthesis.getVoices());
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice?.lang || 'pt-BR';
+    utterance.rate = 0.95;
+    utterance.onstart = () => setSpeakingVerse(item.verse);
+    utterance.onend = () => { speechIndexRef.current += 1; speakNext(); };
+    utterance.onerror = () => { speechIndexRef.current += 1; speakNext(); };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function toggleSpeech() {
+    if (!('speechSynthesis' in window)) {
+      setMessage('Este aparelho não oferece leitura em voz alta no navegador.');
+      return;
+    }
+    if (speechState === 'playing') {
+      window.speechSynthesis.pause();
+      setSpeechState('paused');
+      return;
+    }
+    if (speechState === 'paused') {
+      window.speechSynthesis.resume();
+      setSpeechState('playing');
+      return;
+    }
+    const voice = pickPortugueseVoice(window.speechSynthesis.getVoices());
+    if (!voice) {
+      setMessage('Nenhuma voz em português foi encontrada neste aparelho. A leitura em voz alta não foi iniciada.');
+      return;
+    }
+    speechQueueRef.current = speechQueue(reading?.verses || [], reading?.reference || '');
+    speechIndexRef.current = 0;
+    setSpeechState('playing');
+    speakNext();
+  }
+
+  useEffect(() => () => {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }, []);
+
+  function goToAdjacent(direction) {
+    const target = adjacentChapter(books, bookId, chapter, direction);
+    if (!target) return;
+    setBookId(target.bookId);
+    setChapter(target.chapter);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   // Referências cruzadas do versículo selecionado (OpenBible.info CC BY
   // 4.0 via backend, texto ARC 1911 rotulado): tudo dentro do app; tocar
   // numa referência abre a passagem na Bíblia daqui.
@@ -895,6 +1215,7 @@ export default function Bible() {
     }));
     setCrossRefs(null);
     setSelectedVerse(null);
+    setSelection(null);
     setBookId(ref.bookId);
     setChapter(ref.chapter);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1139,11 +1460,36 @@ export default function Bible() {
   if (loading) return <div style={{ padding: 24 }}>Carregando Bíblia...</div>;
 
   return (
-    <main style={{ padding: '16px 18px 100px' }} className="fade-in">
+    <main style={{ padding: selection ? '16px 18px 260px' : '16px 18px 100px' }} className="fade-in">
       <div style={{ marginBottom: 18 }}>
         <p style={{ color: 'var(--accent)', fontSize: 11, fontWeight: 700, letterSpacing: '.08em', marginBottom: 4 }}>LEITURA DIÁRIA</p>
         <h1 style={{ fontSize: 24, margin: 0 }}>Bíblia</h1>
-        <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 6 }}>Leia um capítulo e ganhe XP ao concluir.</p>
+        <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 6 }}>Toque num versículo para destacar, anotar, comparar e compartilhar.</p>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }} aria-label="Ferramentas de leitura">
+        <button type="button" className="reading-tool-button" onClick={() => setPickerOpen(true)}>
+          <Icon name="book" size={18} /> {selectedBook?.name || 'Livro'} {chapter}
+        </button>
+        <button type="button" className="reading-tool-button" onClick={() => setShowSearch((value) => !value)} aria-expanded={showSearch}>
+          <Icon name="search" size={18} /> Buscar
+        </button>
+        <button type="button" className="reading-tool-button" onClick={toggleSpeech} aria-pressed={speechState !== 'idle'}>
+          <Icon name={speechState === 'playing' ? 'pause' : 'volume'} size={18} />
+          {speechState === 'playing' ? 'Pausar' : speechState === 'paused' ? 'Continuar' : 'Ouvir'}
+        </button>
+        {speechState !== 'idle' && (
+          <button type="button" className="reading-tool-button" onClick={stopSpeech}>Parar áudio</button>
+        )}
+        <button type="button" className="reading-tool-button" onClick={() => setAnnotationsOpen(true)}>
+          <Icon name="highlight" size={18} /> Destaques e notas
+        </button>
+        <Link to="/planos" className="reading-tool-button">
+          <Icon name="calendar" size={18} /> Planos
+        </Link>
+        <button type="button" className="reading-tool-button" onClick={() => setSettingsOpen(true)}>
+          <Icon name="sliders" size={18} /> Ajustes
+        </button>
       </div>
 
       {/* Traduções já baixadas neste aparelho (visível ao entrar) */}
@@ -1256,11 +1602,9 @@ export default function Bible() {
         )}
       </section>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px', gap: 8, marginBottom: 16 }}>
-        <select value={bookId} onChange={event => { setBookId(event.target.value); setChapter(1); }} style={fieldStyle}>
-          {books.map(book => <option key={book.id} value={book.id}>{book.name}</option>)}
-        </select>
-        <select value={translation} onChange={event => setTranslation(event.target.value)} style={{ ...fieldStyle, gridColumn: '1 / -1' }}>
+      <label style={{ display: 'grid', gap: 6, marginBottom: 16, fontSize: 13, fontWeight: 800 }}>
+        Tradução
+        <select value={translation} onChange={event => setTranslation(event.target.value)} style={fieldStyle} aria-label="Tradução da Bíblia">
           {translations.map(version => {
             const suffix = translationOfflineSuffix(downloadedInfo[version.id]);
             return (
@@ -1270,12 +1614,7 @@ export default function Bible() {
             );
           })}
         </select>
-        <select value={chapter} onChange={event => setChapter(Number(event.target.value))} style={{ ...fieldStyle, gridColumn: '1 / -1' }}>
-          {Array.from({ length: selectedBook?.chapters || 1 }, (_, index) => (
-            <option key={index + 1} value={index + 1}>Cap. {index + 1}</option>
-          ))}
-        </select>
-      </div>
+      </label>
 
       {currentVersionIsOffline && (
         <div style={{
@@ -1400,7 +1739,7 @@ export default function Bible() {
             <div style={{ display: 'flex', gap: 8 }}>
               <input
                 type="text"
-                placeholder="Digite um termo para buscar (mín. 2 caracteres)"
+                placeholder="Palavra ou referência, ex.: João 3:16"
                 value={searchQuery}
                 onChange={handleSearchChange}
                 style={{
@@ -1456,6 +1795,7 @@ export default function Bible() {
               ))}
             </div>
 
+            {searchNotice && <p role="status" style={{ color: 'var(--muted)', fontSize: 13, lineHeight: 1.6, margin: 0 }}>{searchNotice}</p>}
             {searchLoading && (
               <div style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 13, padding: '16px' }}>
                 Buscando...
@@ -1469,6 +1809,7 @@ export default function Bible() {
                     key={`${result.bookId}-${result.chapter}-${result.verse}-${index}`}
                     type="button"
                     onClick={() => {
+                      pendingVerseRef.current = { start: result.verse, end: result.verseEnd || result.verse };
                       setBookId(result.bookId);
                       setChapter(result.chapter);
                       setShowSearch(false);
@@ -1525,7 +1866,18 @@ export default function Bible() {
         <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)' }}>Carregando capítulo...</div>
       ) : reading && (
         <>
-          <section style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 18 }}>
+          <section
+            className="reading-surface"
+            data-reading-theme={readingPrefs.theme === 'auto' ? undefined : readingPrefs.theme}
+            onTouchStart={(event) => { touchStartRef.current = event.touches[0]?.clientX ?? null; }}
+            onTouchEnd={(event) => {
+              const start = touchStartRef.current;
+              const end = event.changedTouches[0]?.clientX;
+              touchStartRef.current = null;
+              if (start == null || end == null || Math.abs(end - start) < 70) return;
+              goToAdjacent(end < start ? 1 : -1);
+            }}
+          >
             {crossRefOriginStack.length > 0 && (
               <button
                 type="button"
@@ -1559,6 +1911,14 @@ export default function Bible() {
                 </div>
               </div>
             )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+              <button type="button" className="reading-tool-button" onClick={() => goToAdjacent(-1)} disabled={!adjacentChapter(books, bookId, chapter, -1)}>
+                <Icon name="chevronLeft" size={18} /> Anterior
+              </button>
+              <button type="button" className="reading-tool-button" onClick={() => goToAdjacent(1)} disabled={!adjacentChapter(books, bookId, chapter, 1)}>
+                Próximo <Icon name="chevronRight" size={18} />
+              </button>
+            </div>
             {findVideoForReading(bookId, chapter) && (
               <div style={{ marginBottom: 16 }}>
                 <BibleProjectVideo
@@ -1568,63 +1928,50 @@ export default function Bible() {
                 />
               </div>
             )}
-            <div style={{ display: 'grid', gap: 14 }}>
+            <div
+              style={{
+                fontFamily: readingPrefs.fontFamily === 'serif' ? 'Georgia, serif' : "'IBM Plex Sans', sans-serif",
+                fontSize: readingPrefs.fontSize,
+                lineHeight: readingPrefs.lineHeight
+              }}
+              aria-label={`${reading.reference}, ${reading.translationName}. Toque num versículo para selecionar; toque em outro para selecionar o intervalo.`}
+            >
               {reading.verses.map(verse => {
                 const isFavorite = favorites.some(item => item.key === makeFavoriteKey({ translation, bookId, chapter, verse: verse.verse }));
-                const isSelected = selectedVerse?.verse === verse.verse;
+                const isSelected = selection && verse.verse >= selection.start && verse.verse <= selection.end;
+                const highlight = highlightForVerse(chapterAnnotations, verse.verse);
+                const hasNote = chapterAnnotations.some((item) => item.note
+                  && verse.verse >= item.verseStart && verse.verse <= item.verseEnd);
+                const highlightColor = HIGHLIGHT_COLORS.find((color) => color.id === highlight?.color);
 
                 return (
-                  <div key={verse.verse} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                    <div style={{ minWidth: 22, paddingTop: 2 }}>
-                      <sup style={{ color: 'var(--accent)', fontFamily: 'IBM Plex Sans, sans-serif', fontWeight: 700 }}>{verse.verse}</sup>
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <p
-                        onClick={() => setSelectedVerse(isSelected ? null : verse)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault();
-                            setSelectedVerse(isSelected ? null : verse);
-                          }
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        style={{
-                          fontFamily: 'Georgia, serif',
-                          fontSize: 16,
-                          lineHeight: 1.65,
-                          margin: 0,
-                          background: isFavorite ? 'rgba(245, 158, 11, .22)' : isSelected ? 'var(--accent-soft)' : 'transparent',
-                          borderRadius: 8,
-                          padding: isFavorite || isSelected ? '4px 8px' : '0',
-                          cursor: 'pointer',
-                          outline: 'none'
-                        }}
-                      >
-                        {isFavorite ? '★ ' : ''}{verse.text}
-                      </p>
-                      {isSelected && (
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-                          <button type="button" onClick={() => toggleFavorite(verse)} style={verseActionStyle}>
-                            {isFavorite ? '★ Desfavoritar' : '☆ Favoritar'}
-                          </button>
-                          <button type="button" onClick={() => copyVerse(verse)} style={verseActionStyle}>
-                            Copiar
-                          </button>
-                          <button type="button" onClick={() => shareVerse(verse)} style={verseActionStyle}>
-                            Compartilhar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleCrossReferences(verse)}
-                            aria-expanded={crossRefs?.verse === verse.verse}
-                            style={verseActionStyle}
-                          >
-                            Passagens relacionadas
-                          </button>
-                        </div>
-                      )}
-                      {isSelected && crossRefs?.verse === verse.verse && (
+                  <div key={verse.verse}>
+                    <button
+                      type="button"
+                      className="reading-verse"
+                      data-selected={isSelected ? 'true' : 'false'}
+                      data-speaking={speakingVerse === verse.verse ? 'true' : 'false'}
+                      aria-pressed={Boolean(isSelected)}
+                      aria-label={`${selectedBook?.name || ''} ${chapter}:${verse.verse}. ${verse.text}`}
+                      onClick={() => handleVerseTap(verse)}
+                    >
+                      <span className="reading-verse-number" aria-hidden="true">{verse.verse}</span>
+                      <span>
+                        <span
+                          className="reading-verse-text"
+                          style={highlightColor ? { background: highlightColor.background } : undefined}
+                        >
+                          {verse.text}
+                        </span>
+                        {(isFavorite || hasNote) && (
+                          <span className="reading-verse-marks" aria-hidden="true">
+                            {isFavorite && <Icon name="star" size={15} />}
+                            {hasNote && <Icon name="note" size={15} />}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                      {crossRefs?.verse === verse.verse && (
                         <div style={{
                           marginTop: 10, border: '1px solid var(--border)', borderRadius: 14,
                           padding: 12, background: 'var(--bg)'
@@ -1695,7 +2042,6 @@ export default function Bible() {
                           )}
                         </div>
                       )}
-                    </div>
                   </div>
                 );
               })}
@@ -1705,12 +2051,103 @@ export default function Bible() {
             <button type="button" onClick={completeReading} disabled={reading.completed} style={{ ...buttonStyle, flex: 1, opacity: reading.completed ? .6 : 1 }}>
               {reading.completed ? 'Leitura concluída' : 'Concluir leitura e ganhar XP'}
             </button>
-            <button type="button" onClick={goToNextChapter} style={{ ...buttonStyle, flex: 1, background: 'var(--accent2-text)' }}>
+            <button type="button" onClick={() => goToAdjacent(1)} disabled={!adjacentChapter(books, bookId, chapter, 1)} style={{ ...buttonStyle, flex: 1, background: 'var(--accent2-text)' }}>
               Próximo capítulo
             </button>
           </div>
         </>
       )}
+
+
+      {selection && reading && (
+        <div className="verse-action-bar" role="toolbar" aria-label={`Ações para ${selectedReference}`}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <strong style={{ fontSize: 14 }}>{selectedReference}</strong>
+            <button type="button" className="reading-tool-button" onClick={() => { setSelection(null); setSelectedVerse(null); setCrossRefs(null); }} aria-label="Limpar seleção">
+              <Icon name="x" size={17} /> Limpar
+            </button>
+          </div>
+          {showHighlightColors && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }} aria-label="Cores do destaque">
+              {HIGHLIGHT_COLORS.map((color) => (
+                <button
+                  key={color.id} type="button" className="highlight-swatch"
+                  aria-label={`Destacar em ${color.label}`}
+                  aria-pressed={existingHighlight?.color === color.id}
+                  style={{ background: color.background }}
+                  onClick={() => saveAnnotation('highlight', { color: color.id })}
+                />
+              ))}
+              {existingHighlight && (
+                <button type="button" className="reading-tool-button" onClick={() => deleteAnnotation(existingHighlight, 'highlight')}>
+                  Remover destaque
+                </button>
+              )}
+            </div>
+          )}
+          <div className="verse-action-grid">
+            <button type="button" className="verse-action-button" aria-expanded={showHighlightColors} onClick={() => setShowHighlightColors((value) => !value)}>
+              <Icon name="highlight" size={21} /> Destacar
+            </button>
+            <button type="button" className="verse-action-button" onClick={favoriteSelection}>
+              <Icon name="star" size={21} /> Favoritar
+            </button>
+            <button type="button" className="verse-action-button" onClick={() => setNoteOpen(true)}>
+              <Icon name="note" size={21} /> {existingNote ? 'Editar nota' : 'Nota'}
+            </button>
+            <button type="button" className="verse-action-button" onClick={copySelection}>
+              <Icon name="copy" size={21} /> Copiar
+            </button>
+            <button type="button" className="verse-action-button" onClick={shareSelection}>
+              <Icon name="share" size={21} /> Compartilhar
+            </button>
+            <button type="button" className="verse-action-button" onClick={compareSelection}>
+              <Icon name="columns" size={21} /> Comparar
+            </button>
+            <button
+              type="button" className="verse-action-button"
+              aria-expanded={crossRefs?.verse === selection.start}
+              onClick={() => toggleCrossReferences(reading.verses.find((verse) => verse.verse === selection.start) || { verse: selection.start })}
+            >
+              <Icon name="link" size={21} /> Relacionadas
+            </button>
+            <button type="button" className="verse-action-button" onClick={() => setAnnotationsOpen(true)}>
+              <Icon name="scroll" size={21} /> Meus itens
+            </button>
+          </div>
+        </div>
+      )}
+
+      <ReadingSettingsSheet
+        open={settingsOpen} prefs={readingPrefs}
+        onChange={updateReadingPrefs} onClose={() => setSettingsOpen(false)}
+      />
+      <BookChapterSheet
+        open={pickerOpen} books={books} bookId={bookId} chapter={chapter}
+        onSelect={(nextBookId, nextChapter) => { setBookId(nextBookId); setChapter(nextChapter); window.scrollTo({ top: 0 }); }}
+        onClose={() => setPickerOpen(false)}
+      />
+      <NoteSheet
+        open={noteOpen} reference={selectedReference} initialText={existingNote?.note || ''}
+        onSave={async (note) => { await saveAnnotation('note', { note }); setNoteOpen(false); }}
+        onDelete={async () => { if (existingNote) await deleteAnnotation(existingNote, 'note'); setNoteOpen(false); }}
+        onClose={() => setNoteOpen(false)}
+      />
+      <CompareSheet
+        open={compareOpen} reference={selectedReference} items={compareItems}
+        loading={compareLoading} error={compareError} onClose={() => setCompareOpen(false)}
+      />
+      <AnnotationsSheet
+        open={annotationsOpen} favorites={favorites}
+        annotations={annotations.filter((item) => !item.deleted)}
+        onOpen={(item) => {
+          pendingVerseRef.current = { start: item.verse || item.verseStart, end: item.verseEnd || item.verse || item.verseStart };
+          openBibleRef({ translation: item.translation, bookId: item.bookId, chapter: item.chapter });
+        }}
+        onRemoveFavorite={removeFavorite}
+        onDeleteAnnotation={deleteAnnotation}
+        onClose={() => setAnnotationsOpen(false)}
+      />
 
       {message && <p style={{ color: message.startsWith('+') ? 'var(--success-text)' : 'var(--danger)', fontSize: 13, textAlign: 'center', marginTop: 14 }}>{message}</p>}
     </main>
