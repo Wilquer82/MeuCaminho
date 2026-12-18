@@ -39,7 +39,10 @@ async function recordReadingTime(userId, book, chapter, seconds) {
 // O app rotulava o texto como NVI — agora o rótulo é o da tradução servida.
 const SERVED_TRANSLATION_NAMES = {
   onbv: 'ONBV — Open Nova Bíblia Viva',
-  arc1911: BIBLE_API_TRANSLATION_NAME
+  arc1911: BIBLE_API_TRANSLATION_NAME,
+  // Rótulo exato da fonte (Midvash, verificado em 18/12/2026):
+  // Bíblia Livre (Almeida 1819), CC BY 4.0 Brasil.
+  'almeida-livre': 'Bíblia Livre (Almeida 1819)'
 };
 
 function resolveServedTranslation(requested, payload) {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from '../UI/Icon';
-import { HIGHLIGHT_COLORS } from '../../utils/readingExperience';
+import { HIGHLIGHT_COLORS, annotationTabCounts } from '../../utils/readingExperience';
 
 export function ReadingSheet({ open, title, subtitle, onClose, children }) {
   const dialogRef = useRef(null);
@@ -254,15 +254,16 @@ export function AnnotationsSheet({ open, favorites, annotations, onOpen, onRemov
   const [tab, setTab] = useState('all');
   const highlights = annotations.filter((item) => item.color);
   const notes = annotations.filter((item) => item.note);
+  const counts = annotationTabCounts(favorites, annotations);
   const colorOf = (id) => HIGHLIGHT_COLORS.find((color) => color.id === id);
   return (
     <ReadingSheet open={open} title="Meus destaques e notas" subtitle="Toque num item para abrir a passagem." onClose={onClose}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
         {[
-          ['all', `Tudo (${favorites.length + annotations.length})`],
-          ['favorites', `Favoritos (${favorites.length})`],
-          ['highlights', `Destaques (${highlights.length})`],
-          ['notes', `Notas (${notes.length})`]
+          ['all', `Tudo (${counts.all})`],
+          ['favorites', `Favoritos (${counts.favorites})`],
+          ['highlights', `Destaques (${counts.highlights})`],
+          ['notes', `Notas (${counts.notes})`]
         ].map(([value, label]) => (
           <button key={value} type="button" className="reading-tool-button" aria-pressed={tab === value} onClick={() => setTab(value)}>{label}</button>
         ))}

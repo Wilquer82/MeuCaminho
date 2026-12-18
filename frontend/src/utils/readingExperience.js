@@ -158,25 +158,45 @@ export function adjacentChapter(books = [], bookId, chapter, direction) {
   };
 }
 
-// Catálogo honesto da leitura: só traduções já licenciadas/documentadas
-// no app. A fonte lista muitas outras (inclusive protegidas); elas não
-// entram no seletor nem na comparação.
+// Catálogo honesto da leitura: allowlist explícita por id, com nome
+// canônico — nunca regex por ano. O filtro antigo (/1819|1911/)
+// deixava entrar "alm1911" (mesma edição da ARC Lisboa 1911, coluna
+// duplicada no comparar) e a Bíblia Livre sem rótulo exato.
+// Verificado na Midvash em 18/12/2026: onbv CC BY-SA 4.0; arc1911
+// domínio público; almeida-livre = Bíblia Livre (Almeida 1819),
+// CC BY 4.0 Brasil com menção obrigatória. ACF/NVI/NVT: fora.
 export const ARC1911_TRANSLATION = {
   id: 'arc1911',
   name: 'Almeida Revista e Corrigida (Lisboa, 1911)',
   language: 'pt-BR'
 };
 
+const TRANSLATION_CATALOG = [
+  { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' },
+  ARC1911_TRANSLATION,
+  { id: 'almeida-livre', name: 'Bíblia Livre (Almeida 1819)', language: 'pt-BR' }
+];
+
 export function licensedTranslations(translations = []) {
-  const allowed = translations.filter((version) => {
-    const id = String(version.id || '').toLowerCase();
-    const name = String(version.name || '');
-    return id === 'onbv' || id === 'arc1911' || /1819|1911/.test(id) || /1819|1911/.test(name);
-  });
-  const byId = new Map(allowed.map((version) => [version.id, version]));
-  if (!byId.has('onbv')) {
-    byId.set('onbv', { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' });
-  }
-  if (!byId.has('arc1911')) byId.set('arc1911', ARC1911_TRANSLATION);
-  return [...byId.values()].sort((a, b) => (a.id === 'onbv' ? -1 : b.id === 'onbv' ? 1 : a.name.localeCompare(b.name)));
+  const present = new Set(
+    translations.map((version) => String(version.id || '').toLowerCase())
+  );
+  return TRANSLATION_CATALOG
+    .filter((version) => version.id !== 'almeida-livre' || present.has('almeida-livre'))
+    .map((version) => ({ ...version }));
+}
+
+// Contagem das abas de "Meus itens": uma anotação com cor E nota é um
+// registro só, mas aparece como dois cartões na aba Tudo (destaque +
+// nota). A contagem tem que bater com os cartões exibidos, não com o
+// número de registros.
+export function annotationTabCounts(favorites = [], annotations = []) {
+  const highlights = annotations.filter((item) => item.color).length;
+  const notes = annotations.filter((item) => item.note).length;
+  return {
+    all: favorites.length + highlights + notes,
+    favorites: favorites.length,
+    highlights,
+    notes
+  };
 }

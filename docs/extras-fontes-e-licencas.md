@@ -107,3 +107,24 @@ Estudo guiado a partir da passagem — doutrina apresentada como estudo e
 reflexão, não como fato fechado. A página antiga de unidades mock com
 paywall falso e XP por endpoint inexistente foi substituída pela trilha
 real.
+
+## Traduções da leitura e do comparar (auditoria de 18/12/2026)
+
+O comparar chegou a mostrar 4 colunas (ONBV × Almeida 1911 × ARC
+Lisboa 1911 × Bíblia Livre). Causa: o filtro do catálogo aceitava
+qualquer item da fonte com "1819" ou "1911" no id/nome. Catálogo real
+da Midvash verificado em 18/12/2026
+(`GET api.midvash.com/v1/versions?language=pt-BR`, 7 versões em pt):
+
+| id na fonte | Nome na fonte | Licença declarada pela fonte | Decisão |
+| --- | --- | --- | --- |
+| `onbv` | Open Nova Bíblia Viva | CC BY-SA 4.0 (Biblica) | Mantida, rótulo exato |
+| `arc1911` (bible-api.com) | Almeida Revista e Corrigida (Lisboa, 1911) | Domínio público | Mantida, rótulo exato |
+| `almeida-livre` | Bíblia Livre (Almeida 1819) | CC BY 4.0 Brasil, menção obrigatória da obra; atualizada da Almeida de 1819 | Mantida **com o rótulo exato** "Bíblia Livre (Almeida 1819)" no seletor, na leitura e no comparar |
+| `alm1911` | Almeida 1911 | Domínio público (Revista e Corrigida, edição de 1911) | **Retirada**: é a mesma edição da ARC Lisboa 1911 já exibida — era coluna duplicada no comparar |
+| `bpm`, `nva`, `blpt`, `tft` | — | Licenças livres declaradas | Fora do catálogo: não foram auditadas para este app; entrar exige decisão e registro aqui |
+
+O catálogo agora é allowlist explícita por id
+(`backend/utils/bibleTranslations.js` e
+`frontend/src/utils/readingExperience.js`), com nome canônico nosso.
+ACF, NVI, NVT e demais traduções protegidas continuam fora.

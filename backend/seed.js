@@ -167,10 +167,15 @@ async function seed() {
 
     const createdLessons = await Lesson.insertMany([...lessonData, ...extraLessonData]);
 
+    // Lições do plano são as da categoria dele — nunca por posição na
+    // lista (isso ligava cada plano à lição de outro tema).
     const createdPlans = await Plan.insertMany(
-      planData.map((plan, index) => ({
+      planData.map((plan) => ({
         ...plan,
-        lessons: createdLessons.slice(index * 1, (index + 1) * 1).map(l => l._id)
+        lessons: createdLessons
+          .filter((lesson) => lesson.category === plan.category)
+          .sort((a, b) => (a.unit || 1) - (b.unit || 1) || a.order - b.order)
+          .map((lesson) => lesson._id)
       }))
     );
 
