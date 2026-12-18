@@ -1,25 +1,33 @@
-// Catálogo honesto de traduções da leitura: só as já licenciadas/
-// documentadas no app. A fonte lista muitas outras, inclusive
-// protegidas; elas não são expostas no seletor nem na comparação.
-const ARC1911 = {
-  id: 'arc1911',
-  name: 'Almeida Revista e Corrigida (Lisboa, 1911)',
-  language: 'pt-BR'
-};
-const ONBV = { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' };
+// Catálogo honesto de traduções da leitura: allowlist explícita por id,
+// com nome canônico nosso — nunca regex por ano no nome/id da fonte.
+// O filtro antigo (/1819|1911/) deixava entrar qualquer item da Midvash
+// com esses anos: "alm1911" (Almeida 1911, mesma edição da ARC Lisboa
+// 1911 já exibida — coluna duplicada) e "almeida-livre" sem o rótulo
+// exato. Verificado na fonte em 18/12/2026
+// (GET api.midvash.com/v1/versions?language=pt-BR):
+// - onbv: Open Nova Bíblia Viva, CC BY-SA 4.0 (Biblica).
+// - arc1911: Almeida Revista e Corrigida (Lisboa, 1911), domínio
+//   público, servida pela bible-api.com.
+// - almeida-livre: Bíblia Livre (Almeida 1819), CC BY 4.0 Brasil,
+//   menção obrigatória da obra — entra com o rótulo exato da fonte.
+// ACF/NVI/NVT e demais protegidas: fora, sempre.
+const CATALOG = [
+  { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' },
+  { id: 'arc1911', name: 'Almeida Revista e Corrigida (Lisboa, 1911)', language: 'pt-BR' },
+  { id: 'almeida-livre', name: 'Bíblia Livre (Almeida 1819)', language: 'pt-BR' }
+];
+const ARC1911 = CATALOG[1];
+const ONBV = CATALOG[0];
 
 function licensedTranslations(translations = []) {
-  const allowed = translations.filter((version) => {
-    const id = String(version.id || '').toLowerCase();
-    const name = String(version.name || '');
-    return id === 'onbv' || id === 'arc1911' || /1819|1911/.test(id) || /1819|1911/.test(name);
-  });
-  const byId = new Map(allowed.map((version) => [version.id, version]));
-  if (!byId.has('onbv')) byId.set('onbv', ONBV);
-  if (!byId.has('arc1911')) byId.set('arc1911', ARC1911);
-  return [...byId.values()].sort((a, b) => (
-    a.id === 'onbv' ? -1 : b.id === 'onbv' ? 1 : a.name.localeCompare(b.name)
-  ));
+  const present = new Set(
+    translations.map((version) => String(version.id || '').toLowerCase())
+  );
+  // onbv e arc1911 são servidas pelo app mesmo se a fonte não listar;
+  // almeida-livre só entra quando a fonte confirma que a serve.
+  return CATALOG.filter((version) => (
+    version.id !== 'almeida-livre' || present.has('almeida-livre')
+  )).map((version) => ({ ...version }));
 }
 
-module.exports = { ARC1911, ONBV, licensedTranslations };
+module.exports = { ARC1911, ONBV, CATALOG, licensedTranslations };

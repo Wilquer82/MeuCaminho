@@ -13,7 +13,7 @@ const Plan = require('../models/Plan');
 const Lesson = require('../models/Lesson');
 const Progress = require('../models/Progress');
 const BibleReading = require('../models/BibleReading');
-const { derivePlanProgress, lessonChapters } = require('../utils/readingPlans');
+const { derivePlanProgress, lessonChapters, planCategory } = require('../utils/readingPlans');
 const { licensedTranslations } = require('../utils/bibleTranslations');
 
 let mongod;
@@ -80,6 +80,56 @@ test('catálogo só expõe traduções licenciadas/documentadas', () => {
     { id: 'onbv', name: 'Open Nova Bíblia Viva' }
   ]);
   assert.deepEqual(list.map((item) => item.id), ['onbv', 'arc1911']);
+  // Catálogo real da Midvash (18/12/2026): alm1911 duplica a ARC
+  // Lisboa 1911 e sai; almeida-livre entra com o rótulo exato.
+  const live = licensedTranslations([
+    { id: 'almeida-livre', name: 'Bíblia Livre (Almeida 1819)' },
+    { id: 'onbv', name: 'Open Nova Bíblia Viva' },
+    { id: 'alm1911', name: 'Almeida 1911' }
+  ]);
+  assert.deepEqual(live.map((item) => item.id), ['onbv', 'arc1911', 'almeida-livre']);
+  assert.equal(live[2].name, 'Bíblia Livre (Almeida 1819)');
+});
+
+test('plano mostra as leituras da própria categoria, não a gravada trocada', () => {
+  // Reproduz o defeito ao vivo: plano de Salmos gravado com a lição de
+  // Gênesis 12, plano de Evangelhos com Salmo 23, plano de Gênesis com
+  // João 1. As leituras certas vêm do catálogo pela categoria/nome.
+  const catalog = [
+    { _id: 'g1', title: 'A criação', reference: 'Gênesis 1:1-2:3', category: 'pentateuco', unit: 1, order: 1 },
+    { _id: 'g2', title: 'Abraão', reference: 'Gênesis 12:1-9', category: 'pentateuco', unit: 1, order: 2 },
+    { _id: 's1', title: 'O pastor', reference: 'Salmo 23:1-6', category: 'poeticos', unit: 1, order: 1 },
+    { _id: 'e1', title: 'O chamado', reference: 'Mateus 4:18-22', category: 'evangelhos', unit: 1, order: 1 },
+    { _id: 't1', title: 'O Verbo', reference: 'João 1:1-14', category: 'teologia', unit: 1, order: 1 }
+  ];
+  const salmos = derivePlanProgress(
+    { _id: 'p1', name: '7 dias com os Salmos', lessons: [catalog[1]] },
+    new Set(), false, catalog
+  );
+  assert.deepEqual(salmos.lessons.map((lesson) => lesson.reference), ['Salmo 23:1-6']);
+  assert.deepEqual(salmos.nextReading, { bookId: 'psalms', chapter: 23 });
+
+  const evangelhos = derivePlanProgress(
+    { _id: 'p2', name: 'Evangelhos em 21 dias', lessons: [catalog[2]] },
+    new Set(), false, catalog
+  );
+  assert.deepEqual(evangelhos.lessons.map((lesson) => lesson.reference), ['Mateus 4:18-22']);
+
+  const genesis = derivePlanProgress(
+    { _id: 'p3', name: 'Gênesis — o começo', category: 'pentateuco', lessons: [catalog[4]] },
+    new Set(), false, catalog
+  );
+  assert.deepEqual(
+    genesis.lessons.map((lesson) => lesson.reference),
+    ['Gênesis 1:1-2:3', 'Gênesis 12:1-9']
+  );
+  assert.equal(planCategory({ name: '7 dias com os Salmos' }), 'poeticos');
+  // Sem categoria identificável, mantém as lições gravadas.
+  const livre = derivePlanProgress(
+    { _id: 'p4', name: 'Começar a caminhar', type: 'livre', lessons: [catalog[0], catalog[2]] },
+    new Set(), false, catalog
+  );
+  assert.equal(livre.totalLessons, 2);
 });
 
 test('progresso do plano deriva de BibleReading e enroll é idempotente', async () => {

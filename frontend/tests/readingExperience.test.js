@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjacentChapter,
+  annotationTabCounts,
   annotationsForChapter,
   highlightForVerse,
   licensedTranslations,
@@ -95,4 +96,36 @@ test('catálogo de leitura só expõe traduções licenciadas/documentadas', () 
     { id: 'onbv', name: 'Open Nova Bíblia Viva' }
   ]);
   assert.deepEqual(list.map((item) => item.id), ['onbv', 'arc1911']);
+});
+
+test('comparar não duplica Almeida 1911 nem rotula Bíblia Livre errado', () => {
+  // Catálogo real da Midvash (verificado em 18/12/2026): alm1911 é a
+  // mesma edição da ARC Lisboa 1911; almeida-livre é a Bíblia Livre
+  // (Almeida 1819), CC BY 4.0 Brasil.
+  const list = licensedTranslations([
+    { id: 'almeida-livre', name: 'Bíblia Livre (Almeida 1819)' },
+    { id: 'bpm', name: 'Bíblia Portuguesa Mundial' },
+    { id: 'onbv', name: 'Open Nova Bíblia Viva' },
+    { id: 'nva', name: 'Bíblia Nova Versão de Acesso Livre' },
+    { id: 'alm1911', name: 'Almeida 1911' }
+  ]);
+  assert.deepEqual(list.map((item) => item.id), ['onbv', 'arc1911', 'almeida-livre']);
+  assert.equal(list[2].name, 'Bíblia Livre (Almeida 1819)');
+});
+
+test('contagem de Meus itens bate com os cartões exibidos', () => {
+  const favorites = [{ key: 'f1' }];
+  // Mesmo intervalo com destaque + nota: 1 registro, 2 cartões.
+  const sameRange = [{ color: 'yellow', note: 'minha nota' }];
+  assert.deepEqual(annotationTabCounts(favorites, sameRange), {
+    all: 3, favorites: 1, highlights: 1, notes: 1
+  });
+  // Intervalos distintos: destaque num, nota noutro.
+  const distinct = [{ color: 'green' }, { note: 'outra nota' }];
+  assert.deepEqual(annotationTabCounts(favorites, distinct), {
+    all: 3, favorites: 1, highlights: 1, notes: 1
+  });
+  assert.deepEqual(annotationTabCounts([], []), {
+    all: 0, favorites: 0, highlights: 0, notes: 0
+  });
 });

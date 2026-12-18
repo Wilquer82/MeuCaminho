@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 // endereço ou promessas inventadas. Pagamentos ainda não estão ativos;
 // a regra de reembolso abaixo vale a partir da abertura das vendas.
 const CONTACT_EMAIL = 'fox.tail.cons@gmail.com';
-const UPDATED_AT = '11 de dezembro de 2026';
+const UPDATED_AT = '18 de dezembro de 2026';
 
 function Section({ title, children }) {
   return (
