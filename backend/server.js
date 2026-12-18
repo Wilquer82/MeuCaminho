@@ -133,8 +133,11 @@ app.use('/api/community', require('./routes/community'));
 app.use('/api/feedback', require('./routes/feedback'));
 app.use('/api/bible', require('./routes/bible'));
 app.use('/api/monetization', require('./routes/monetization'));
+app.use('/api/notifications', require('./routes/notifications'));
 
-// Health check (para ping do cron-job.org)
+// Health check barato, sem tocar no banco: é o alvo do keep-alive
+// externo (UptimeRobot a cada 5 min) que mantém o Render grátis acordado
+// para o lembrete diário sair no horário. Não adicionar consulta aqui.
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', uptime: process.uptime(), timestamp: new Date().toISOString() });
 });
@@ -170,6 +173,8 @@ async function startServer() {
   // shell para rodar o script manual. Falha aqui não derruba o servidor;
   // desligar com LESSONS_AUTO_UPSERT=false.
   await syncLessonsOnStartup();
+  // Lembrete diário por Web Push (um por dia, silêncio se já concluiu).
+  require('./utils/reminderScheduler').startReminderScheduler();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 API Meu Caminho de Luz rodando na porta ${PORT}`);
     console.log(`📊 Health check: /health`);

@@ -230,6 +230,31 @@ Fluxo atual, sem checkout dentro do app:
 
 Stripe/assinatura recorrente continua adiado até haver pagantes reais.
 
+### 3.5. Lembrete diário por notificação (Web Push) + keep-alive
+
+Como funciona: a pessoa ativa o lembrete dentro do app (cartão na Home
+após instalar/concluir algo, ou Perfil), escolhe o horário e aceita a
+permissão do aparelho. O backend guarda a assinatura do aparelho e, no
+horário escolhido (fuso America/Sao_Paulo), envia **um** push por dia —
+só se a lição ou o devocional do dia ainda estiverem pendentes. Sem
+serviço pago: Web Push padrão (VAPID). Sem `VAPID_PUBLIC_KEY`/
+`VAPID_PRIVATE_KEY` no ambiente, o servidor gera o par no primeiro boot
+e guarda só no banco (a privada nunca sai por API/log).
+
+**Limitação do Render grátis:** o serviço dorme sem uso; dormindo, o
+lembrete atrasa até ele acordar. Para o horário ser respeitado, Wilquer
+configura o keep-alive externo (conta dele, plano grátis):
+
+1. Criar conta em uptimerobot.com.
+2. **Add New Monitor** → tipo **HTTP(s)**.
+3. URL: `https://meucaminhoback.onrender.com/health`
+4. Intervalo: **5 minutos**.
+5. Salvar. Pronto — o `/health` é barato e não consulta o banco.
+
+Até o keep-alive estar ativo, não prometer pontualidade do lembrete.
+No iPhone, notificação só funciona com o app adicionado à Tela de
+Início (iOS 16.4+); o app avisa isso na tela.
+
 ---
 
 ## 🔌 Principais endpoints da API
