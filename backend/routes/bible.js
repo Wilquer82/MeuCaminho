@@ -12,8 +12,8 @@ const User = require('../models/User');
 const { normalizeBookSlug } = require('../utils/slug');
 const { addXp } = require('../utils/xp');
 const { getCrossReferences } = require('../utils/crossReferences');
-const { fetchArc1911Passage, BIBLE_API_TRANSLATION_NAME } = require('../utils/bibleApi');
-const { licensedTranslations } = require('../utils/bibleTranslations');
+const { fetchArc1911Passage } = require('../utils/bibleApi');
+const { licensedTranslations, canonicalTranslationName } = require('../utils/bibleTranslations');
 
 // Minutos de leitura: o front mede o tempo na página do capítulo e envia
 // segundos inteiros (1–3600 por envio). Cada envio vira um ReadingSession;
@@ -37,13 +37,6 @@ async function recordReadingTime(userId, book, chapter, seconds) {
 // VERIFICADO em 10/12/2026: GET /v1/nvi/genesis/1 responde
 // versionNotice 'Version "nvi" is not available in this API. Served "onbv"'.
 // O app rotulava o texto como NVI — agora o rótulo é o da tradução servida.
-const SERVED_TRANSLATION_NAMES = {
-  onbv: 'ONBV — Open Nova Bíblia Viva',
-  arc1911: BIBLE_API_TRANSLATION_NAME,
-  // Rótulo exato da fonte (Midvash, verificado em 18/12/2026):
-  // Bíblia Livre (Almeida 1819), CC BY 4.0 Brasil.
-  'almeida-livre': 'Bíblia Livre (Almeida 1819)'
-};
 
 function resolveServedTranslation(requested, payload) {
   const notice = payload?.versionNotice || payload?.meta?.versionNotice || '';
@@ -55,7 +48,8 @@ function resolveServedTranslation(requested, payload) {
 }
 
 function servedTranslationName(served) {
-  return SERVED_TRANSLATION_NAMES[served] || served.toUpperCase();
+  // Nome canônico do catálogo allowlist; id cru nunca vira nome.
+  return canonicalTranslationName(served);
 }
 
 async function fetchWithTimeout(url, ms = 15000) {

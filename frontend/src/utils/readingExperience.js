@@ -186,6 +186,32 @@ export function licensedTranslations(translations = []) {
     .map((version) => ({ ...version }));
 }
 
+// Nome de exibição canônico por id do catálogo. O rótulo que vem da
+// API ou do cache offline NÃO manda: cache gravado antes do catálogo
+// trazia "ALMEIDA-LIVRE" cru e ele vazou para o cabeçalho do comparar
+// (reteste ao vivo de 18/12/2026). Id conhecido sempre resolve para o
+// nome canônico; id desconhecido nunca vira nome para o usuário.
+const TRANSLATION_DISPLAY_NAMES = {
+  onbv: 'ONBV — Open Nova Bíblia Viva',
+  arc1911: 'Almeida Revista e Corrigida (Lisboa, 1911) — domínio público',
+  'almeida-livre': 'Bíblia Livre (Almeida 1819)'
+};
+const TRANSLATION_ID_ALIASES = {
+  nvi: 'onbv',
+  alm1911: 'arc1911',
+  almeida1911: 'arc1911',
+  almeida1819: 'almeida-livre'
+};
+
+export function canonicalTranslationName(id, fallbackName = '') {
+  const key = String(id || '').trim().toLowerCase();
+  const canonical = TRANSLATION_DISPLAY_NAMES[TRANSLATION_ID_ALIASES[key] || key];
+  if (canonical) return canonical;
+  const fallback = String(fallbackName || '').trim();
+  if (fallback && fallback.toLowerCase() !== key) return fallback;
+  return 'Tradução da Bíblia';
+}
+
 // Contagem das abas de "Meus itens": uma anotação com cor E nota é um
 // registro só, mas aparece como dois cartões na aba Tudo (destaque +
 // nota). A contagem tem que bater com os cartões exibidos, não com o
