@@ -14,7 +14,7 @@ const Lesson = require('../models/Lesson');
 const Progress = require('../models/Progress');
 const BibleReading = require('../models/BibleReading');
 const { derivePlanProgress, lessonChapters, planCategory } = require('../utils/readingPlans');
-const { licensedTranslations } = require('../utils/bibleTranslations');
+const { licensedTranslations, canonicalTranslationName } = require('../utils/bibleTranslations');
 
 let mongod;
 let server;
@@ -89,6 +89,15 @@ test('catálogo só expõe traduções licenciadas/documentadas', () => {
   ]);
   assert.deepEqual(live.map((item) => item.id), ['onbv', 'arc1911', 'almeida-livre']);
   assert.equal(live[2].name, 'Bíblia Livre (Almeida 1819)');
+});
+
+test('nome de exibição da tradução é canônico, nunca id cru', () => {
+  // Reteste ao vivo de 18/12/2026: comparar Salmos 23:1 mostrou o
+  // cabeçalho cru "ALMEIDA-LIVRE" vindo de cache/API.
+  assert.equal(canonicalTranslationName('almeida-livre', 'ALMEIDA-LIVRE'), 'Bíblia Livre (Almeida 1819)');
+  assert.equal(canonicalTranslationName('onbv', 'ONBV'), 'ONBV — Open Nova Bíblia Viva');
+  assert.equal(canonicalTranslationName('arc1911'), 'Almeida Revista e Corrigida (Lisboa, 1911) — domínio público');
+  assert.equal(canonicalTranslationName('desconhecida', 'DESCONHECIDA'), 'Tradução da Bíblia');
 });
 
 test('plano mostra as leituras da própria categoria, não a gravada trocada', () => {

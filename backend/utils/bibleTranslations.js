@@ -30,4 +30,28 @@ function licensedTranslations(translations = []) {
   )).map((version) => ({ ...version }));
 }
 
-module.exports = { ARC1911, ONBV, CATALOG, licensedTranslations };
+// Nome de exibição canônico por id do catálogo — o id cru nunca vira
+// nome para o usuário (o fallback antigo devolvia "ALMEIDA-LIVRE" em
+// maiúsculas e ele vazou para o cabeçalho do comparar no front).
+const DISPLAY_NAMES = {
+  onbv: 'ONBV — Open Nova Bíblia Viva',
+  arc1911: 'Almeida Revista e Corrigida (Lisboa, 1911) — domínio público',
+  'almeida-livre': 'Bíblia Livre (Almeida 1819)'
+};
+const ID_ALIASES = {
+  nvi: 'onbv',
+  alm1911: 'arc1911',
+  almeida1911: 'arc1911',
+  almeida1819: 'almeida-livre'
+};
+
+function canonicalTranslationName(id, fallbackName = '') {
+  const key = String(id || '').trim().toLowerCase();
+  const canonical = DISPLAY_NAMES[ID_ALIASES[key] || key];
+  if (canonical) return canonical;
+  const fallback = String(fallbackName || '').trim();
+  if (fallback && fallback.toLowerCase() !== key) return fallback;
+  return 'Tradução da Bíblia';
+}
+
+module.exports = { ARC1911, ONBV, CATALOG, licensedTranslations, canonicalTranslationName };

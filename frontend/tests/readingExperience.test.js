@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   adjacentChapter,
   annotationTabCounts,
+  canonicalTranslationName,
   annotationsForChapter,
   highlightForVerse,
   licensedTranslations,
@@ -111,6 +112,28 @@ test('comparar não duplica Almeida 1911 nem rotula Bíblia Livre errado', () =>
   ]);
   assert.deepEqual(list.map((item) => item.id), ['onbv', 'arc1911', 'almeida-livre']);
   assert.equal(list[2].name, 'Bíblia Livre (Almeida 1819)');
+});
+
+test('comparar usa nome canônico do catálogo, nunca id cru da API/cache', () => {
+  // Payload real do reteste ao vivo de 18/12/2026 (Salmos 23:1, após
+  // PR #30): a terceira coluna chegou com translationName cru
+  // "ALMEIDA-LIVRE" (cache/API) e vazou para o cabeçalho.
+  const comparePayload = [
+    { translation: 'onbv', translationName: 'ONBV — Open Nova Bíblia Viva' },
+    { translation: 'arc1911', translationName: 'Almeida Revista e Corrigida (Lisboa, 1911) — domínio público' },
+    { translation: 'almeida-livre', translationName: 'ALMEIDA-LIVRE' }
+  ];
+  const headers = comparePayload.map((item) => canonicalTranslationName(item.translation, item.translationName));
+  assert.deepEqual(headers, [
+    'ONBV — Open Nova Bíblia Viva',
+    'Almeida Revista e Corrigida (Lisboa, 1911) — domínio público',
+    'Bíblia Livre (Almeida 1819)'
+  ]);
+  // Qualquer fonte do rótulo: id cru em qualquer caixa não vira nome.
+  assert.equal(canonicalTranslationName('almeida-livre', 'almeida-livre'), 'Bíblia Livre (Almeida 1819)');
+  assert.equal(canonicalTranslationName('ONBV', 'ONBV'), 'ONBV — Open Nova Bíblia Viva');
+  assert.equal(canonicalTranslationName('arc1911', ''), 'Almeida Revista e Corrigida (Lisboa, 1911) — domínio público');
+  assert.equal(canonicalTranslationName('desconhecida', 'DESCONHECIDA'), 'Tradução da Bíblia');
 });
 
 test('contagem de Meus itens bate com os cartões exibidos', () => {

@@ -33,7 +33,7 @@ import {
 import {
   HIGHLIGHT_COLORS, adjacentChapter, annotationsForChapter, highlightForVerse,
   mergeAnnotations, normalizeReadingPrefs, parseBibleReference, pickPortugueseVoice,
-  licensedTranslations, selectionReference, selectionShareText, selectionVerses, speechQueue,
+  canonicalTranslationName, licensedTranslations, selectionReference, selectionShareText, selectionVerses, speechQueue,
   toggleVerseSelection
 } from '../utils/readingExperience';
 import { findVideoForReading } from '../data/bibleProjectVideos';
@@ -361,7 +361,7 @@ function normalizeChapterData(bookName, selectedBookId, selectedChapter, transla
       text
     })),
     translation,
-    translationName: translation.toUpperCase(),
+    translationName: canonicalTranslationName(translation),
     completed: false,
     xpReward: 10,
     storedAt: new Date().toISOString()
@@ -886,7 +886,8 @@ export default function Bible() {
         ...data,
         bookId: selectedBookId,
         chapter: selectedChapter,
-        translation
+        translation,
+        translationName: canonicalTranslationName(data.servedTranslation || translation, data.translationName)
       });
     };
     try {
@@ -1089,7 +1090,7 @@ export default function Bible() {
     setCompareError('');
     const others = translations.filter((item) => item.id !== translation).slice(0, 3);
     const current = {
-      translation, translationName: reading?.translationName || translation.toUpperCase(),
+      translation, translationName: canonicalTranslationName(reading?.servedTranslation || translation, reading?.translationName),
       verses: selectionVerses(selection, reading?.verses || [])
     };
     try {
@@ -1100,18 +1101,18 @@ export default function Bible() {
           if (cached?.verses?.length) {
             return {
               translation: version.id,
-              translationName: cached.translationName || version.name,
+              translationName: canonicalTranslationName(version.id, cached.translationName || version.name),
               verses: cached.verses.filter((verse) => verse.verse >= selection.start && verse.verse <= selection.end)
             };
           }
           const { data } = await api.get(`/bible/${bookId}/${chapter}`, { params: { translation: version.id } });
           return {
             translation: version.id,
-            translationName: data.translationName || version.name,
+            translationName: canonicalTranslationName(data.servedTranslation || version.id, data.translationName || version.name),
             verses: (data.verses || []).filter((verse) => verse.verse >= selection.start && verse.verse <= selection.end)
           };
         } catch {
-          return { translation: version.id, translationName: version.name, verses: [] };
+          return { translation: version.id, translationName: canonicalTranslationName(version.id, version.name), verses: [] };
         }
       }));
       setCompareItems([current, ...loaded]);
@@ -1381,7 +1382,7 @@ export default function Bible() {
                 book: book.name, bookId, chapter: ch.chapter,
                 reference: `${book.name} ${ch.chapter}`,
                 verses: ch.verses, translation,
-                translationName: data.translationName || translation.toUpperCase(),
+                translationName: canonicalTranslationName(data.servedTranslation || translation, data.translationName),
                 servedTranslation: data.servedTranslation,
                 completed: false, xpReward: 10,
                 storedAt: new Date().toISOString()
@@ -1517,7 +1518,7 @@ export default function Bible() {
                     color: 'var(--text)'
                   }}
                 >
-                  <strong style={{ fontSize: 14 }}>{version?.name || id.toUpperCase()}</strong>
+                  <strong style={{ fontSize: 14 }}>{version?.name || canonicalTranslationName(id)}</strong>
                   <span style={{ display: 'block', fontSize: 12, color: complete ? 'var(--success-text)' : 'var(--accent2-text)', fontWeight: 700, marginTop: 2 }}>
                     {complete
                       ? `✓ Baixada offline · ${formatChapters(info.savedChapters)} capítulos`
@@ -1548,7 +1549,7 @@ export default function Bible() {
               >
                 <strong style={{ fontSize: 13 }}>{entry.bookName} {entry.chapter}</strong>
                 <span style={{ display: 'block', fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                  {translations.find(item => item.id === entry.translation)?.name || entry.translation.toUpperCase()}
+                  {translations.find(item => item.id === entry.translation)?.name || canonicalTranslationName(entry.translation)}
                 </span>
               </button>
             ))}
