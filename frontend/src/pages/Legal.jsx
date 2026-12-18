@@ -140,6 +140,14 @@ export function Privacy() {
           detectar acesso estranho e te avisar por e-mail.
         </P>
         <P>
+          <strong>Notificações (só se você ativar):</strong> o endereço de
+          entrega de notificação do seu aparelho (assinatura Web Push gerada
+          pelo navegador) e o horário de lembrete escolhido, para avisar da
+          lição do dia. Não guardamos localização. Você desliga quando quiser
+          no Perfil, e a assinatura é apagada; excluir a conta apaga também
+          todas as assinaturas.
+        </P>
+        <P>
           <strong>No seu aparelho:</strong> a Bíblia baixada para leitura offline,
           preferências (tema, tradução, lembretes) e dados de sessão ficam no
           armazenamento local do navegador/app. Você pode remover o download
@@ -160,8 +168,9 @@ export function Privacy() {
       <Section title="3. Com quem os dados são compartilhados">
         <P>
           Apenas com os serviços necessários para operar o app: hospedagem do
-          servidor e do banco de dados, envio de e-mail e as APIs de texto
-          bíblico consultadas na leitura online. Se e quando as vendas abrirem,
+          servidor e do banco de dados, envio de e-mail, o serviço de entrega
+          de notificações do seu navegador/aparelho (quando você ativa o
+          lembrete) e as APIs de texto bíblico consultadas na leitura online. Se e quando as vendas abrirem,
           dados de pagamento serão tratados pelo meio de pagamento escolhido
           (por exemplo Pix, cartão ou plataforma de checkout); o app não guarda
           número de cartão.

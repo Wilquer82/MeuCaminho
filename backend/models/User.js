@@ -34,6 +34,17 @@ const userSchema = new mongoose.Schema({
     count: { type: Number, default: 0 },
     date: { type: Date, default: Date.now }
   },
+
+  // === LEMBRETE DIÁRIO (Web Push) ===
+  // enabled só vira true com assinatura real salva (ver routes/notifications).
+  // lastReminderDateKey garante um lembrete por dia civil (SP), mesmo se
+  // o servidor reiniciar.
+  notificationPrefs: {
+    enabled: { type: Boolean, default: false },
+    hour: { type: Number, default: 20, min: 0, max: 23 },
+    minute: { type: Number, default: 0, min: 0, max: 59 },
+    lastReminderDateKey: { type: String, default: null }
+  },
   streakFreezes: { type: Number, default: 2 },
 
   // === PROGRESSO ===

@@ -18,6 +18,7 @@ import LessonStudyModal from '../components/Home/LessonStudyModal';
 import DailyMissionBoard from '../components/Home/DailyMissionBoard';
 import MissionSelectionModal from '../components/UI/MissionSelectionModal';
 import DailyReminder from '../components/Home/DailyReminder';
+import NotificationPrompt from '../components/Home/NotificationPrompt';
 import Icon from '../components/UI/Icon';
 import { verseDayShareText, streakShareText, dayDoneShareText, shareOrCopy } from '../utils/share';
 
@@ -285,6 +286,11 @@ export default function Home() {
 
       {/* Alerta de Fim de Dia */}
       {dailyStateKnown && <DailyReminder hasCompletedDaily={hasCompletedDaily} pendingLabel={pendingDailyLabel} />}
+
+      {/* Pedido de lembrete no momento certo (instalado ou 1ª conquista) */}
+      {dailyStateKnown && (
+        <NotificationPrompt completedSomethingToday={lessonDoneToday || devotionalDoneToday} />
+      )}
 
       {/* Lição de hoje */}
       <div style={{ marginBottom: 14 }}>

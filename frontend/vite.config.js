@@ -28,6 +28,9 @@ export default defineConfig({
         ]
       },
       workbox: {
+        // Web Push: handler em public/push-sw.js, sem mexer no cache
+        // offline nem nas rotas NetworkOnly abaixo.
+        importScripts: ['/push-sw.js?v=1'],
         // Cache API calls to specific routes using NetworkFirst or CacheFirst
         runtimeCaching: [
           {

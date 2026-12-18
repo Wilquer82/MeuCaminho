@@ -27,6 +27,7 @@ const Devotional = require('../models/Devotional');
 const Mission = require('../models/Mission');
 const CampaignInterest = require('../models/CampaignInterest');
 const PlanActivation = require('../models/PlanActivation');
+const PushSubscription = require('../models/PushSubscription');
 
 
 const sanitizeUser = (user) => ({
@@ -365,6 +366,7 @@ router.delete('/me', auth, async (req, res) => {
       Subscription.deleteMany({ user: userId }),
       CampaignInterest.deleteMany({ $or: [{ user: userId }, { email: user.email }] }),
       PlanActivation.deleteMany({ user: userId }),
+      PushSubscription.deleteMany({ user: userId }),
       Lesson.updateMany({ completedBy: userId }, { $pull: { completedBy: userId } }),
       Devotional.updateMany({ completedBy: userId }, { $pull: { completedBy: userId } }),
       Mission.updateMany(

@@ -5,7 +5,14 @@ import { useSubscription } from '../context/SubscriptionContext';
 import api from '../services/api';
 import StatsPanel from '../components/Profile/StatsPanel';
 import AdminMonetization from '../components/Profile/AdminMonetization';
-import { requestNotificationPermission, scheduleDailyReadingReminder } from '../utils/mobileNotifications';
+import {
+  getNotificationState,
+  enableNotifications,
+  disableNotificationsHere,
+  updateReminderTime,
+  sendTestNotification
+} from '../utils/pushNotifications';
+import { REMINDER_TIME_OPTIONS, formatReminderTime } from '../utils/notificationState';
 import { formatDayCount } from '../utils/format';
 import Icon from '../components/UI/Icon';
 
@@ -19,7 +26,10 @@ export default function Profile() {
   const [bibleVersion, setBibleVersion] = useState(() => localStorage.getItem('bibleTranslation') || 'nvi');
   const [bibleVersions, setBibleVersions] = useState([]);
   const [savedReadings, setSavedReadings] = useState([]);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(() => localStorage.getItem('readingReminderEnabled') === 'true');
+  // null = carregando estado real (permissão + assinatura + conta).
+  const [notificationState, setNotificationState] = useState(null);
+  const [notificationBusy, setNotificationBusy] = useState(false);
+  const [notificationFeedback, setNotificationFeedback] = useState('');
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -124,16 +134,71 @@ export default function Profile() {
     localStorage.setItem('bibleTranslation', bibleVersion);
   }, [bibleVersion]);
 
-  const handleNotificationsToggle = async () => {
-    const nextValue = !notificationsEnabled;
-    setNotificationsEnabled(nextValue);
-    localStorage.setItem('readingReminderEnabled', String(nextValue));
+  const refreshNotificationState = async () => {
+    try {
+      setNotificationState(await getNotificationState());
+    } catch {
+      setNotificationState({ support: 'unsupported', permission: 'default', enabled: false, subscribedHere: false, hour: 20, minute: 0 });
+    }
+  };
 
-    if (nextValue) {
-      const permission = await requestNotificationPermission();
-      if (permission === 'granted') {
-        scheduleDailyReadingReminder();
+  useEffect(() => {
+    refreshNotificationState();
+  }, []);
+
+  const handleNotificationsToggle = async () => {
+    if (!notificationState || notificationBusy) return;
+    setNotificationBusy(true);
+    setNotificationFeedback('');
+    try {
+      if (notificationState.enabled) {
+        await disableNotificationsHere();
+        setNotificationFeedback('Lembrete desligado neste aparelho.');
+      } else {
+        const result = await enableNotifications({
+          hour: notificationState.hour,
+          minute: notificationState.minute
+        });
+        if (!result.ok) {
+          setNotificationFeedback(result.reason === 'denied'
+            ? 'O aparelho bloqueou as notificações. Libere nas configurações do navegador para ativar.'
+            : 'Este aparelho não aceita lembretes por notificação.');
+        } else {
+          setNotificationFeedback('Lembrete ativado neste aparelho.');
+        }
       }
+    } catch {
+      setNotificationFeedback('Não consegui mudar o lembrete agora. Tente de novo.');
+    } finally {
+      setNotificationBusy(false);
+      refreshNotificationState();
+    }
+  };
+
+  const handleReminderTime = async (option) => {
+    setNotificationBusy(true);
+    try {
+      await updateReminderTime({ hour: option.hour, minute: option.minute });
+      setNotificationFeedback(`Horário do lembrete: ${formatReminderTime(option.hour, option.minute)}.`);
+    } catch {
+      setNotificationFeedback('Não consegui salvar o horário agora.');
+    } finally {
+      setNotificationBusy(false);
+      refreshNotificationState();
+    }
+  };
+
+  const handleTestNotification = async () => {
+    setNotificationBusy(true);
+    try {
+      const result = await sendTestNotification();
+      setNotificationFeedback(result.sent > 0
+        ? 'Notificação de teste enviada. Veja se chegou.'
+        : 'O envio não foi aceito pelo aparelho. Tente ativar de novo.');
+    } catch {
+      setNotificationFeedback('Não consegui enviar o teste agora.');
+    } finally {
+      setNotificationBusy(false);
     }
   };
 
@@ -448,16 +513,82 @@ export default function Profile() {
           </select>
         </div>
 
-        <button
-          type="button"
-          onClick={handleNotificationsToggle}
-          aria-pressed={notificationsEnabled}
-          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, width: '100%', minHeight: 44, border: 'none', borderBottom: '1px solid var(--border)', background: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
-        >
-          <Icon name="bell" size={20} />
-          <span style={{ fontSize: 14, fontWeight: 500, flex: 1 }}>Lembretes diários</span>
-          <span style={{ color: 'var(--muted)', fontSize: 12 }}>{notificationsEnabled ? 'Ativo' : 'Desativado'}</span>
-        </button>
+        <div style={{ borderBottom: '1px solid var(--border)' }}>
+          <button
+            type="button"
+            onClick={handleNotificationsToggle}
+            aria-pressed={Boolean(notificationState?.enabled)}
+            disabled={!notificationState || notificationBusy
+              || notificationState.support !== 'supported'}
+            style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, width: '100%', minHeight: 44, border: 'none', background: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
+          >
+            <Icon name="bell" size={20} />
+            <span style={{ fontSize: 14, fontWeight: 500, flex: 1 }}>
+              Lembrete da lição do dia
+              <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)', fontWeight: 400 }}>
+                {!notificationState
+                  ? 'Verificando…'
+                  : notificationState.support === 'ios-needs-install'
+                    ? 'No iPhone, adicione o app à Tela de Início para ativar (iOS 16.4+).'
+                    : notificationState.support !== 'supported'
+                      ? 'Este aparelho/navegador não aceita notificações do app.'
+                      : notificationState.permission === 'denied'
+                        ? 'Bloqueado no aparelho. Libere nas configurações do navegador.'
+                        : notificationState.enabled
+                          ? `Ativo neste aparelho · ${formatReminderTime(notificationState.hour, notificationState.minute)} · só se faltar a lição ou o devocional`
+                          : 'Desativado neste aparelho'}
+              </span>
+            </span>
+            <span style={{ color: 'var(--muted)', fontSize: 12 }}>
+              {notificationState?.enabled ? 'Ativo' : 'Desativado'}
+            </span>
+          </button>
+          {notificationState?.support === 'supported' && (
+            <div style={{ padding: '0 14px 14px 44px' }}>
+              <div role="group" aria-label="Horário do lembrete" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {REMINDER_TIME_OPTIONS.map((option) => {
+                  const selected = option.hour === notificationState.hour
+                    && option.minute === notificationState.minute;
+                  return (
+                    <button
+                      key={option.label}
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={notificationBusy}
+                      onClick={() => handleReminderTime(option)}
+                      style={{
+                        minHeight: 44, padding: '8px 14px', borderRadius: 999,
+                        border: '1px solid var(--border)',
+                        background: selected ? 'var(--accent)' : 'transparent',
+                        color: selected ? 'var(--on-accent)' : 'var(--text)',
+                        font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer'
+                      }}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+                {notificationState.enabled && (
+                  <button
+                    type="button"
+                    disabled={notificationBusy}
+                    onClick={handleTestNotification}
+                    style={{
+                      minHeight: 44, padding: '8px 14px', borderRadius: 999,
+                      border: '1px solid var(--border)', background: 'transparent',
+                      color: 'var(--text)', font: 'inherit', fontSize: 13, cursor: 'pointer'
+                    }}
+                  >
+                    Enviar teste
+                  </button>
+                )}
+              </div>
+              {notificationFeedback && (
+                <p role="status" style={{ margin: '10px 0 0', fontSize: 13 }}>{notificationFeedback}</p>
+              )}
+            </div>
+          )}
+        </div>
 
         <button
           type="button"
