@@ -12,6 +12,8 @@ const Progress = require('../models/Progress');
 const XpEvent = require('../models/XpEvent');
 const VerseFavorite = require('../models/VerseFavorite');
 const BibleHistory = require('../models/BibleHistory');
+const VerseAnnotation = require('../models/VerseAnnotation');
+const ReadingPreference = require('../models/ReadingPreference');
 const BibleReading = require('../models/BibleReading');
 const ReadingSession = require('../models/ReadingSession');
 const ReviewCompletion = require('../models/ReviewCompletion');
@@ -351,6 +353,8 @@ router.delete('/me', auth, async (req, res) => {
       XpEvent.deleteMany({ user: userId }),
       VerseFavorite.deleteMany({ user: userId }),
       BibleHistory.deleteMany({ user: userId }),
+      VerseAnnotation.deleteMany({ user: userId }),
+      ReadingPreference.deleteMany({ user: userId }),
       BibleReading.deleteMany({ user: userId }),
       ReadingSession.deleteMany({ user: userId }),
       ReviewCompletion.deleteMany({ user: userId }),

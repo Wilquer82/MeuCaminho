@@ -6,10 +6,14 @@ const BibleReading = require('../models/BibleReading');
 const ReadingSession = require('../models/ReadingSession');
 const VerseFavorite = require('../models/VerseFavorite');
 const BibleHistory = require('../models/BibleHistory');
+const VerseAnnotation = require('../models/VerseAnnotation');
+const ReadingPreference = require('../models/ReadingPreference');
 const User = require('../models/User');
 const { normalizeBookSlug } = require('../utils/slug');
 const { addXp } = require('../utils/xp');
 const { getCrossReferences } = require('../utils/crossReferences');
+const { fetchArc1911Passage, BIBLE_API_TRANSLATION_NAME } = require('../utils/bibleApi');
+const { licensedTranslations } = require('../utils/bibleTranslations');
 
 // Minutos de leitura: o front mede o tempo na página do capítulo e envia
 // segundos inteiros (1–3600 por envio). Cada envio vira um ReadingSession;
@@ -35,7 +39,7 @@ async function recordReadingTime(userId, book, chapter, seconds) {
 // O app rotulava o texto como NVI — agora o rótulo é o da tradução servida.
 const SERVED_TRANSLATION_NAMES = {
   onbv: 'ONBV — Open Nova Bíblia Viva',
-  nvi: 'NVI — Nova Versão Internacional'
+  arc1911: BIBLE_API_TRANSLATION_NAME
 };
 
 function resolveServedTranslation(requested, payload) {
@@ -61,7 +65,12 @@ async function fetchWithTimeout(url, ms = 15000) {
   }
 }
 
-async function fetchChapterFromMidvash(translation, apiBookId, chapter) {
+async function fetchChapterFromSource(translation, book, chapter) {
+  if (translation === 'arc1911') {
+    const verses = await fetchArc1911Passage(`${book.id} ${chapter}`);
+    return { chapter, verses, servedTranslation: 'arc1911' };
+  }
+  const apiBookId = book.apiId || book.id;
   const response = await fetchWithTimeout(
     `https://api.midvash.com/v1/${translation}/${apiBookId}/${chapter}`
   );
@@ -79,29 +88,7 @@ async function fetchChapterFromMidvash(translation, apiBookId, chapter) {
 }
 
 
-const fallbackTranslations = [
-  { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' },
-  { id: 'ra', name: 'Almeida Revista e Atualizada', language: 'pt-BR' },
-  { id: 'acf', name: 'Almeida Corrigida Fiel', language: 'pt-BR' },
-  { id: 'ara', name: 'Almeida Revista e Atualizada (ARA)', language: 'pt-BR' },
-  { id: 'tb', name: 'Tradução Brasileira', language: 'pt-BR' },
-  { id: 'tbsi', name: 'Tradução Brasileira (TBSI)', language: 'pt-BR' },
-  { id: 'bb', name: 'Bíblia do Brasil', language: 'pt-BR' },
-  { id: 'blh', name: 'Bíblia Livre de Herança', language: 'pt-BR' },
-  { id: 'nvt', name: 'Nova Versão Transformadora', language: 'pt-BR' },
-  { id: 'rvr', name: 'Reina-Valera Revisada', language: 'pt-BR' },
-  { id: 'rv1960', name: 'Reina-Valera 1960', language: 'pt-BR' },
-  { id: 'vdl', name: 'Versão de Dom Lucas', language: 'pt-BR' },
-  { id: 'tr', name: 'Tradução de João Ferreira de Almeida', language: 'pt-BR' },
-  { id: 'pt', name: 'Português Tradicional', language: 'pt-BR' },
-  { id: 'jfa', name: 'João Ferreira de Almeida', language: 'pt-BR' },
-  { id: 'bpt', name: 'Bíblia Popular Traduzida', language: 'pt-BR' },
-  { id: 'bv', name: 'Bíblia Viva', language: 'pt-BR' },
-  { id: 'sbt', name: 'Sociedade Bíblica do Brasil', language: 'pt-BR' },
-  { id: 'capa', name: 'Capa da Bíblia', language: 'pt-BR' },
-  { id: 'gospel', name: 'Gospel Edition', language: 'pt-BR' },
-  { id: 'kjv', name: 'King James Version', language: 'en' }
-];
+const fallbackTranslations = licensedTranslations([]);
 
 const books = [
   { id: 'genesis', name: 'Gênesis', chapters: 50 },
@@ -291,6 +278,355 @@ router.post('/history', auth, async (req, res) => {
 });
 
 
+// --- Destaques, notas e preferências de leitura (estilo YouVersion) ---
+// Antes destas rotas, destacar/anotar não existia e fonte/tema viviam só
+// no aparelho. Agora persistem na conta. ATENÇÃO à ordem: este bloco
+// precisa ficar antes de /:translation/:book e /:book/:chapter, senão
+// "annotations" seria lido como tradução/livro.
+
+const MAX_ANNOTATION_SPAN = 50; // versículos contíguos por anotação
+
+function parseAnnotationRef(body) {
+  const book = books.find(item => item.id === normalizeBookSlug(body?.bookId || body?.book));
+  const chapter = Number(body?.chapter);
+  const verseStart = Number(body?.verseStart ?? body?.verse);
+  const rawEnd = body?.verseEnd;
+  const verseEnd = rawEnd === undefined || rawEnd === null || rawEnd === ''
+    ? verseStart
+    : Number(rawEnd);
+  if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters) return null;
+  if (!Number.isInteger(verseStart) || verseStart < 1 || verseStart > 200) return null;
+  if (!Number.isInteger(verseEnd) || verseEnd < verseStart || verseEnd > 200) return null;
+  if (verseEnd - verseStart + 1 > MAX_ANNOTATION_SPAN) return null;
+  return { book, chapter, verseStart, verseEnd };
+}
+
+// Campos editáveis de uma anotação. Só entra no resultado o que veio no
+// corpo (POST/PATCH parciais não apagam o resto); color null/'' limpa o
+// destaque e note null/'' limpa a nota.
+function parseAnnotationFields(body) {
+  const fields = {};
+  const has = key => Boolean(body) && Object.prototype.hasOwnProperty.call(body, key);
+
+  if (has('color')) {
+    if (body.color === null || body.color === '') {
+      fields.color = null;
+    } else {
+      const color = String(body.color).trim().toLowerCase();
+      if (!VerseAnnotation.HIGHLIGHT_COLORS.includes(color)) {
+        return { error: `Cor de destaque inválida. Use: ${VerseAnnotation.HIGHLIGHT_COLORS.join(', ')}.` };
+      }
+      fields.color = color;
+    }
+  }
+  if (has('note')) {
+    if (body.note !== null && typeof body.note !== 'string') {
+      return { error: 'Nota inválida.' };
+    }
+    const note = String(body.note || '').trim();
+    if (note.length > 2000) return { error: 'Nota muito longa (máx. 2000 caracteres).' };
+    fields.note = note;
+  }
+  if (has('translation')) {
+    const translation = String(body.translation || '').trim().toLowerCase();
+    if (translation && !/^[a-z0-9-]{2,20}$/.test(translation)) {
+      return { error: 'Tradução inválida.' };
+    }
+    fields.translation = translation;
+  }
+  if (has('text')) {
+    if (body.text !== null && typeof body.text !== 'string') {
+      return { error: 'Texto inválido.' };
+    }
+    const text = String(body.text || '').trim();
+    if (text.length > 2000) return { error: 'Texto muito longo (máx. 2000 caracteres).' };
+    fields.text = text;
+  }
+  return { fields };
+}
+
+function annotationToJson(annotation) {
+  const range = annotation.verseEnd > annotation.verseStart
+    ? `${annotation.verseStart}-${annotation.verseEnd}`
+    : `${annotation.verseStart}`;
+  return {
+    id: annotation._id.toString(),
+    bookId: annotation.book,
+    bookName: annotation.bookName,
+    chapter: annotation.chapter,
+    verseStart: annotation.verseStart,
+    verseEnd: annotation.verseEnd,
+    reference: `${annotation.bookName} ${annotation.chapter}:${range}`,
+    color: annotation.color || null,
+    note: annotation.note || '',
+    translation: annotation.translation || '',
+    text: annotation.text || '',
+    createdAt: annotation.createdAt,
+    updatedAt: annotation.updatedAt
+  };
+}
+
+const isAnnotationId = value => /^[a-f\d]{24}$/i.test(String(value || ''));
+
+// Salva aplicando os campos; se sobrar sem cor e sem nota, apaga o
+// documento (limpar os dois = remover a anotação). Devolve
+// { annotation } ou { removed: true } ou { empty: true } (criação vazia).
+async function saveAnnotation(annotation, fields, created) {
+  Object.assign(annotation, fields);
+  if (!annotation.color && !String(annotation.note || '').trim()) {
+    if (created) return { empty: true };
+    await annotation.deleteOne();
+    return { removed: true };
+  }
+  try {
+    await annotation.save();
+  } catch (err) {
+    // Corrida entre dois POSTs do mesmo intervalo: o índice único barrou
+    // o segundo insert; reaplica os campos no documento que venceu.
+    if (err.code !== 11000 || !created) throw err;
+    const existing = await VerseAnnotation.findOne({
+      user: annotation.user, book: annotation.book, chapter: annotation.chapter,
+      verseStart: annotation.verseStart, verseEnd: annotation.verseEnd
+    });
+    if (!existing) throw err;
+    return saveAnnotation(existing, fields, false);
+  }
+  return { annotation };
+}
+
+// GET /api/bible/annotations — lista geral paginada (mais recentes
+// primeiro). Com ?bookId=&chapter= vira a lista do capítulo (ordenada
+// por versículo), que é o que a tela de leitura consome.
+// Filtros opcionais: ?color=yellow, ?hasNote=true|false.
+// ?limit= (geral: padrão 50, máx. 100; capítulo: padrão 500, máx. 500)
+// e ?offset= (padrão 0).
+router.get('/annotations', auth, async (req, res) => {
+  try {
+    const filter = { user: req.user._id };
+    const wantsChapter = req.query.bookId !== undefined || req.query.book !== undefined
+      || req.query.chapter !== undefined;
+    if (wantsChapter) {
+      const book = books.find(
+        item => item.id === normalizeBookSlug(req.query.bookId || req.query.book)
+      );
+      const chapter = Number(req.query.chapter);
+      if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters) {
+        return res.status(400).json({ message: 'Livro ou capítulo inválido.' });
+      }
+      filter.book = book.id;
+      filter.chapter = chapter;
+    }
+    if (req.query.color !== undefined) {
+      const color = String(req.query.color).trim().toLowerCase();
+      if (!VerseAnnotation.HIGHLIGHT_COLORS.includes(color)) {
+        return res.status(400).json({ message: 'Cor de destaque inválida.' });
+      }
+      filter.color = color;
+    }
+    if (req.query.hasNote !== undefined) {
+      if (req.query.hasNote === 'true') filter.note = { $ne: '' };
+      else if (req.query.hasNote === 'false') filter.note = '';
+      else return res.status(400).json({ message: 'hasNote deve ser true ou false.' });
+    }
+
+    const maxLimit = wantsChapter ? 500 : 100;
+    const rawLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Math.min(
+      Math.max(Number.isInteger(rawLimit) ? rawLimit : (wantsChapter ? 500 : 50), 1),
+      maxLimit
+    );
+    const rawOffset = Number.parseInt(req.query.offset, 10);
+    const offset = Math.max(Number.isInteger(rawOffset) ? rawOffset : 0, 0);
+
+    const [total, annotations] = await Promise.all([
+      VerseAnnotation.countDocuments(filter),
+      VerseAnnotation.find(filter)
+        .sort(wantsChapter ? { verseStart: 1, verseEnd: 1 } : { updatedAt: -1 })
+        .skip(offset)
+        .limit(limit)
+    ]);
+    res.json({ annotations: annotations.map(annotationToJson), total, limit, offset });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+// POST /api/bible/annotations — cria ou atualiza (upsert idempotente por
+// usuário+livro+capítulo+intervalo). Corpo: { bookId, chapter,
+// verseStart (ou verse), verseEnd?, color?, note?, translation?, text? }.
+// Só os campos enviados mudam; color null limpa o destaque, note ''
+// limpa a nota, limpar os dois remove a anotação.
+router.post('/annotations', auth, async (req, res) => {
+  const ref = parseAnnotationRef(req.body);
+  if (!ref) return res.status(400).json({ message: 'Referência inválida.' });
+  const { fields, error } = parseAnnotationFields(req.body);
+  if (error) return res.status(400).json({ message: error });
+  if (!('color' in fields) && !('note' in fields)) {
+    return res.status(400).json({ message: 'Informe uma cor de destaque e/ou uma nota.' });
+  }
+  try {
+    const key = {
+      user: req.user._id, book: ref.book.id, chapter: ref.chapter,
+      verseStart: ref.verseStart, verseEnd: ref.verseEnd
+    };
+    let annotation = await VerseAnnotation.findOne(key);
+    const created = !annotation;
+    if (!annotation) {
+      annotation = new VerseAnnotation({ ...key, bookName: ref.book.name });
+    }
+    annotation.bookName = ref.book.name;
+    const result = await saveAnnotation(annotation, fields, created);
+    if (result.empty) {
+      return res.status(400).json({ message: 'Informe uma cor de destaque e/ou uma nota.' });
+    }
+    if (result.removed) return res.json({ success: true, annotation: null, removed: true });
+    res.json({ success: true, created, annotation: annotationToJson(result.annotation) });
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({ message: getErrorMessage(err, 'Anotação inválida.') });
+    }
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+// Anotação de outra pessoa responde 404 igual a inexistente: a rota não
+// confirma nem nega que o id existe fora da conta de quem chamou.
+router.get('/annotations/:id', auth, async (req, res) => {
+  try {
+    const annotation = isAnnotationId(req.params.id)
+      ? await VerseAnnotation.findOne({ _id: req.params.id, user: req.user._id })
+      : null;
+    if (!annotation) return res.status(404).json({ message: 'Anotação não encontrada.' });
+    res.json({ annotation: annotationToJson(annotation) });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+// PATCH /api/bible/annotations/:id — { color?, note?, translation?,
+// text? }; limpar cor e nota remove a anotação (removed: true).
+router.patch('/annotations/:id', auth, async (req, res) => {
+  const { fields, error } = parseAnnotationFields(req.body);
+  if (error) return res.status(400).json({ message: error });
+  if (!Object.keys(fields).length) {
+    return res.status(400).json({ message: 'Nada para atualizar.' });
+  }
+  try {
+    const annotation = isAnnotationId(req.params.id)
+      ? await VerseAnnotation.findOne({ _id: req.params.id, user: req.user._id })
+      : null;
+    if (!annotation) return res.status(404).json({ message: 'Anotação não encontrada.' });
+    const result = await saveAnnotation(annotation, fields, false);
+    if (result.removed) return res.json({ success: true, annotation: null, removed: true });
+    res.json({ success: true, annotation: annotationToJson(result.annotation) });
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({ message: getErrorMessage(err, 'Anotação inválida.') });
+    }
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+// DELETE /api/bible/annotations/:id — idempotente (como desfavoritar):
+// repetir ou apagar id de outra conta devolve removed: false, sem
+// tocar em dado alheio e sem confirmar que o id existe.
+router.delete('/annotations/:id', auth, async (req, res) => {
+  try {
+    let removed = false;
+    if (isAnnotationId(req.params.id)) {
+      const result = await VerseAnnotation.deleteOne({
+        _id: req.params.id, user: req.user._id
+      });
+      removed = result.deletedCount > 0;
+    }
+    res.json({ success: true, removed });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+function preferencesToJson(preference) {
+  return {
+    fontSize: preference.fontSize,
+    lineHeight: preference.lineHeight,
+    fontFamily: preference.fontFamily,
+    theme: preference.theme,
+    updatedAt: preference.updatedAt || null
+  };
+}
+
+// GET /api/bible/reading-preferences — sem nada salvo, devolve os
+// padrões com isDefault: true (sem gravar documento só pela leitura).
+router.get('/reading-preferences', auth, async (req, res) => {
+  try {
+    const preference = await ReadingPreference.findOne({ user: req.user._id });
+    if (!preference) {
+      return res.json({
+        preferences: { ...ReadingPreference.READING_DEFAULTS, updatedAt: null },
+        isDefault: true
+      });
+    }
+    res.json({ preferences: preferencesToJson(preference), isDefault: false });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+// PUT/PATCH /api/bible/reading-preferences — atualização parcial com
+// upsert: { fontSize? 12–32, lineHeight? 1.2–2.4,
+// fontFamily? 'serif'|'sans', theme? 'light'|'dark'|'sepia'|'system' }.
+async function updateReadingPreferences(req, res) {
+  const body = req.body || {};
+  const fields = {};
+  const has = key => Object.prototype.hasOwnProperty.call(body, key);
+
+  if (has('fontSize')) {
+    const fontSize = Number(body.fontSize);
+    if (!Number.isInteger(fontSize) || fontSize < 12 || fontSize > 32) {
+      return res.status(400).json({ message: 'fontSize deve ser um inteiro entre 12 e 32.' });
+    }
+    fields.fontSize = fontSize;
+  }
+  if (has('lineHeight')) {
+    const lineHeight = Number(body.lineHeight);
+    if (!Number.isFinite(lineHeight) || lineHeight < 1.2 || lineHeight > 2.4) {
+      return res.status(400).json({ message: 'lineHeight deve estar entre 1.2 e 2.4.' });
+    }
+    fields.lineHeight = Math.round(lineHeight * 100) / 100;
+  }
+  if (has('fontFamily')) {
+    if (!['serif', 'sans'].includes(body.fontFamily)) {
+      return res.status(400).json({ message: "fontFamily deve ser 'serif' ou 'sans'." });
+    }
+    fields.fontFamily = body.fontFamily;
+  }
+  if (has('theme')) {
+    if (!['light', 'dark', 'sepia', 'system'].includes(body.theme)) {
+      return res.status(400).json({
+        message: "theme deve ser 'light', 'dark', 'sepia' ou 'system'."
+      });
+    }
+    fields.theme = body.theme;
+  }
+  if (!Object.keys(fields).length) {
+    return res.status(400).json({ message: 'Nada para atualizar.' });
+  }
+
+  try {
+    const preference = await ReadingPreference.findOneAndUpdate(
+      { user: req.user._id },
+      { $set: fields },
+      { upsert: true, new: true, runValidators: true }
+    );
+    res.json({ success: true, preferences: preferencesToJson(preference), isDefault: false });
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+}
+
+router.put('/reading-preferences', auth, updateReadingPreferences);
+router.patch('/reading-preferences', auth, updateReadingPreferences);
+
 // GET /api/bible/cross-references/:book/:chapter/:verse — passagens
 // relacionadas (OpenBible.info CC BY 4.0) com texto ARC 1911 rotulado,
 // para abrir dentro do app. Antes de /:book/:chapter para não colidir.
@@ -331,19 +667,19 @@ router.get('/translations', auth, async (req, res) => {
       if (fallbackResponse.ok) {
         const { data: allVersions } = await fallbackResponse.json();
         const filtered = allVersions.filter(v => v.language && v.language.toLowerCase().includes('pt'));
-        return res.json(filtered.map(version => ({
+        return res.json(licensedTranslations(filtered.map(version => ({
           id: version.slug,
           name: version.name,
           language: version.language
-        })));
+        }))));
       }
     }
     
-    res.json(data.map(version => ({
+    res.json(licensedTranslations(data.map(version => ({
       id: version.slug,
       name: version.name,
       language: version.language
-    })));
+    }))));
   } catch {
     res.json(fallbackTranslations);
   }
@@ -356,19 +692,18 @@ router.get('/:translation/:book', auth, async (req, res, next) => {
   // /genesis/1 é capítulo, não livro: deixa a rota de capítulo tratar.
   if (/^\d+$/.test(req.params.book)) return next();
   const book = books.find(item => item.id === normalizeBookSlug(req.params.book));
-  const translation = String(req.params.translation || 'nvi').toLowerCase();
+  const translation = String(req.params.translation || 'onbv').toLowerCase();
   if (!book) {
     return res.status(400).json({ message: 'Livro inválido' });
   }
   try {
-    const apiBookId = book.apiId || book.id;
     const chapterNumbers = Array.from({ length: book.chapters }, (_, i) => i + 1);
     const chapters = [];
     const CONCURRENCY = 5;
     for (let i = 0; i < chapterNumbers.length; i += CONCURRENCY) {
       const batch = chapterNumbers.slice(i, i + CONCURRENCY);
       const results = await Promise.allSettled(
-        batch.map(ch => fetchChapterFromMidvash(translation, apiBookId, ch))
+        batch.map(ch => fetchChapterFromSource(translation, book, ch))
       );
       for (const result of results) {
         if (result.status === 'fulfilled' && result.value.verses.length) {
@@ -389,7 +724,7 @@ router.get('/:translation/:book', auth, async (req, res, next) => {
       translation,
       servedTranslation: served,
       translationName: servedTranslationName(served),
-      source: 'Midvash'
+      source: translation === 'arc1911' ? 'bible-api.com' : 'Midvash'
     });
   } catch (err) {
     res.status(502).json({ message: 'Não foi possível carregar este livro agora' });
@@ -405,13 +740,9 @@ router.get('/:book/:chapter', auth, async (req, res) => {
   }
 
   try {
-    const translation = req.query.translation || 'nvi';
-    const apiBookId = book.apiId || book.id;
-    const response = await fetchWithTimeout(`https://api.midvash.com/v1/${translation}/${apiBookId}/${chapter}`);
-    if (!response.ok) throw new Error('Fonte bíblica indisponível');
-    const payload = await response.json();
-    const { data } = payload;
-    const servedTranslation = resolveServedTranslation(translation, payload);
+    const translation = String(req.query.translation || 'onbv').toLowerCase();
+    const fetched = await fetchChapterFromSource(translation, book, chapter);
+    const servedTranslation = fetched.servedTranslation;
     const reading = await BibleReading.exists({ user: req.user._id, book: book.id, chapter });
 
     // Update book progress
@@ -432,11 +763,11 @@ router.get('/:book/:chapter', auth, async (req, res) => {
       bookId: book.id,
       chapter,
       reference: `${book.name} ${chapter}`,
-      verses: data.verses.map((text, index) => ({ verse: data.verse + index, text })),
+      verses: fetched.verses,
       translation,
       servedTranslation,
       translationName: servedTranslationName(servedTranslation),
-      source: 'Midvash',
+      source: translation === 'arc1911' ? 'bible-api.com' : 'Midvash',
       completed: Boolean(reading),
       xpReward: 10
     });

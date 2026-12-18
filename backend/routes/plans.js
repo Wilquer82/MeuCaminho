@@ -1,40 +1,73 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const { getErrorMessage } = require('../utils/http');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const Plan = require('../models/Plan');
 const Progress = require('../models/Progress');
+const BibleReading = require('../models/BibleReading');
+const { derivePlanProgress } = require('../utils/readingPlans');
 
-// GET /api/plans — Listar todos os planos
+async function completedChapterKeys(userId) {
+  const readings = await BibleReading.find({ user: userId }).select('book chapter -_id').lean();
+  return new Set(readings.map((item) => `${item.book}:${item.chapter}`));
+}
+
+async function planView(userId, plan, completed) {
+  const enrollment = await Progress.exists({ user: userId, plan: plan._id });
+  return derivePlanProgress(plan, completed, Boolean(enrollment));
+}
+
+// GET /api/plans — progresso derivado dos capítulos concluídos na
+// leitura (sem XP novo e sem cronograma inventado).
 router.get('/', auth, async (req, res) => {
   try {
-    const plans = await Plan.find().populate('lessons', 'title reference order');
-    res.json(plans);
+    const [plans, completed] = await Promise.all([
+      Plan.find().populate('lessons', 'title reference order').lean(),
+      completedChapterKeys(req.user._id)
+    ]);
+    const views = [];
+    for (const plan of plans) views.push(await planView(req.user._id, plan, completed));
+    res.json(views);
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
-// GET /api/plans/:id — Detalhes de um plano
 router.get('/:id', auth, async (req, res) => {
   try {
-    const plan = await Plan.findById(req.params.id).populate('lessons');
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'Plano não encontrado' });
+    }
+    const plan = await Plan.findById(req.params.id)
+      .populate('lessons', 'title reference order').lean();
     if (!plan) return res.status(404).json({ message: 'Plano não encontrado' });
-    res.json(plan);
+    res.json(await planView(req.user._id, plan, await completedChapterKeys(req.user._id)));
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });
   }
 });
 
-// POST /api/plans/:id/enroll — Inscrever usuário no plano
+// Inscrição validada e idempotente: repetir não duplica, plano
+// inexistente não cria progresso órfão.
 router.post('/:id/enroll', auth, async (req, res) => {
   try {
-    const progress = await Progress.create({
-      user: req.user._id,
-      plan: req.params.id,
-      startedAt: new Date()
-    });
-    res.status(201).json(progress);
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'Plano não encontrado' });
+    }
+    const plan = await Plan.findById(req.params.id)
+      .populate('lessons', 'title reference order').lean();
+    if (!plan) return res.status(404).json({ message: 'Plano não encontrado' });
+    const existing = await Progress.findOne({ user: req.user._id, plan: plan._id });
+    if (!existing) {
+      try {
+        await Progress.create({ user: req.user._id, plan: plan._id, startedAt: new Date() });
+      } catch (err) {
+        if (err.code !== 11000) throw err;
+      }
+    }
+    const view = await planView(req.user._id, plan, await completedChapterKeys(req.user._id));
+    res.status(existing ? 200 : 201).json(view);
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });
   }
