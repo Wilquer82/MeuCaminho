@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { healthUrlFromApiBase } from '../utils/backendWake';
 
 const productionApiUrl = 'https://meucaminhoback.onrender.com/api';
 const localApiUrl = 'http://localhost:3000/api';
@@ -38,6 +39,12 @@ function resolveApiBaseUrl() {
   }
 
   return localApiUrl;
+}
+
+// GET /health do backend (rota existente, sem banco): alvo do polling da
+// tela de loading que aguarda o Render gratuito acordar.
+export function resolveHealthUrl() {
+  return healthUrlFromApiBase(resolveApiBaseUrl());
 }
 
 const api = axios.create({
