@@ -20,9 +20,59 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <title>Meu Caminho de Luz — A Palavra Viva</title>
+    <!-- Splash imediato: aparece antes do bundle JS baixar/executar, sem
+         tela branca enquanto o backend (Render gratuito) acorda. Sem JS
+         inline de propósito (CSP do backend é scriptSrc 'self'); o tema
+         aqui segue o sistema e o React assume com o mesmo visual em
+         BackendWakeGate (.boot-splash em src/index.css — manter em sincronia). -->
+    <style>
+      body { margin: 0; background: #f4f1ea; }
+      .boot-splash {
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        box-sizing: border-box;
+        text-align: center;
+        background: #f4f1ea;
+        color: #0f172a;
+        font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      }
+      .boot-splash-logo { width: 72px; height: 72px; border-radius: 16px; }
+      .boot-splash-title { margin: 0; font-size: 22px; font-weight: 700; color: #1d5a2d; }
+      .boot-splash-spinner {
+        width: 34px; height: 34px; border-radius: 50%;
+        border: 3px solid rgba(29, 90, 45, .18);
+        border-top-color: #1d5a2d;
+        animation: boot-splash-spin .8s linear infinite;
+      }
+      .boot-splash-message { margin: 0; font-size: 15px; line-height: 1.45; color: #52657a; max-width: 320px; }
+      @keyframes boot-splash-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-splash-spinner { animation-duration: 2.4s; }
+      }
+      @media (prefers-color-scheme: dark) {
+        body { background: #101713; }
+        .boot-splash { background: #101713; color: #edf5ee; }
+        .boot-splash-title { color: #5bbe62; }
+        .boot-splash-spinner { border-color: rgba(91, 190, 98, .22); border-top-color: #5bbe62; }
+        .boot-splash-message { color: #a6b5aa; }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-splash">
+        <img class="boot-splash-logo" src="/favicon.svg" alt="" width="72" height="72" />
+        <p class="boot-splash-title">Meu Caminho de Luz</p>
+        <div class="boot-splash-spinner" aria-hidden="true"></div>
+        <p class="boot-splash-message" role="status" aria-live="polite">Carregando…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
