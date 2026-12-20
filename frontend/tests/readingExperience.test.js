@@ -215,3 +215,38 @@ test('cobertura NT não finge Antigo Testamento', () => {
   assert.equal(expectedChaptersFor('blpt', canon), 270);
   assert.equal(expectedChaptersFor('blpt', []), 260);
 });
+
+test('vermelho não pinta interlocutor nem fala parcial (Mt 27:11/46 reais)', () => {
+  // Textos reais ONBV x trechos BPM conferidos em 20/12/2026.
+  const v11 = 'Agora Jesus estava de pé diante de Pilatos, o governador romano. “Você é o rei dos judeus?”, perguntou-lhe o governador. Jesus respondeu: “O senhor é que está dizendo”.';
+  const painted11 = splitRedLetter(v11, [{ text: '“Você o diz.”', ratio: 0.869 }]);
+  assert.deepEqual(painted11.filter((s) => s.red).map((s) => s.text),
+    ['“O senhor é que está dizendo”']);
+  const v46 = 'Perto das três horas, Jesus clamou: “Eli, Eli, lamá sabactâni?”, que quer dizer: “Meu Deus, meu Deus, por que o Senhor me abandonou?”';
+  const painted46 = splitRedLetter(v46, [
+    { text: '“Eli, Eli, lima', ratio: 0.396 },
+    { text: 'sabactâni?”', ratio: 0.51 },
+    { text: '“Deus meu, Deus meu, por que me abandonaste?”', ratio: 0.658 }
+  ]);
+  assert.deepEqual(painted46.filter((s) => s.red).map((s) => s.text), [
+    '“Eli, Eli, lamá sabactâni?”',
+    '“Meu Deus, meu Deus, por que o Senhor me abandonou?”'
+  ]);
+  // Sem posição e ambíguo: não pinta nada em vez de pintar errado.
+  const ambiguous = splitRedLetter(v11, ['“Você o diz.”']);
+  assert.equal(ambiguous.some((s) => s.red), false);
+});
+
+test('atribuição/licença das 7 versões bate com o catálogo', () => {
+  const expected = {
+    onbv: /CC BY-SA 4\.0/, arc1911: /domínio público/,
+    'almeida-livre': /CC BY 4\.0 Brasil/, bpm: /domínio público/,
+    nva: /CC BY-SA 4\.0/, blpt: /Free Bible Ministry.*CC BY-SA 4\.0/,
+    tft: /Ellis W\. Deibler.*CC BY-SA 4\.0/
+  };
+  for (const [id, pattern] of Object.entries(expected)) {
+    assert.match(getTranslation(id).attribution, pattern, id);
+  }
+  assert.equal(getTranslation('blpt').license, 'CC BY-SA 4.0');
+  assert.match(translationCoverageNote('blpt'), /BLPT tem só o Novo Testamento/);
+});

@@ -271,30 +271,86 @@ export function translationShortLabel(id) {
 }
 
 // Palavras de Jesus em vermelho: o versículo e o trecho vêm da Bíblia
-// Portuguesa Mundial (USFM \wj, domínio público). Se o trecho casa com
-// o texto exibido, pinta o trecho. Se a tradução exibida difere (ONBV,
-// ARC 1911), pinta a fala entre aspas daquele versículo já identificado
-// como fala de Jesus — a narração fora das aspas nunca é pintada.
-// Versículo sem aspas e sem casamento fica sem pintura.
+// Portuguesa Mundial (USFM \wj, domínio público), com ratio = onde a
+// fala começa dentro do versículo da BPM (0..1).
+// Regras de confiança (reteste 20/12/2026: Mt 27:11 pintou Pilatos
+// junto e Mt 27:46 pintou só o fim da fala):
+// - Trecho que casa exato pinta a fala entre aspas inteira que o
+//   contém (fala longa com tradução dentro das aspas pinta toda).
+// - Sem casamento exato, escolhe UMA fala entre aspas por posição
+//   (ratio) + palavras em comum; interlocutor não é pintado.
+// - Versículo com uma única fala entre aspas: ela é a de Jesus.
+// - Ambiguidade sem posição confiável: não pinta nada neste
+//   versículo. Pintar errado é pior que não pintar.
+function redLetterTokens(value) {
+  return String(value || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/).filter((word) => word.length > 2);
+}
+
 export function splitRedLetter(text, spans = []) {
   const source = String(text || '');
   if (!source || !Array.isArray(spans) || !spans.length) {
     return [{ text: source, red: false }];
   }
-  const ranges = [];
-  for (const span of spans) {
-    const wanted = String(span || '').trim();
-    if (wanted.length < 2) continue;
-    const at = source.indexOf(wanted);
-    if (at >= 0) ranges.push([at, at + wanted.length]);
+  const normalized = spans
+    .map((span) => (typeof span === 'string'
+      ? { text: span, ratio: null }
+      : { text: String(span?.text || ''), ratio: typeof span?.ratio === 'number' ? span.ratio : null }))
+    .filter((span) => span.text.trim().length >= 2);
+  if (!normalized.length) return [{ text: source, red: false }];
+
+  const quotes = [];
+  const quotePattern = /“[^”]+”|"[^"]+"/g;
+  let quoteMatch;
+  while ((quoteMatch = quotePattern.exec(source)) !== null) {
+    quotes.push({ start: quoteMatch.index, end: quoteMatch.index + quoteMatch[0].length, text: quoteMatch[0] });
   }
-  if (!ranges.length) {
-    const quotePattern = /“[^”]+”|"[^"]+"/g;
-    let quote;
-    while ((quote = quotePattern.exec(source)) !== null) {
-      ranges.push([quote.index, quote.index + quote[0].length]);
+  const enclosingQuote = (start, end) => quotes.find((q) => start >= q.start && end <= q.end) || null;
+
+  const ranges = [];
+  const unmatched = [];
+  for (const span of normalized) {
+    const wanted = span.text.trim();
+    const at = source.indexOf(wanted);
+    if (at >= 0) {
+      const whole = enclosingQuote(at, at + wanted.length);
+      ranges.push(whole ? [whole.start, whole.end] : [at, at + wanted.length]);
+    } else {
+      unmatched.push(span);
     }
   }
+
+  for (const span of unmatched) {
+    if (!quotes.length) continue;
+    // Fala já pintada por outro trecho não compete de novo.
+    const free = quotes.filter((q) => !ranges.some(([a, b]) => q.start >= a && q.end <= b));
+    if (!free.length) continue;
+    if (free.length === 1 && quotes.length === 1) {
+      ranges.push([free[0].start, free[0].end]);
+      continue;
+    }
+    const spanTokens = new Set(redLetterTokens(span.text));
+    const scored = free.map((q) => {
+      const qTokens = redLetterTokens(q.text);
+      const common = qTokens.filter((word) => spanTokens.has(word)
+        || [...spanTokens].some((other) => other.length >= 3 && word.startsWith(other.slice(0, 3)))).length;
+      const overlap = spanTokens.size ? common / spanTokens.size : 0;
+      const position = span.ratio === null
+        ? null
+        : 1 - Math.abs((q.start / Math.max(source.length, 1)) - span.ratio);
+      return { q, overlap, position, score: overlap * 0.25 + (position === null ? 0 : position * 0.75) };
+    }).sort((a, b) => b.score - a.score);
+    const [best, second] = scored;
+    // Sem posição (ratio) e com mais de uma fala, só pinta se o texto
+    // decidir sozinho com folga; senão, silêncio neste versículo.
+    const confident = span.ratio !== null
+      ? best.position >= 0.55 && (!second || best.score - second.score >= 0.08)
+      : best.overlap >= 0.5 && (!second || best.overlap - second.overlap >= 0.25);
+    if (confident) ranges.push([best.q.start, best.q.end]);
+  }
+
   if (!ranges.length) return [{ text: source, red: false }];
   ranges.sort((a, b) => a[0] - b[0]);
   const segments = [];

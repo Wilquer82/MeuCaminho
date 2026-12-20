@@ -407,6 +407,7 @@ export default function Bible() {
   const [loading, setLoading] = useState(true);
   const [loadingChapter, setLoadingChapter] = useState(false);
   const [message, setMessage] = useState('');
+  const [coverageNotice, setCoverageNotice] = useState('');
   const [versionOfflineSaved, setVersionOfflineSaved] = useState(false);
   const [savingVersion, setSavingVersion] = useState(false);
   const [downloadedInfo, setDownloadedInfo] = useState({});
@@ -779,7 +780,7 @@ export default function Bible() {
   useEffect(() => {
     if (!books.length || !bookId) return;
     if (!isBookCovered(books, translation, bookId)) {
-      setMessage(`${translationCoverageNote(translation)} Abrindo Mateus 1.`);
+      setCoverageNotice(`${translationCoverageNote(translation)} Abri Mateus 1.`);
       setBookId('matthew');
       setChapter(1);
     }
@@ -1536,6 +1537,12 @@ export default function Bible() {
           {translationShortLabel(translation)}
         </button>
       </div>
+      {coverageNotice && (
+        <div role="status" style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 12px', margin: "12px 0 0" }}>
+          <span style={{ fontSize: 13, lineHeight: 1.5 }}>{coverageNotice}</span>
+          <button type="button" className="reading-tool-button" aria-label="Dispensar aviso de cobertura" onClick={() => setCoverageNotice('')}>Entendi</button>
+        </div>
+      )}
 
         {showSearch && (
           <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
@@ -1725,8 +1732,7 @@ export default function Bible() {
 
                 const headings = (structure?.headings || []).filter((item) => item.verse === verse.verse);
                 const redSpans = (structure?.redLetter || [])
-                  .filter((item) => item.verse === verse.verse)
-                  .map((item) => item.text);
+                  .filter((item) => item.verse === verse.verse);
                 return (
                   <span key={verse.verse}>
                     {headings.map((heading, headingIndex) => (
@@ -1854,6 +1860,9 @@ export default function Bible() {
                 );
               })}
             </div>
+            {getTranslation(reading?.servedTranslation || translation)?.attribution && (
+              <p className="reading-attribution">{getTranslation(reading?.servedTranslation || translation).attribution}</p>
+            )}
             {structure?.attribution
               && ((structure.headings || []).length > 0 || (structure.redLetter || []).length > 0) && (
               <p className="reading-attribution">{structure.attribution}</p>
@@ -2016,6 +2025,11 @@ export default function Bible() {
                   }}
                 >
                   <strong style={{ fontSize: 14 }}>{version?.name || canonicalTranslationName(id)}</strong>
+                  {getTranslation(id)?.license && (
+                    <span style={{ display: 'block', fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                      {getTranslation(id).license}{getTranslation(id).note ? ` · ${getTranslation(id).note}` : ''}
+                    </span>
+                  )}
                   <span style={{ display: 'block', fontSize: 12, color: complete ? 'var(--success-text)' : 'var(--accent2-text)', fontWeight: 700, marginTop: 2 }}>
                     {complete
                       ? `✓ Baixada offline · ${formatChapters(info.savedChapters)} capítulos`

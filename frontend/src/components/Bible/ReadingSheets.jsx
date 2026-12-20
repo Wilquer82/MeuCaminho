@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from '../UI/Icon';
-import { HIGHLIGHT_COLORS, annotationTabCounts, canonicalTranslationName } from '../../utils/readingExperience';
+import { HIGHLIGHT_COLORS, annotationTabCounts, canonicalTranslationName, getTranslation } from '../../utils/readingExperience';
 
 export function ReadingSheet({ open, title, subtitle, onClose, children }) {
   const dialogRef = useRef(null);
@@ -175,7 +175,12 @@ export function CompareSheet({ open, reference, items, loading, error, onClose }
         <div className="compare-grid">
           {items.map((item) => (
             <article key={item.translation} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 16 }}>
-              <h3 style={{ fontSize: 14, margin: '0 0 10px' }}>{canonicalTranslationName(item.translation, item.translationName)}</h3>
+              <h3 style={{ fontSize: 14, margin: '0 0 4px' }}>{canonicalTranslationName(item.translation, item.translationName)}</h3>
+              {getTranslation(item.translation)?.attribution && (
+                <p style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.5, margin: '0 0 10px' }}>
+                  {getTranslation(item.translation).attribution}
+                </p>
+              )}
               {item.verses?.length ? item.verses.map((verse) => (
                 <p key={verse.verse} style={{ fontFamily: 'Georgia, serif', lineHeight: 1.7, margin: '0 0 8px' }}>
                   <span className="reading-verse-number">{verse.verse}&nbsp;</span>{verse.text}

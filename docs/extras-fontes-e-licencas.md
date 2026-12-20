@@ -242,3 +242,15 @@ capítulo real (`/v1/{versão}/genesis/1` e `/matthew/1`):
 - Fora, por licença de editora: NVI, ARA, ACF, NAA, NTLH, NVT e
   congêneres. Repositório público com esses textos não licencia o uso;
   caminho oficial seria API.Bible (plano grátis é não comercial).
+- Versificação da NVA (conferido na fonte em 20/12/2026): em
+  Gênesis 1, o versículo 1 servido pela Midvash já inclui o começo
+  do que outras versões põem no versículo 2, e o versículo 2 segue
+  a partir daí. É a fatiamento/versificação da própria fonte, não
+  defeito nosso: o texto é exibido como servido, sem "corrigir" a
+  tradução. No comparar, a coluna NVA pode parecer adiantada em
+  relação às demais nesse ponto.
+- Atribuição exibida vem sempre do catálogo allowlist (nome,
+  licença e cobertura por versão), nunca do rótulo da fonte/cache:
+  seletor, biblioteca, baixadas, comparar e fim do capítulo usam a
+  mesma atribuição. BLPT é CC BY-SA 4.0 © Free Bible Ministry —
+  não é domínio público (resíduo do reteste de 20/12/2026).
