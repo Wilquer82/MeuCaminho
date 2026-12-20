@@ -12,7 +12,7 @@ export const DEFAULT_READING_PREFS = {
   fontSize: 18,
   lineHeight: 1.75,
   fontFamily: 'serif',
-  theme: 'auto'
+  theme: 'dark'
 };
 
 export function normalizeReadingPrefs(value = {}) {
@@ -22,7 +22,7 @@ export function normalizeReadingPrefs(value = {}) {
     fontSize,
     lineHeight: Math.round(lineHeight * 100) / 100,
     fontFamily: value.fontFamily === 'sans' ? 'sans' : 'serif',
-    theme: ['auto', 'system', 'light', 'dark', 'sepia'].includes(value.theme) ? (value.theme === 'system' ? 'auto' : value.theme) : 'auto'
+    theme: ['auto', 'system', 'light', 'dark', 'sepia'].includes(value.theme) ? (value.theme === 'system' ? 'auto' : value.theme) : 'dark'
   };
 }
 
@@ -225,4 +225,44 @@ export function annotationTabCounts(favorites = [], annotations = []) {
     highlights,
     notes
   };
+}
+
+// Sigla curta e honesta da tradução para a pílula do topo da leitura:
+// sempre a edição realmente servida, nunca sigla de outra tradução.
+export function translationShortLabel(id) {
+  return {
+    onbv: 'ONBV',
+    arc1911: 'ARC 1911',
+    'almeida-livre': 'Bíblia Livre'
+  }[String(id || '').toLowerCase()] || canonicalTranslationName(id);
+}
+
+// Palavras de Jesus em vermelho: o trecho vem da estrutura editorial da
+// ONBV (USFM \wj, CC BY-SA). Só pinta quando o trecho casa com o texto do
+// versículo exibido; sem casamento, devolve o texto inteiro sem pintura —
+// nunca aproxima por chute nem pinta a narração junto.
+export function splitRedLetter(text, spans = []) {
+  const source = String(text || '');
+  if (!source || !Array.isArray(spans) || !spans.length) {
+    return [{ text: source, red: false }];
+  }
+  const ranges = [];
+  for (const span of spans) {
+    const wanted = String(span || '').trim();
+    if (wanted.length < 2) continue;
+    const at = source.indexOf(wanted);
+    if (at >= 0) ranges.push([at, at + wanted.length]);
+  }
+  if (!ranges.length) return [{ text: source, red: false }];
+  ranges.sort((a, b) => a[0] - b[0]);
+  const segments = [];
+  let cursor = 0;
+  for (const [start, end] of ranges) {
+    if (start < cursor) continue;
+    if (start > cursor) segments.push({ text: source.slice(cursor, start), red: false });
+    segments.push({ text: source.slice(start, end), red: true });
+    cursor = end;
+  }
+  if (cursor < source.length) segments.push({ text: source.slice(cursor), red: false });
+  return segments.filter((segment) => segment.text.length > 0);
 }

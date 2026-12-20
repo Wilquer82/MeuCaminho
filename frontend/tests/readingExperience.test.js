@@ -14,7 +14,8 @@ import {
   selectionReference,
   selectionShareText,
   speechQueue,
-  toggleVerseSelection
+  toggleVerseSelection,
+  splitRedLetter, translationShortLabel
 } from '../src/utils/readingExperience.js';
 
 const books = [
@@ -48,7 +49,8 @@ test('preferências de leitura são limitadas a valores seguros', () => {
   assert.deepEqual(normalizeReadingPrefs({ fontSize: 99, lineHeight: 9, fontFamily: 'x', theme: 'sepia' }), {
     fontSize: 26, lineHeight: 2.1, fontFamily: 'serif', theme: 'sepia'
   });
-  assert.equal(normalizeReadingPrefs({ theme: 'neon' }).theme, 'auto');
+  assert.equal(normalizeReadingPrefs({ theme: 'neon' }).theme, 'dark'); // padrão escuro da leitura
+  assert.equal(normalizeReadingPrefs({ theme: 'auto' }).theme, 'auto'); // salvo continua valendo
 });
 
 test('busca entende referência com ou sem acento e intervalo', () => {
@@ -151,4 +153,23 @@ test('contagem de Meus itens bate com os cartões exibidos', () => {
   assert.deepEqual(annotationTabCounts([], []), {
     all: 0, favorites: 0, highlights: 0, notes: 0
   });
+});
+
+test('sigla da pílula é a tradução realmente servida', () => {
+  assert.equal(translationShortLabel('onbv'), 'ONBV');
+  assert.equal(translationShortLabel('arc1911'), 'ARC 1911');
+  assert.equal(translationShortLabel('almeida-livre'), 'Bíblia Livre');
+  assert.equal(translationShortLabel('ara'), 'Tradução da Bíblia');
+});
+
+test('vermelho só pinta trecho que casa com o versículo exibido', () => {
+  const text = 'Jesus respondeu: “O senhor é que está dizendo”. E calou-se.';
+  assert.deepEqual(splitRedLetter(text, ['“O senhor é que está dizendo”']), [
+    { text: 'Jesus respondeu: ', red: false },
+    { text: '“O senhor é que está dizendo”', red: true },
+    { text: '. E calou-se.', red: false }
+  ]);
+  // Trecho de outra edição não casa: nada pintado, sem chute.
+  assert.deepEqual(splitRedLetter(text, ['Tu o dizes']), [{ text, red: false }]);
+  assert.deepEqual(splitRedLetter(text, []), [{ text, red: false }]);
 });

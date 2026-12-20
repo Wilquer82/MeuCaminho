@@ -28,12 +28,14 @@ import {
 import BibleProjectVideo from '../components/UI/BibleProjectVideo';
 import Icon from '../components/UI/Icon';
 import {
-  AnnotationsSheet, BookChapterSheet, CompareSheet, NoteSheet, ReadingSettingsSheet
+  AnnotationsSheet, CompareSheet, NoteSheet, ReadingSettingsSheet, ReadingSheet
 } from '../components/Bible/ReadingSheets';
+import BookSelector from '../components/Bible/BookSelector';
 import {
   HIGHLIGHT_COLORS, adjacentChapter, annotationsForChapter, highlightForVerse,
   mergeAnnotations, normalizeReadingPrefs, parseBibleReference, pickPortugueseVoice,
   canonicalTranslationName, licensedTranslations, selectionReference, selectionShareText, selectionVerses, speechQueue,
+  splitRedLetter, translationShortLabel,
   toggleVerseSelection
 } from '../utils/readingExperience';
 import { findVideoForReading } from '../data/bibleProjectVideos';
@@ -418,6 +420,8 @@ export default function Bible() {
   const [readingPrefs, setReadingPrefs] = useState(() => getLocalReadingPrefs());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [structure, setStructure] = useState(null); // títulos/paralelas/vermelho da ONBV (CC BY-SA)
   const [annotationsOpen, setAnnotationsOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -851,6 +855,18 @@ export default function Bible() {
     return () => { active = false; window.removeEventListener('online', onOnline); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Estrutura editorial (títulos de seção, paralelas, palavras de Jesus)
+  // da ONBV via backend; sem fonte, a leitura segue sem esses itens.
+  useEffect(() => {
+    if (!bookId || !chapter) return undefined;
+    let active = true;
+    setStructure(null);
+    api.get(`/bible/structure/${bookId}/${chapter}`)
+      .then(({ data }) => { if (active && data?.status === 'ok') setStructure(data); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [bookId, chapter]);
 
   const selectedBook = books.find(book => book.id === bookId);
   const selectedBookIndex = books.findIndex(book => book.id === bookId);
@@ -1461,38 +1477,491 @@ export default function Bible() {
   if (loading) return <div style={{ padding: 24 }}>Carregando Bíblia...</div>;
 
   return (
-    <main style={{ padding: selection ? '16px 18px 260px' : '16px 18px 100px' }} className="fade-in">
-      <div style={{ marginBottom: 18 }}>
-        <p style={{ color: 'var(--accent)', fontSize: 11, fontWeight: 700, letterSpacing: '.08em', marginBottom: 4 }}>LEITURA DIÁRIA</p>
-        <h1 style={{ fontSize: 24, margin: 0 }}>Bíblia</h1>
-        <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 6 }}>Toque num versículo para destacar, anotar, comparar e compartilhar.</p>
-      </div>
-
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }} aria-label="Ferramentas de leitura">
-        <button type="button" className="reading-tool-button" onClick={() => setPickerOpen(true)}>
-          <Icon name="book" size={18} /> {selectedBook?.name || 'Livro'} {chapter}
-        </button>
-        <button type="button" className="reading-tool-button" onClick={() => setShowSearch((value) => !value)} aria-expanded={showSearch}>
-          <Icon name="search" size={18} /> Buscar
-        </button>
-        <button type="button" className="reading-tool-button" onClick={toggleSpeech} aria-pressed={speechState !== 'idle'}>
-          <Icon name={speechState === 'playing' ? 'pause' : 'volume'} size={18} />
-          {speechState === 'playing' ? 'Pausar' : speechState === 'paused' ? 'Continuar' : 'Ouvir'}
+    <main
+      className="fade-in reading-surface reading-page"
+      data-reading-theme={readingPrefs.theme === 'auto' ? undefined : readingPrefs.theme}
+      style={{ paddingBottom: selection ? 320 : 190 }}
+    >
+      <div className="reading-topbar" aria-label="Ferramentas de leitura">
+        <button
+          type="button" className="reading-icon-button" onClick={toggleSpeech}
+          aria-pressed={speechState !== 'idle'}
+          aria-label={speechState === 'playing' ? 'Pausar áudio' : speechState === 'paused' ? 'Continuar áudio' : 'Ouvir capítulo'}
+        >
+          <Icon name={speechState === 'playing' ? 'pause' : 'volume'} size={23} />
         </button>
         {speechState !== 'idle' && (
-          <button type="button" className="reading-tool-button" onClick={stopSpeech}>Parar áudio</button>
+          <button type="button" className="reading-icon-button" onClick={stopSpeech} aria-label="Parar áudio">
+            <Icon name="x" size={20} />
+          </button>
         )}
-        <button type="button" className="reading-tool-button" onClick={() => setAnnotationsOpen(true)}>
-          <Icon name="highlight" size={18} /> Destaques e notas
+        <button
+          type="button" className="reading-icon-button"
+          onClick={() => setShowSearch((value) => !value)}
+          aria-expanded={showSearch} aria-label="Buscar na Bíblia"
+        >
+          <Icon name="search" size={23} />
         </button>
-        <Link to="/planos" className="reading-tool-button">
-          <Icon name="calendar" size={18} /> Planos
-        </Link>
-        <button type="button" className="reading-tool-button" onClick={() => setSettingsOpen(true)}>
-          <Icon name="sliders" size={18} /> Ajustes
+        <button
+          type="button" className="reading-icon-button"
+          onClick={() => setLibraryOpen(true)}
+          aria-label="Menu da leitura: biblioteca, destaques, planos e ajustes"
+        >
+          <Icon name="menu" size={23} />
+        </button>
+        <button
+          type="button" className="reading-translation-pill"
+          onClick={() => setLibraryOpen(true)}
+          aria-label={`Tradução atual: ${canonicalTranslationName(translation)}. Toque para trocar`}
+        >
+          {translationShortLabel(translation)}
         </button>
       </div>
 
+        {showSearch && (
+          <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text"
+                placeholder="Palavra ou referência, ex.: João 3:16"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                style={{
+                  flex: 1,
+                  padding: '12px 14px',
+                  border: '1px solid var(--reading-border)',
+                  borderRadius: 10,
+                  background: 'var(--reading-chip)',
+                  color: 'inherit',
+                  fontSize: 14
+                }}
+                autoFocus
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  style={{
+                    padding: '12px 14px',
+                    border: '1px solid var(--border)',
+                    borderRadius: 10,
+                    background: 'var(--card)',
+                    color: 'var(--muted)',
+                    fontWeight: 700,
+                    fontSize: 14,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Limpar
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {['all', 'VT', 'NT'].map(filter => (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => handleSearchFilterChange(filter)}
+                  style={{
+                    padding: '8px 12px',
+                    border: '1px solid var(--border)',
+                    borderRadius: 999,
+                    background: searchFilter === filter ? 'var(--accent)' : 'var(--card)',
+                    color: searchFilter === filter ? 'var(--on-accent)' : 'var(--text)',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {filter === 'all' ? 'Toda a Bíblia' : filter === 'VT' ? 'Velho Testamento' : 'Novo Testamento'}
+                </button>
+              ))}
+            </div>
+
+            {searchNotice && <p role="status" style={{ color: 'var(--muted)', fontSize: 13, lineHeight: 1.6, margin: 0 }}>{searchNotice}</p>}
+            {searchLoading && (
+              <div style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 13, padding: '16px' }}>
+                Buscando...
+              </div>
+            )}
+
+            {searchResults.length > 0 && (
+              <div style={{ display: 'grid', gap: 8, maxHeight: '400px', overflowY: 'auto' }}>
+                {searchResults.map((result, index) => (
+                  <button
+                    key={`${result.bookId}-${result.chapter}-${result.verse}-${index}`}
+                    type="button"
+                    onClick={() => {
+                      pendingVerseRef.current = { start: result.verse, end: result.verseEnd || result.verse };
+                      setBookId(result.bookId);
+                      setChapter(result.chapter);
+                      setShowSearch(false);
+                    }}
+                    style={{
+                      textAlign: 'left',
+                      padding: '12px 14px',
+                      border: '1px solid var(--border)',
+                      borderRadius: 10,
+                      background: 'var(--card)',
+                      cursor: 'pointer',
+                      transition: 'background 0.15s'
+                    }}
+                    onMouseEnter={e => e.target.style.background = 'var(--accent-soft)'}
+                    onMouseLeave={e => e.target.style.background = 'var(--card)'}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                      <span style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        padding: '2px 6px',
+                        borderRadius: 4,
+                        background: result.testament === 'VT' ? 'rgba(139,92,246,0.15)' : 'rgba(16,185,129,0.15)',
+                        color: result.testament === 'VT' ? 'var(--premium-text)' : 'var(--success-text)'
+                      }}>
+                        {result.testament}
+                      </span>
+                      <span style={{ fontWeight: 700, fontSize: 13 }}>{result.reference}</span>
+                    </div>
+                    <p style={{
+                      margin: 0,
+                      fontSize: 13,
+                      color: 'var(--text)',
+                      lineHeight: 1.5
+                    }}
+                    >
+                      {highlightSearchTerm(result.text, searchQuery)}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {searchQuery.length >= 2 && !searchLoading && searchResults.length === 0 && (
+              <div style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 13, padding: '16px' }}>
+                Nenhum resultado encontrado para "{searchQuery}".
+              </div>
+            )}
+          </div>
+        )}
+
+      {loadingChapter ? (
+        <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)' }}>Carregando capítulo...</div>
+      ) : reading && (
+        <>
+          <section
+            aria-label={`${reading.reference}, ${reading.translationName}`}
+            onTouchStart={(event) => { touchStartRef.current = event.touches[0]?.clientX ?? null; }}
+            onTouchEnd={(event) => {
+              const start = touchStartRef.current;
+              const end = event.changedTouches[0]?.clientX;
+              touchStartRef.current = null;
+              if (start == null || end == null || Math.abs(end - start) < 70) return;
+              goToAdjacent(end < start ? 1 : -1);
+            }}
+          >
+            {crossRefOriginStack.length > 0 && (
+              <button
+                type="button"
+                onClick={backToCrossReferenceOrigin}
+                aria-label={`Voltar para ${crossReferenceOriginLabel(crossRefOriginStack[crossRefOriginStack.length - 1])}`}
+                style={{ ...verseActionStyle, marginBottom: 14 }}
+              >
+                ← Voltar para {crossReferenceOriginLabel(crossRefOriginStack[crossRefOriginStack.length - 1])}
+              </button>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 6 }}>
+              <h2 className="sr-only">{reading.reference}</h2>
+              <span style={{ color: 'var(--reading-muted)', fontSize: 12 }}>
+                {selectedBook ? `${selectedBook.completedChapters || 0} de ${selectedBook.chapters} capítulos de ${selectedBook.name} concluídos` : reading.translationName}
+              </span>
+              <span style={{ color: reading.completed ? 'var(--success-text)' : 'var(--reading-accent2)', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                {reading.completed ? 'CONCLUÍDO' : `+${reading.xpReward} XP`}
+              </span>
+            </div>
+            {selectedBook && (
+              <div aria-hidden="true" style={{ height: 3, borderRadius: 999, background: 'var(--reading-border)', overflow: 'hidden', marginBottom: 18 }}>
+                <div style={{
+                  height: '100%', borderRadius: 999, background: 'var(--reading-accent)',
+                  width: `${Math.min(100, Math.round(((selectedBook.completedChapters || 0) / selectedBook.chapters) * 100))}%`
+                }} />
+              </div>
+            )}
+            <div
+              className="reading-flow"
+              style={{
+                fontFamily: readingPrefs.fontFamily === 'serif' ? "Georgia, 'Times New Roman', serif" : "'IBM Plex Sans', sans-serif",
+                fontSize: Math.max(readingPrefs.fontSize, 19),
+                lineHeight: readingPrefs.lineHeight
+              }}
+              aria-label={`${reading.reference}, ${reading.translationName}. Toque num versículo para selecionar; toque em outro para selecionar o intervalo.`}
+            >
+              {reading.verses.map(verse => {
+                const isFavorite = favorites.some(item => item.key === makeFavoriteKey({ translation, bookId, chapter, verse: verse.verse }));
+                const isSelected = selection && verse.verse >= selection.start && verse.verse <= selection.end;
+                const highlight = highlightForVerse(chapterAnnotations, verse.verse);
+                const hasNote = chapterAnnotations.some((item) => item.note
+                  && verse.verse >= item.verseStart && verse.verse <= item.verseEnd);
+                const highlightColor = HIGHLIGHT_COLORS.find((color) => color.id === highlight?.color);
+
+                const headings = (structure?.headings || []).filter((item) => item.verse === verse.verse);
+                const redSpans = (structure?.redLetter || [])
+                  .filter((item) => item.verse === verse.verse)
+                  .map((item) => item.text);
+                return (
+                  <span key={verse.verse}>
+                    {headings.map((heading, headingIndex) => (
+                      <span key={headingIndex} style={{ display: 'block' }}>
+                        <span className="reading-chapter-heading" style={{ display: 'block' }}>{heading.title}</span>
+                        {heading.parallels && (
+                          <span className="reading-parallels" style={{ display: 'block' }}>{heading.parallels}</span>
+                        )}
+                      </span>
+                    ))}
+                    {verse.verse === reading.verses[0]?.verse && (
+                      <span className="reading-dropcap" aria-hidden="true">{chapter}</span>
+                    )}
+                    <button
+                      type="button"
+                      className="reading-verse"
+                      data-selected={isSelected ? 'true' : 'false'}
+                      data-speaking={speakingVerse === verse.verse ? 'true' : 'false'}
+                      aria-pressed={Boolean(isSelected)}
+                      aria-label={`${selectedBook?.name || ''} ${chapter}:${verse.verse}. ${verse.text}`}
+                      onClick={() => handleVerseTap(verse)}
+                    >
+                      {verse.verse !== reading.verses[0]?.verse && (
+                        <span className="reading-verse-number" aria-hidden="true">{verse.verse}</span>
+                      )}
+                      <span>
+                        <span
+                          className="reading-verse-text"
+                          style={highlightColor ? { background: highlightColor.background } : undefined}
+                        >
+                          {splitRedLetter(verse.text, redSpans).map((segment, segmentIndex) => (
+                            <span key={segmentIndex} className={segment.red ? 'reading-red-letter' : undefined}>
+                              {segment.text}
+                            </span>
+                          ))}
+                        </span>
+                        {(isFavorite || hasNote) && (
+                          <span className="reading-verse-marks" aria-hidden="true">
+                            {isFavorite && <Icon name="star" size={15} />}
+                            {hasNote && <Icon name="note" size={15} />}
+                          </span>
+                        )}
+                      </span>
+                    </button>{' '}
+                      {crossRefs?.verse === verse.verse && (
+                        <div style={{
+                          clear: 'both', fontSize: 14, lineHeight: 1.5,
+                          margin: '14px 0', border: '1px solid var(--reading-border)', borderRadius: 14,
+                          padding: 12, background: 'var(--reading-chip)'
+                        }}>
+                          <p style={{ fontSize: 12, fontWeight: 800, margin: '0 0 8px' }}>
+                            Passagens relacionadas a {selectedBook?.name} {chapter}:{verse.verse}
+                          </p>
+                          {crossRefs.loading && (
+                            <div role="status" aria-label="Carregando passagens relacionadas" style={{ display: 'grid', gap: 8 }}>
+                              {[0, 1, 2].map((item) => (
+                                <div key={item} style={{ minHeight: 44, borderRadius: 10, background: 'var(--card)', opacity: 0.55 }} />
+                              ))}
+                            </div>
+                          )}
+                          {crossRefs.error && (
+                            <p role="alert" style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>{crossRefs.error}</p>
+                          )}
+                          {crossRefs.data?.status === 'unavailable' && (
+                            <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0, lineHeight: 1.6 }}>
+                              A fonte de referências cruzadas está indisponível agora. Tente de novo mais tarde.
+                            </p>
+                          )}
+                          {crossRefs.data?.status === 'ok' && crossRefs.data.references.length === 0 && (
+                            <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
+                              Nenhuma passagem relacionada registrada para este versículo.
+                            </p>
+                          )}
+                          <div style={{ display: 'grid', gap: 8 }}>
+                            {(crossRefs.data?.references || []).map((ref) => (
+                              <button
+                                key={`${ref.bookId}-${ref.chapter}-${ref.verse}-${ref.verseEnd}`}
+                                type="button"
+                                onClick={() => openCrossReference(ref)}
+                                aria-label={`Abrir ${ref.reference} na Bíblia do app`}
+                                style={{
+                                  textAlign: 'left', minHeight: 44, borderRadius: 12, padding: '10px 12px',
+                                  border: '1px solid var(--border)', background: 'var(--card)',
+                                  color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit'
+                                }}
+                              >
+                                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
+                                  <span style={{ fontSize: 13, fontWeight: 900, color: 'var(--accent)' }}>
+                                    {ref.reference}
+                                  </span>
+                                  {ref.verses?.length > 0 && (
+                                    <span style={{ fontSize: 10, fontWeight: 900, color: 'var(--muted)', letterSpacing: '.04em', whiteSpace: 'nowrap' }}>
+                                      ARC 1911
+                                    </span>
+                                  )}
+                                </span>
+                                {ref.verses?.length > 0 && (
+                                  <>
+                                    <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', lineHeight: 1.55, marginTop: 3 }}>
+                                      {ref.verses.map((v) => v.text).join(' ')}
+                                    </span>
+                                    <span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', marginTop: 4 }}>
+                                      Texto: {crossRefs.data.translationName}
+                                    </span>
+                                  </>
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                          {crossRefs.data && (
+                            <p style={{ fontSize: 11, color: 'var(--muted)', margin: '10px 0 0', lineHeight: 1.6 }}>
+                              {crossRefs.data.attribution}. Texto: {crossRefs.data.translationName}.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                  </span>
+                );
+              })}
+            </div>
+            {structure?.attribution && (
+              <p className="reading-attribution">{structure.attribution}</p>
+            )}
+            {findVideoForReading(bookId, chapter) && (
+              <div style={{ marginTop: 20, clear: 'both' }}>
+                <BibleProjectVideo
+                  video={findVideoForReading(bookId, chapter)}
+                  watched={watchedVideos.has(findVideoForReading(bookId, chapter).videoId)}
+                  onWatched={(videoId) => setWatchedVideos((prev) => new Set(prev).add(videoId))}
+                />
+              </div>
+            )}
+          </section>
+          <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+            <button type="button" onClick={completeReading} disabled={reading.completed} style={{ ...buttonStyle, flex: 1, opacity: reading.completed ? .6 : 1 }}>
+              {reading.completed ? 'Leitura concluída' : 'Concluir leitura e ganhar XP'}
+            </button>
+            <button type="button" onClick={() => goToAdjacent(1)} disabled={!adjacentChapter(books, bookId, chapter, 1)} style={{ ...buttonStyle, flex: 1, background: 'var(--accent2-text)' }}>
+              Próximo capítulo
+            </button>
+          </div>
+        </>
+      )}
+
+
+      {reading && (
+        <div
+          className="reading-bottombar reading-surface"
+          data-reading-theme={readingPrefs.theme === 'auto' ? undefined : readingPrefs.theme}
+          aria-label="Navegação do capítulo"
+        >
+          <button
+            type="button" className="reading-play-button" onClick={toggleSpeech}
+            aria-pressed={speechState !== 'idle'}
+            aria-label={speechState === 'playing' ? 'Pausar áudio' : speechState === 'paused' ? 'Continuar áudio' : 'Ouvir capítulo'}
+          >
+            <Icon name={speechState === 'playing' ? 'pause' : 'play'} size={22} />
+          </button>
+          <button
+            type="button" className="reading-icon-button" onClick={() => goToAdjacent(-1)}
+            disabled={!adjacentChapter(books, bookId, chapter, -1)} aria-label="Capítulo anterior"
+          >
+            <Icon name="chevronLeft" size={24} />
+          </button>
+          <button
+            type="button" className="reading-bottombar-pill" onClick={() => setPickerOpen(true)}
+            aria-label={`Abrir seletor de livros. Atual: ${selectedBook?.name || ''} ${chapter}`}
+          >
+            {selectedBook?.name || 'Livro'} {chapter}
+          </button>
+          <button
+            type="button" className="reading-icon-button" onClick={() => goToAdjacent(1)}
+            disabled={!adjacentChapter(books, bookId, chapter, 1)} aria-label="Próximo capítulo"
+          >
+            <Icon name="chevronRight" size={24} />
+          </button>
+        </div>
+      )}
+
+      {selection && reading && (
+        <div className="verse-action-bar" role="toolbar" aria-label={`Ações para ${selectedReference}`}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <strong style={{ fontSize: 14 }}>{selectedReference}</strong>
+            <button type="button" className="reading-tool-button" onClick={() => { setSelection(null); setSelectedVerse(null); setCrossRefs(null); }} aria-label="Limpar seleção">
+              <Icon name="x" size={17} /> Limpar
+            </button>
+          </div>
+          {showHighlightColors && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }} aria-label="Cores do destaque">
+              {HIGHLIGHT_COLORS.map((color) => (
+                <button
+                  key={color.id} type="button" className="highlight-swatch"
+                  aria-label={`Destacar em ${color.label}`}
+                  aria-pressed={existingHighlight?.color === color.id}
+                  style={{ background: color.background }}
+                  onClick={() => saveAnnotation('highlight', { color: color.id })}
+                />
+              ))}
+              {existingHighlight && (
+                <button type="button" className="reading-tool-button" onClick={() => deleteAnnotation(existingHighlight, 'highlight')}>
+                  Remover destaque
+                </button>
+              )}
+            </div>
+          )}
+          <div className="verse-action-grid">
+            <button type="button" className="verse-action-button" aria-expanded={showHighlightColors} onClick={() => setShowHighlightColors((value) => !value)}>
+              <Icon name="highlight" size={21} /> Destacar
+            </button>
+            <button type="button" className="verse-action-button" onClick={favoriteSelection}>
+              <Icon name="star" size={21} /> Favoritar
+            </button>
+            <button type="button" className="verse-action-button" onClick={() => setNoteOpen(true)}>
+              <Icon name="note" size={21} /> {existingNote ? 'Editar nota' : 'Nota'}
+            </button>
+            <button type="button" className="verse-action-button" onClick={copySelection}>
+              <Icon name="copy" size={21} /> Copiar
+            </button>
+            <button type="button" className="verse-action-button" onClick={shareSelection}>
+              <Icon name="share" size={21} /> Compartilhar
+            </button>
+            <button type="button" className="verse-action-button" onClick={compareSelection}>
+              <Icon name="columns" size={21} /> Comparar
+            </button>
+            <button
+              type="button" className="verse-action-button"
+              aria-expanded={crossRefs?.verse === selection.start}
+              onClick={() => toggleCrossReferences(reading.verses.find((verse) => verse.verse === selection.start) || { verse: selection.start })}
+            >
+              <Icon name="link" size={21} /> Relacionadas
+            </button>
+            <button type="button" className="verse-action-button" onClick={() => setAnnotationsOpen(true)}>
+              <Icon name="scroll" size={21} /> Meus itens
+            </button>
+          </div>
+        </div>
+      )}
+
+      <ReadingSheet
+        open={libraryOpen} title="Biblioteca"
+        subtitle="Tradução, offline, favoritos, destaques, planos e ajustes."
+        onClose={() => setLibraryOpen(false)}
+      >
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }} aria-label="Atalhos da leitura">
+          <button type="button" className="reading-tool-button" onClick={() => { setLibraryOpen(false); setAnnotationsOpen(true); }}>
+            <Icon name="highlight" size={18} /> Destaques e notas
+          </button>
+          <Link to="/planos" className="reading-tool-button" onClick={() => setLibraryOpen(false)}>
+            <Icon name="calendar" size={18} /> Planos
+          </Link>
+          <button type="button" className="reading-tool-button" onClick={() => { setLibraryOpen(false); setSettingsOpen(true); }}>
+            <Icon name="sliders" size={18} /> Ajustes de leitura
+          </button>
+        </div>
       {/* Traduções já baixadas neste aparelho (visível ao entrar) */}
       <section style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 14 }}>
         <h2 style={{ fontSize: 15, margin: '0 0 8px' }}>⬇ Baixadas neste aparelho</h2>
@@ -1711,421 +2180,17 @@ export default function Bible() {
         Toque num versículo para favoritar, copiar ou compartilhar. Favoritos ficam destacados com ★.
       </div>
 
-      <div style={{ marginBottom: 16 }}>
-        <button
-          type="button"
-          onClick={() => setShowSearch(!showSearch)}
-          style={{
-            width: '100%',
-            border: '1px solid var(--border)',
-            borderRadius: 10,
-            padding: '12px 14px',
-            background: 'var(--card)',
-            color: 'var(--text)',
-            fontWeight: 700,
-            fontSize: 14,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8
-          }}
-        >
-          <span>🔍 Buscar na Bíblia</span>
-          <span style={{ fontSize: 18, transition: 'transform 0.2s', transform: showSearch ? 'rotate(180deg)' : 'rotate(0deg)' }}>▼</span>
-        </button>
-
-        {showSearch && (
-          <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input
-                type="text"
-                placeholder="Palavra ou referência, ex.: João 3:16"
-                value={searchQuery}
-                onChange={handleSearchChange}
-                style={{
-                  flex: 1,
-                  padding: '12px 14px',
-                  border: '1px solid var(--border)',
-                  borderRadius: 10,
-                  background: 'var(--card)',
-                  color: 'var(--text)',
-                  fontSize: 14
-                }}
-                autoFocus
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={clearSearch}
-                  style={{
-                    padding: '12px 14px',
-                    border: '1px solid var(--border)',
-                    borderRadius: 10,
-                    background: 'var(--card)',
-                    color: 'var(--muted)',
-                    fontWeight: 700,
-                    fontSize: 14,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Limpar
-                </button>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {['all', 'VT', 'NT'].map(filter => (
-                <button
-                  key={filter}
-                  type="button"
-                  onClick={() => handleSearchFilterChange(filter)}
-                  style={{
-                    padding: '8px 12px',
-                    border: '1px solid var(--border)',
-                    borderRadius: 999,
-                    background: searchFilter === filter ? 'var(--accent)' : 'var(--card)',
-                    color: searchFilter === filter ? 'var(--on-accent)' : 'var(--text)',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
-                >
-                  {filter === 'all' ? 'Toda a Bíblia' : filter === 'VT' ? 'Velho Testamento' : 'Novo Testamento'}
-                </button>
-              ))}
-            </div>
-
-            {searchNotice && <p role="status" style={{ color: 'var(--muted)', fontSize: 13, lineHeight: 1.6, margin: 0 }}>{searchNotice}</p>}
-            {searchLoading && (
-              <div style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 13, padding: '16px' }}>
-                Buscando...
-              </div>
-            )}
-
-            {searchResults.length > 0 && (
-              <div style={{ display: 'grid', gap: 8, maxHeight: '400px', overflowY: 'auto' }}>
-                {searchResults.map((result, index) => (
-                  <button
-                    key={`${result.bookId}-${result.chapter}-${result.verse}-${index}`}
-                    type="button"
-                    onClick={() => {
-                      pendingVerseRef.current = { start: result.verse, end: result.verseEnd || result.verse };
-                      setBookId(result.bookId);
-                      setChapter(result.chapter);
-                      setShowSearch(false);
-                    }}
-                    style={{
-                      textAlign: 'left',
-                      padding: '12px 14px',
-                      border: '1px solid var(--border)',
-                      borderRadius: 10,
-                      background: 'var(--card)',
-                      cursor: 'pointer',
-                      transition: 'background 0.15s'
-                    }}
-                    onMouseEnter={e => e.target.style.background = 'var(--accent-soft)'}
-                    onMouseLeave={e => e.target.style.background = 'var(--card)'}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                      <span style={{
-                        fontSize: 11,
-                        fontWeight: 800,
-                        padding: '2px 6px',
-                        borderRadius: 4,
-                        background: result.testament === 'VT' ? 'rgba(139,92,246,0.15)' : 'rgba(16,185,129,0.15)',
-                        color: result.testament === 'VT' ? 'var(--premium-text)' : 'var(--success-text)'
-                      }}>
-                        {result.testament}
-                      </span>
-                      <span style={{ fontWeight: 700, fontSize: 13 }}>{result.reference}</span>
-                    </div>
-                    <p style={{
-                      margin: 0,
-                      fontSize: 13,
-                      color: 'var(--text)',
-                      lineHeight: 1.5
-                    }}
-                    >
-                      {highlightSearchTerm(result.text, searchQuery)}
-                    </p>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {searchQuery.length >= 2 && !searchLoading && searchResults.length === 0 && (
-              <div style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 13, padding: '16px' }}>
-                Nenhum resultado encontrado para "{searchQuery}".
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {loadingChapter ? (
-        <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)' }}>Carregando capítulo...</div>
-      ) : reading && (
-        <>
-          <section
-            className="reading-surface"
-            data-reading-theme={readingPrefs.theme === 'auto' ? undefined : readingPrefs.theme}
-            onTouchStart={(event) => { touchStartRef.current = event.touches[0]?.clientX ?? null; }}
-            onTouchEnd={(event) => {
-              const start = touchStartRef.current;
-              const end = event.changedTouches[0]?.clientX;
-              touchStartRef.current = null;
-              if (start == null || end == null || Math.abs(end - start) < 70) return;
-              goToAdjacent(end < start ? 1 : -1);
-            }}
-          >
-            {crossRefOriginStack.length > 0 && (
-              <button
-                type="button"
-                onClick={backToCrossReferenceOrigin}
-                aria-label={`Voltar para ${crossReferenceOriginLabel(crossRefOriginStack[crossRefOriginStack.length - 1])}`}
-                style={{ ...verseActionStyle, marginBottom: 14 }}
-              >
-                ← Voltar para {crossReferenceOriginLabel(crossRefOriginStack[crossRefOriginStack.length - 1])}
-              </button>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-              <div>
-                <h2 style={{ fontSize: 20, margin: 0 }}>{reading.reference}</h2>
-                <span style={{ color: 'var(--muted)', fontSize: 11 }}>{reading.translationName}</span>
-              </div>
-              <span style={{ color: reading.completed ? 'var(--success-text)' : 'var(--accent2-text)', fontSize: 12, fontWeight: 700 }}>
-                {reading.completed ? 'CONCLUÍDO' : `+${reading.xpReward} XP`}
-              </span>
-            </div>
-            {selectedBook && (
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>
-                  <span>Progresso em {selectedBook.name}</span>
-                  <span>{selectedBook.completedChapters || 0} de {selectedBook.chapters} capítulos concluídos</span>
-                </div>
-                <div style={{ height: 6, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
-                  <div style={{
-                    height: '100%', borderRadius: 999, background: 'var(--accent)',
-                    width: `${Math.min(100, Math.round(((selectedBook.completedChapters || 0) / selectedBook.chapters) * 100))}%`
-                  }} />
-                </div>
-              </div>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
-              <button type="button" className="reading-tool-button" onClick={() => goToAdjacent(-1)} disabled={!adjacentChapter(books, bookId, chapter, -1)}>
-                <Icon name="chevronLeft" size={18} /> Anterior
-              </button>
-              <button type="button" className="reading-tool-button" onClick={() => goToAdjacent(1)} disabled={!adjacentChapter(books, bookId, chapter, 1)}>
-                Próximo <Icon name="chevronRight" size={18} />
-              </button>
-            </div>
-            {findVideoForReading(bookId, chapter) && (
-              <div style={{ marginBottom: 16 }}>
-                <BibleProjectVideo
-                  video={findVideoForReading(bookId, chapter)}
-                  watched={watchedVideos.has(findVideoForReading(bookId, chapter).videoId)}
-                  onWatched={(videoId) => setWatchedVideos((prev) => new Set(prev).add(videoId))}
-                />
-              </div>
-            )}
-            <div
-              style={{
-                fontFamily: readingPrefs.fontFamily === 'serif' ? 'Georgia, serif' : "'IBM Plex Sans', sans-serif",
-                fontSize: readingPrefs.fontSize,
-                lineHeight: readingPrefs.lineHeight
-              }}
-              aria-label={`${reading.reference}, ${reading.translationName}. Toque num versículo para selecionar; toque em outro para selecionar o intervalo.`}
-            >
-              {reading.verses.map(verse => {
-                const isFavorite = favorites.some(item => item.key === makeFavoriteKey({ translation, bookId, chapter, verse: verse.verse }));
-                const isSelected = selection && verse.verse >= selection.start && verse.verse <= selection.end;
-                const highlight = highlightForVerse(chapterAnnotations, verse.verse);
-                const hasNote = chapterAnnotations.some((item) => item.note
-                  && verse.verse >= item.verseStart && verse.verse <= item.verseEnd);
-                const highlightColor = HIGHLIGHT_COLORS.find((color) => color.id === highlight?.color);
-
-                return (
-                  <div key={verse.verse}>
-                    <button
-                      type="button"
-                      className="reading-verse"
-                      data-selected={isSelected ? 'true' : 'false'}
-                      data-speaking={speakingVerse === verse.verse ? 'true' : 'false'}
-                      aria-pressed={Boolean(isSelected)}
-                      aria-label={`${selectedBook?.name || ''} ${chapter}:${verse.verse}. ${verse.text}`}
-                      onClick={() => handleVerseTap(verse)}
-                    >
-                      <span className="reading-verse-number" aria-hidden="true">{verse.verse}</span>
-                      <span>
-                        <span
-                          className="reading-verse-text"
-                          style={highlightColor ? { background: highlightColor.background } : undefined}
-                        >
-                          {verse.text}
-                        </span>
-                        {(isFavorite || hasNote) && (
-                          <span className="reading-verse-marks" aria-hidden="true">
-                            {isFavorite && <Icon name="star" size={15} />}
-                            {hasNote && <Icon name="note" size={15} />}
-                          </span>
-                        )}
-                      </span>
-                    </button>
-                      {crossRefs?.verse === verse.verse && (
-                        <div style={{
-                          marginTop: 10, border: '1px solid var(--border)', borderRadius: 14,
-                          padding: 12, background: 'var(--bg)'
-                        }}>
-                          <p style={{ fontSize: 12, fontWeight: 800, margin: '0 0 8px' }}>
-                            Passagens relacionadas a {selectedBook?.name} {chapter}:{verse.verse}
-                          </p>
-                          {crossRefs.loading && (
-                            <div role="status" aria-label="Carregando passagens relacionadas" style={{ display: 'grid', gap: 8 }}>
-                              {[0, 1, 2].map((item) => (
-                                <div key={item} style={{ minHeight: 44, borderRadius: 10, background: 'var(--card)', opacity: 0.55 }} />
-                              ))}
-                            </div>
-                          )}
-                          {crossRefs.error && (
-                            <p role="alert" style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>{crossRefs.error}</p>
-                          )}
-                          {crossRefs.data?.status === 'unavailable' && (
-                            <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0, lineHeight: 1.6 }}>
-                              A fonte de referências cruzadas está indisponível agora. Tente de novo mais tarde.
-                            </p>
-                          )}
-                          {crossRefs.data?.status === 'ok' && crossRefs.data.references.length === 0 && (
-                            <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
-                              Nenhuma passagem relacionada registrada para este versículo.
-                            </p>
-                          )}
-                          <div style={{ display: 'grid', gap: 8 }}>
-                            {(crossRefs.data?.references || []).map((ref) => (
-                              <button
-                                key={`${ref.bookId}-${ref.chapter}-${ref.verse}-${ref.verseEnd}`}
-                                type="button"
-                                onClick={() => openCrossReference(ref)}
-                                aria-label={`Abrir ${ref.reference} na Bíblia do app`}
-                                style={{
-                                  textAlign: 'left', minHeight: 44, borderRadius: 12, padding: '10px 12px',
-                                  border: '1px solid var(--border)', background: 'var(--card)',
-                                  color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit'
-                                }}
-                              >
-                                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
-                                  <span style={{ fontSize: 13, fontWeight: 900, color: 'var(--accent)' }}>
-                                    {ref.reference}
-                                  </span>
-                                  {ref.verses?.length > 0 && (
-                                    <span style={{ fontSize: 10, fontWeight: 900, color: 'var(--muted)', letterSpacing: '.04em', whiteSpace: 'nowrap' }}>
-                                      ARC 1911
-                                    </span>
-                                  )}
-                                </span>
-                                {ref.verses?.length > 0 && (
-                                  <>
-                                    <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', lineHeight: 1.55, marginTop: 3 }}>
-                                      {ref.verses.map((v) => v.text).join(' ')}
-                                    </span>
-                                    <span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', marginTop: 4 }}>
-                                      Texto: {crossRefs.data.translationName}
-                                    </span>
-                                  </>
-                                )}
-                              </button>
-                            ))}
-                          </div>
-                          {crossRefs.data && (
-                            <p style={{ fontSize: 11, color: 'var(--muted)', margin: '10px 0 0', lineHeight: 1.6 }}>
-                              {crossRefs.data.attribution}. Texto: {crossRefs.data.translationName}.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-          <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-            <button type="button" onClick={completeReading} disabled={reading.completed} style={{ ...buttonStyle, flex: 1, opacity: reading.completed ? .6 : 1 }}>
-              {reading.completed ? 'Leitura concluída' : 'Concluir leitura e ganhar XP'}
-            </button>
-            <button type="button" onClick={() => goToAdjacent(1)} disabled={!adjacentChapter(books, bookId, chapter, 1)} style={{ ...buttonStyle, flex: 1, background: 'var(--accent2-text)' }}>
-              Próximo capítulo
-            </button>
-          </div>
-        </>
-      )}
-
-
-      {selection && reading && (
-        <div className="verse-action-bar" role="toolbar" aria-label={`Ações para ${selectedReference}`}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <strong style={{ fontSize: 14 }}>{selectedReference}</strong>
-            <button type="button" className="reading-tool-button" onClick={() => { setSelection(null); setSelectedVerse(null); setCrossRefs(null); }} aria-label="Limpar seleção">
-              <Icon name="x" size={17} /> Limpar
-            </button>
-          </div>
-          {showHighlightColors && (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }} aria-label="Cores do destaque">
-              {HIGHLIGHT_COLORS.map((color) => (
-                <button
-                  key={color.id} type="button" className="highlight-swatch"
-                  aria-label={`Destacar em ${color.label}`}
-                  aria-pressed={existingHighlight?.color === color.id}
-                  style={{ background: color.background }}
-                  onClick={() => saveAnnotation('highlight', { color: color.id })}
-                />
-              ))}
-              {existingHighlight && (
-                <button type="button" className="reading-tool-button" onClick={() => deleteAnnotation(existingHighlight, 'highlight')}>
-                  Remover destaque
-                </button>
-              )}
-            </div>
-          )}
-          <div className="verse-action-grid">
-            <button type="button" className="verse-action-button" aria-expanded={showHighlightColors} onClick={() => setShowHighlightColors((value) => !value)}>
-              <Icon name="highlight" size={21} /> Destacar
-            </button>
-            <button type="button" className="verse-action-button" onClick={favoriteSelection}>
-              <Icon name="star" size={21} /> Favoritar
-            </button>
-            <button type="button" className="verse-action-button" onClick={() => setNoteOpen(true)}>
-              <Icon name="note" size={21} /> {existingNote ? 'Editar nota' : 'Nota'}
-            </button>
-            <button type="button" className="verse-action-button" onClick={copySelection}>
-              <Icon name="copy" size={21} /> Copiar
-            </button>
-            <button type="button" className="verse-action-button" onClick={shareSelection}>
-              <Icon name="share" size={21} /> Compartilhar
-            </button>
-            <button type="button" className="verse-action-button" onClick={compareSelection}>
-              <Icon name="columns" size={21} /> Comparar
-            </button>
-            <button
-              type="button" className="verse-action-button"
-              aria-expanded={crossRefs?.verse === selection.start}
-              onClick={() => toggleCrossReferences(reading.verses.find((verse) => verse.verse === selection.start) || { verse: selection.start })}
-            >
-              <Icon name="link" size={21} /> Relacionadas
-            </button>
-            <button type="button" className="verse-action-button" onClick={() => setAnnotationsOpen(true)}>
-              <Icon name="scroll" size={21} /> Meus itens
-            </button>
-          </div>
-        </div>
-      )}
+      </ReadingSheet>
 
       <ReadingSettingsSheet
         open={settingsOpen} prefs={readingPrefs}
         onChange={updateReadingPrefs} onClose={() => setSettingsOpen(false)}
       />
-      <BookChapterSheet
+      <BookSelector
         open={pickerOpen} books={books} bookId={bookId} chapter={chapter}
+        history={history} theme={readingPrefs.theme}
         onSelect={(nextBookId, nextChapter) => { setBookId(nextBookId); setChapter(nextChapter); window.scrollTo({ top: 0 }); }}
+        onOpenRecent={(entry) => openBibleRef(entry)}
         onClose={() => setPickerOpen(false)}
       />
       <NoteSheet

@@ -156,6 +156,7 @@ const paths = {
   pause: (<><path d="M8 5v14M16 5v14" /></>),
   x: (<><path d="m6 6 12 12M18 6 6 18" /></>),
   chevronLeft: <path d="m15 5-7 7 7 7" />,
+  menu: (<><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></>),
   link: (<><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5" /><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5" /></>),
   trash: (<><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6" /></>),
   languages: (
