@@ -165,6 +165,17 @@ async function getCrossReferences(bookSlug, chapter, verse) {
   }
 }
 
+// Só as referências (sem buscar texto): linha de referências
+// relacionadas sob o título de seção da leitura.
+async function getCrossReferenceRefs(bookSlug, chapter, verse) {
+  const book = bookBySlug(bookSlug);
+  const chapterNum = Number(chapter);
+  const verseNum = Number(verse);
+  if (!book || !Number.isInteger(chapterNum) || !Number.isInteger(verseNum)) return [];
+  const index = await loadIndex();
+  return index.get(`${book.slug}:${chapterNum}:${verseNum}`) || [];
+}
+
 function clearCrossReferenceCaches() {
   indexCache = null;
   indexPromise = null;
@@ -177,5 +188,6 @@ module.exports = {
   parseOsisRef,
   parseCrossReferences,
   getCrossReferences,
+  getCrossReferenceRefs,
   clearCrossReferenceCaches
 };

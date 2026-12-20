@@ -4,6 +4,8 @@ const zlib = require('node:zlib');
 const {
   parseUsfmBook,
   parseUsfmZip,
+  cleanHeadingTitle,
+  mergeStructureIndexes,
   getReadingStructure,
   clearReadingStructureCaches
 } = require('../utils/readingStructure');
@@ -115,8 +117,9 @@ test('getReadingStructure: capítulo válido com estrutura e atribuição', asyn
   assert.equal(data.chapter, 1);
   assert.equal(data.headings.length, 2);
   assert.equal(data.redLetter.length, 2);
-  assert.match(data.attribution, /Open Nova Bíblia Viva \(ONBV\)/);
-  assert.match(data.attribution, /CC BY-SA 4\.0/);
+  assert.match(data.attribution, /Tradução para Tradutores/);
+  assert.match(data.attribution, /Bíblia Portuguesa Mundial/);
+  assert.match(data.attribution, /CC BY-SA/);
   assert.match(data.attribution, /eBible\.org/);
 
   const semTitulo = await getReadingStructure('matthew', 2);
@@ -145,6 +148,88 @@ test('getReadingStructure: fonte indisponível sem cache é unavailable', async 
   assert.equal(data.status, 'unavailable');
   assert.deepEqual(data.headings, []);
   assert.deepEqual(data.redLetter, []);
-  assert.match(data.attribution, /CC BY-SA 4\.0/);
+  assert.match(data.attribution, /CC BY-SA/);
   clearReadingStructureCaches();
+});
+
+test('cleanHeadingTitle: referência do trecho sai, tema fica', () => {
+  assert.equal(cleanHeadingTitle('Mateus 27.1–2'), null);
+  assert.equal(
+    cleanHeadingTitle('TEMA: Os líderes levam Jesus ao governador.'),
+    'Os líderes levam Jesus ao governador.'
+  );
+  assert.equal(
+    cleanHeadingTitle('Mateus 27.32–44 Crucificam Jesus junto com dois bandidos.'),
+    'Crucificam Jesus junto com dois bandidos.'
+  );
+  assert.equal(cleanHeadingTitle('Enterram Jesus'), 'Enterram Jesus');
+});
+
+test('mergeStructureIndexes: títulos de uma fonte, vermelho da outra', () => {
+  const headings = new Map([['matthew', new Map([[27, {
+    headings: [{ verse: 1, level: 1, title: 'Tema', parallels: null }],
+    redLetter: []
+  }]])]]);
+  const red = new Map([['matthew', new Map([[27, {
+    headings: [],
+    redLetter: [{ verse: 11, text: '“Você o diz.”' }]
+  }]])]]);
+  const merged = mergeStructureIndexes(headings, red);
+  assert.equal(merged.get('matthew').get(27).headings[0].title, 'Tema');
+  assert.equal(merged.get('matthew').get(27).redLetter[0].verse, 11);
+  assert.equal(mergeStructureIndexes(headings, null).get('matthew').get(27).redLetter.length, 0);
+});
+
+// Zip com data descriptor: tamanhos zerados no header local, flag bit 3,
+// descriptor após os dados e central directory completo no fim.
+function buildDataDescriptorZip(entries) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const { name, content } of entries) {
+    const nameBuffer = Buffer.from(name, 'utf8');
+    const raw = Buffer.from(content, 'utf8');
+    const compressed = zlib.deflateRawSync(raw);
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(0x08, 6); // flag: data descriptor
+    header.writeUInt16LE(8, 8); // deflate
+    header.writeUInt16LE(nameBuffer.length, 26);
+    const descriptor = Buffer.alloc(16);
+    descriptor.writeUInt32LE(0x08074b50, 0);
+    descriptor.writeUInt32LE(compressed.length, 8);
+    descriptor.writeUInt32LE(raw.length, 12);
+    locals.push(header, nameBuffer, compressed, descriptor);
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x08, 8);
+    central.writeUInt16LE(8, 10);
+    central.writeUInt32LE(compressed.length, 20);
+    central.writeUInt32LE(raw.length, 24);
+    central.writeUInt16LE(nameBuffer.length, 28);
+    central.writeUInt32LE(offset, 42);
+    centrals.push(central, nameBuffer);
+    offset += 30 + nameBuffer.length + compressed.length + descriptor.length;
+  }
+  const centralSize = centrals.reduce((sum, part) => sum + part.length, 0);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralSize, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, ...centrals, eocd]);
+}
+
+test('parseUsfmZip: zip com data descriptor lê pelo central directory', () => {
+  const zip = buildDataDescriptorZip([
+    { name: '41-MATportft.usfm', content: MATTHEW_USFM }
+  ]);
+  const index = parseUsfmZip(zip);
+  assert.equal(index.get('matthew').get(1).headings[0].title, 'Título da seção');
+  assert.equal(index.get('matthew').get(1).redLetter.length, 2);
 });
