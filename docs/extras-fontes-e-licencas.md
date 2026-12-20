@@ -177,3 +177,68 @@ ACF, NVI, NVT e demais traduções protegidas continuam fora.
   Bíblia Livre Para Todos conferidas: nenhum marcador útil); título
   sem versículo seguinte no livro é descartado, por não ter posição
   na leitura.
+- Por que uma fonte nova: as fontes atuais do texto não trazem esses
+  dados (verificado em 20/12/2026) — a Midvash ONBV devolve só
+  `verses[]` em texto puro e a bible-api.com ARC 1911 também. Sem
+  estrutura, não há título de seção em itálico, linha de referências
+  paralelas nem palavras de Jesus em vermelho como nos apps de
+  referência.
+- Fonte: **USFM da própria ONBV no eBible.org**
+  (`https://ebible.org/Scriptures/poronbv_usfm.zip`) — Biblica Open
+  Nova Bíblia Viva, **CC BY-SA 4.0**, atribuição obrigatória. Os
+  títulos de seção do USFM são mantidos nessa edição (evidência:
+  openstudy.bible/attribution/pt-poronbv-bib-2010; URL e licença
+  confirmadas em simplestudybible.com/attributions).
+- O que é usado, e só isso: `\s1`/`\s2` (título de seção, com o nível),
+  `\r` (referências paralelas logo após o título) e `\wj...\wj*`
+  (trechos das palavras de Jesus por versículo). O texto do capítulo
+  continua vindo das rotas de leitura existentes; a rota
+  `GET /api/bible/structure/:book/:chapter` serve só essa estrutura
+  editorial da ONBV, sem texto bíblico novo além dos trechos `\wj` da
+  própria ONBV.
+- Atribuição exibida na tela (texto pequeno, sem link de saída):
+  "Títulos de seção, referências paralelas e palavras de Jesus: Open
+  Nova Bíblia Viva (ONBV), © Biblica, Inc., sob licença CC BY-SA 4.0,
+  via eBible.org".
+- Servir sem pesar o Render free: o backend busca o zip uma vez,
+  descompacta sem dependência nova (local file headers +
+  `zlib.inflateRawSync`, métodos store/deflate, com limites
+  defensivos de tamanho do zip, de cada arquivo e do total) e cacheia
+  a estrutura indexada por livro/capítulo por 7 dias em memória, mesmo
+  padrão das referências cruzadas. Rede ou parse falhando sem cache →
+  `status: 'unavailable'` e a tela omite a estrutura, sem inventar
+  título nem trecho.
+- Limites honestos: se o USFM da fonte não trouxer algum marcador
+  (por exemplo, um livro ou capítulo sem `\wj`), a tela simplesmente
+  omite aquele elemento — nada é inferido do texto. O trecho vermelho
+  só é aplicado no front quando o texto do `\wj` casa com o versículo
+  exibido (a estrutura é da ONBV; se a pessoa está lendo outra
+  tradução, o casamento pode não acontecer e o versículo fica sem
+  vermelho, em vez de pintar trecho errado). Título de seção sem
+  versículo seguinte no livro é descartado, por não ter posição na
+  leitura.
+
+## 8. Versões abertas adicionais (BPM, NVA, BLPT, TFT) — 20/12/2026
+
+Verificado ao vivo em `GET api.midvash.com/v1/versions?language=pt-BR`
+(campo `copyright`, `hasOldTestament/hasNewTestament`, totais) e em
+capítulo real (`/v1/{versão}/genesis/1` e `/matthew/1`):
+
+| id | Nome | Licença (fonte) | Cobertura | Atribuição exibida |
+|---|---|---|---|---|
+| `bpm` | Bíblia Portuguesa Mundial | Domínio público (eBible.org) | AT+NT, 66 livros, 1.189 cap. | Nome + domínio público + "tradução ainda em revisão" |
+| `nva` | Bíblia Nova Versão de Acesso Livre | CC BY-SA 4.0, baseada na Unlocked Literal Bible | AT+NT, 66 livros, 1.189 cap. | Nome + CC BY-SA 4.0 + base/fonte |
+| `blpt` | Bíblia Livre Para Todos | © 2022 Free Bible Ministry, CC BY-SA 4.0 | **Só NT**, 27 livros, 260 cap. (Gênesis 1 = 404 na fonte) | Nome + © + CC BY-SA 4.0 |
+| `tft` | Tradução para Tradutores | © 2018 Ellis W. Deibler, Jr., CC BY-SA 4.0 | **Só NT**, 27 livros, 260 cap. (Gênesis 1 = 404 na fonte) | Nome + © + CC BY-SA 4.0 |
+
+- BPM é rascunho em revisão: rotulada assim no seletor, no nome
+  canônico e na atribuição. BLPT/TFT rotuladas "só o Novo Testamento"
+  no seletor/nome; seletor de livros, download, busca e comparar não
+  fingem AT, e o backend responde `TRANSLATION_NT_ONLY` para livro do
+  AT nessas versões.
+- Estrutura de títulos/paralelas/vermelho continua sendo da ONBV
+  (§7); nas versões novas ela só aparece se o trecho casar com o texto
+  exibido, sem promessa.
+- Fora, por licença de editora: NVI, ARA, ACF, NAA, NTLH, NVT e
+  congêneres. Repositório público com esses textos não licencia o uso;
+  caminho oficial seria API.Bible (plano grátis é não comercial).
