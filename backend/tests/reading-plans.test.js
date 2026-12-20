@@ -14,7 +14,7 @@ const Lesson = require('../models/Lesson');
 const Progress = require('../models/Progress');
 const BibleReading = require('../models/BibleReading');
 const { derivePlanProgress, lessonChapters, planCategory } = require('../utils/readingPlans');
-const { licensedTranslations, canonicalTranslationName } = require('../utils/bibleTranslations');
+const { licensedTranslations, canonicalTranslationName, getTranslation } = require('../utils/bibleTranslations');
 
 let mongod;
 let server;
@@ -160,4 +160,23 @@ test('progresso do plano deriva de BibleReading e enroll é idempotente', async 
   });
   assert.equal(missing.status, 404);
   assert.equal(await Progress.countDocuments(), 1);
+});
+
+
+test('versões abertas novas com licença/cobertura verificadas; editora fora', () => {
+  const list = licensedTranslations([
+    { slug: 'almeida-livre' }, { slug: 'bpm' }, { slug: 'onbv' },
+    { slug: 'nva' }, { slug: 'blpt' }, { slug: 'tft' },
+    { slug: 'alm1911' }, { slug: 'nvi' }, { slug: 'ara' }
+  ]);
+  assert.deepEqual(list.map((item) => item.id),
+    ['onbv', 'arc1911', 'almeida-livre', 'bpm', 'nva', 'blpt', 'tft']);
+  assert.equal(getTranslation('bpm').license, 'Domínio público');
+  assert.equal(getTranslation('bpm').note, 'Rascunho em revisão');
+  assert.equal(getTranslation('blpt').coverage, 'nt');
+  assert.equal(getTranslation('tft').totalChapters, 260);
+  assert.equal(getTranslation('nvi').id, 'onbv'); // alias legado, nunca NVI
+  assert.equal(getTranslation('ara'), null);
+  assert.equal(canonicalTranslationName('nva', 'NVA'),
+    'NVA — Bíblia Nova Versão de Acesso Livre');
 });

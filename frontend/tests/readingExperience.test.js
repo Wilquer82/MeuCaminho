@@ -15,7 +15,8 @@ import {
   selectionShareText,
   speechQueue,
   toggleVerseSelection,
-  splitRedLetter, translationShortLabel
+  splitRedLetter, translationShortLabel, booksForTranslation, isBookCovered,
+  expectedChaptersFor, translationCoverageNote, getTranslation
 } from '../src/utils/readingExperience.js';
 
 const books = [
@@ -112,7 +113,7 @@ test('comparar não duplica Almeida 1911 nem rotula Bíblia Livre errado', () =>
     { id: 'nva', name: 'Bíblia Nova Versão de Acesso Livre' },
     { id: 'alm1911', name: 'Almeida 1911' }
   ]);
-  assert.deepEqual(list.map((item) => item.id), ['onbv', 'arc1911', 'almeida-livre']);
+  assert.deepEqual(list.map((item) => item.id), ['onbv', 'arc1911', 'almeida-livre', 'bpm', 'nva']);
   assert.equal(list[2].name, 'Bíblia Livre (Almeida 1819)');
 });
 
@@ -181,4 +182,36 @@ test('vermelho pinta trecho que casa ou a fala entre aspas do versículo identif
     [{ text: 'Texto sem aspas e sem casamento.', red: false }]
   );
   assert.deepEqual(splitRedLetter(text, []), [{ text, red: false }]);
+});
+
+
+test('versões abertas novas entram com licença/cobertura; editora fica fora', () => {
+  // Catálogo real da Midvash verificado em 20/12/2026.
+  const list = licensedTranslations([
+    { slug: 'almeida-livre' }, { slug: 'bpm' }, { slug: 'onbv' },
+    { slug: 'nva' }, { slug: 'blpt' }, { slug: 'tft' },
+    { slug: 'alm1911' }, { slug: 'nvi' }, { slug: 'ara' }, { slug: 'acf' }
+  ]);
+  assert.deepEqual(list.map((item) => item.id),
+    ['onbv', 'arc1911', 'almeida-livre', 'bpm', 'nva', 'blpt', 'tft']);
+  assert.equal(getTranslation('bpm').note, 'Rascunho em revisão');
+  assert.equal(getTranslation('blpt').coverage, 'nt');
+  assert.equal(canonicalTranslationName('blpt', 'BLPT'),
+    'BLPT — Bíblia Livre Para Todos (só Novo Testamento)');
+  assert.equal(translationShortLabel('tft'), 'TFT');
+  assert.match(translationCoverageNote('tft'), /só o Novo Testamento/);
+  assert.match(getTranslation('nva').attribution, /CC BY-SA 4\.0/);
+});
+
+test('cobertura NT não finge Antigo Testamento', () => {
+  const canon = Array.from({ length: 66 }, (_, i) => ({
+    id: i === 0 ? 'genesis' : i === 39 ? 'matthew' : `book${i}`,
+    chapters: i >= 39 ? 10 : 20
+  }));
+  assert.equal(booksForTranslation(canon, 'blpt').length, 27);
+  assert.equal(booksForTranslation(canon, 'bpm').length, 66);
+  assert.equal(isBookCovered(canon, 'tft', 'genesis'), false);
+  assert.equal(isBookCovered(canon, 'tft', 'matthew'), true);
+  assert.equal(expectedChaptersFor('blpt', canon), 270);
+  assert.equal(expectedChaptersFor('blpt', []), 260);
 });
