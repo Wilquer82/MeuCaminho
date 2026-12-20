@@ -1478,7 +1478,7 @@ export default function Bible() {
 
   return (
     <main
-      className="fade-in reading-surface reading-page"
+      className="reading-surface reading-page"
       data-reading-theme={readingPrefs.theme === 'auto' ? undefined : readingPrefs.theme}
       style={{ paddingBottom: selection ? 320 : 190 }}
     >
@@ -1721,14 +1721,21 @@ export default function Bible() {
                     {verse.verse === reading.verses[0]?.verse && (
                       <span className="reading-dropcap" aria-hidden="true">{chapter}</span>
                     )}
-                    <button
-                      type="button"
+                    <span
+                      role="button"
+                      tabIndex={0}
                       className="reading-verse"
                       data-selected={isSelected ? 'true' : 'false'}
                       data-speaking={speakingVerse === verse.verse ? 'true' : 'false'}
                       aria-pressed={Boolean(isSelected)}
                       aria-label={`${selectedBook?.name || ''} ${chapter}:${verse.verse}. ${verse.text}`}
                       onClick={() => handleVerseTap(verse)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          handleVerseTap(verse);
+                        }
+                      }}
                     >
                       {verse.verse !== reading.verses[0]?.verse && (
                         <span className="reading-verse-number" aria-hidden="true">{verse.verse}</span>
@@ -1751,7 +1758,7 @@ export default function Bible() {
                           </span>
                         )}
                       </span>
-                    </button>{' '}
+                    </span>{' '}
                       {crossRefs?.verse === verse.verse && (
                         <div style={{
                           clear: 'both', fontSize: 14, lineHeight: 1.5,
@@ -1828,7 +1835,8 @@ export default function Bible() {
                 );
               })}
             </div>
-            {structure?.attribution && (
+            {structure?.attribution
+              && ((structure.headings || []).length > 0 || (structure.redLetter || []).length > 0) && (
               <p className="reading-attribution">{structure.attribution}</p>
             )}
             {findVideoForReading(bookId, chapter) && (

@@ -237,10 +237,12 @@ export function translationShortLabel(id) {
   }[String(id || '').toLowerCase()] || canonicalTranslationName(id);
 }
 
-// Palavras de Jesus em vermelho: o trecho vem da estrutura editorial da
-// ONBV (USFM \wj, CC BY-SA). Só pinta quando o trecho casa com o texto do
-// versículo exibido; sem casamento, devolve o texto inteiro sem pintura —
-// nunca aproxima por chute nem pinta a narração junto.
+// Palavras de Jesus em vermelho: o versículo e o trecho vêm da Bíblia
+// Portuguesa Mundial (USFM \wj, domínio público). Se o trecho casa com
+// o texto exibido, pinta o trecho. Se a tradução exibida difere (ONBV,
+// ARC 1911), pinta a fala entre aspas daquele versículo já identificado
+// como fala de Jesus — a narração fora das aspas nunca é pintada.
+// Versículo sem aspas e sem casamento fica sem pintura.
 export function splitRedLetter(text, spans = []) {
   const source = String(text || '');
   if (!source || !Array.isArray(spans) || !spans.length) {
@@ -252,6 +254,13 @@ export function splitRedLetter(text, spans = []) {
     if (wanted.length < 2) continue;
     const at = source.indexOf(wanted);
     if (at >= 0) ranges.push([at, at + wanted.length]);
+  }
+  if (!ranges.length) {
+    const quotePattern = /“[^”]+”|"[^"]+"/g;
+    let quote;
+    while ((quote = quotePattern.exec(source)) !== null) {
+      ranges.push([quote.index, quote.index + quote[0].length]);
+    }
   }
   if (!ranges.length) return [{ text: source, red: false }];
   ranges.sort((a, b) => a[0] - b[0]);

@@ -129,45 +129,51 @@ O catálogo agora é allowlist explícita por id
 `frontend/src/utils/readingExperience.js`), com nome canônico nosso.
 ACF, NVI, NVT e demais traduções protegidas continuam fora.
 
-## 7. Estrutura de leitura visual — títulos, paralelas e palavras de Jesus
+## 7. Estrutura de leitura visual — títulos, referências e palavras de Jesus
 
-- Por que uma fonte nova: as fontes atuais do texto não trazem esses
-  dados (verificado em 20/12/2026) — a Midvash ONBV devolve só
-  `verses[]` em texto puro e a bible-api.com ARC 1911 também. Sem
-  estrutura, não há título de seção em itálico, linha de referências
-  paralelas nem palavras de Jesus em vermelho como nos apps de
-  referência.
-- Fonte: **USFM da própria ONBV no eBible.org**
-  (`https://ebible.org/Scriptures/poronbv_usfm.zip`) — Biblica Open
-  Nova Bíblia Viva, **CC BY-SA 4.0**, atribuição obrigatória. Os
-  títulos de seção do USFM são mantidos nessa edição (evidência:
-  openstudy.bible/attribution/pt-poronbv-bib-2010; URL e licença
-  confirmadas em simplestudybible.com/attributions).
-- O que é usado, e só isso: `\s1`/`\s2` (título de seção, com o nível),
-  `\r` (referências paralelas logo após o título) e `\wj...\wj*`
-  (trechos das palavras de Jesus por versículo). O texto do capítulo
-  continua vindo das rotas de leitura existentes; a rota
-  `GET /api/bible/structure/:book/:chapter` serve só essa estrutura
-  editorial da ONBV, sem texto bíblico novo além dos trechos `\wj` da
-  própria ONBV.
-- Atribuição exibida na tela (texto pequeno, sem link de saída):
-  "Títulos de seção, referências paralelas e palavras de Jesus: Open
-  Nova Bíblia Viva (ONBV), © Biblica, Inc., sob licença CC BY-SA 4.0,
-  via eBible.org".
-- Servir sem pesar o Render free: o backend busca o zip uma vez,
-  descompacta sem dependência nova (local file headers +
-  `zlib.inflateRawSync`, métodos store/deflate, com limites
-  defensivos de tamanho do zip, de cada arquivo e do total) e cacheia
-  a estrutura indexada por livro/capítulo por 7 dias em memória, mesmo
-  padrão das referências cruzadas. Rede ou parse falhando sem cache →
-  `status: 'unavailable'` e a tela omite a estrutura, sem inventar
-  título nem trecho.
-- Limites honestos: se o USFM da fonte não trouxer algum marcador
-  (por exemplo, um livro ou capítulo sem `\wj`), a tela simplesmente
-  omite aquele elemento — nada é inferido do texto. O trecho vermelho
-  só é aplicado no front quando o texto do `\wj` casa com o versículo
-  exibido (a estrutura é da ONBV; se a pessoa está lendo outra
-  tradução, o casamento pode não acontecer e o versículo fica sem
-  vermelho, em vez de pintar trecho errado). Título de seção sem
-  versículo seguinte no livro é descartado, por não ter posição na
-  leitura.
+- Correção de rota (20/12/2026, reteste do PR #33): a primeira versão
+  buscava a estrutura no USFM da ONBV no eBible.org, mas o zip real
+  dessa edição **não traz os marcadores** — conferido no arquivo:
+  0 `\r`, 0 `\wj` e um único `\s1` na Bíblia inteira. Mateus 27 abria
+  sem título e sem vermelho, só com a atribuição no fim. O zip em si
+  é íntegro (sem data descriptor); o parser também ganhou leitura pelo
+  central directory para zips com data descriptor.
+- Fontes que trazem a estrutura em português, conferidas nos zips
+  reais do eBible.org em 20/12/2026:
+  - **Títulos de seção (Novo Testamento)**: *A Bíblia Sagrada,
+    Tradução para Tradutores* (`portft_usfm.zip`), © Ellis W. Deibler
+    Jr., **CC BY-SA**, redistribuível. São 2.494 marcadores `\s1`,
+    em pares referência do trecho + "TEMA: ..."; a tela mostra só o
+    tema, sem o prefixo — adaptação indicada na atribuição. É NT
+    apenas: capítulo do Antigo Testamento não ganha título inventado.
+  - **Palavras de Jesus**: *Bíblia Portuguesa Mundial*
+    (`porbrbsl_usfm.zip`), **domínio público**. São 4.580 marcadores
+    `\wj` de Mateus a Apocalipse; a rota serve versículo e trecho.
+  - **Linha de referências sob o título**: referências relacionadas
+    do OpenBible.info (CC BY 4.0, seção das referências cruzadas),
+    rotuladas como "Referências relacionadas", nunca como paralelas
+    editoriais de uma edição que não as traz.
+- Atribuição exibida na tela, só quando título ou vermelho realmente
+  aparece (texto pequeno, sem link de saída): "Títulos de seção
+  adaptados de A Bíblia Sagrada, Tradução para Tradutores, © Ellis W.
+  Deibler Jr., sob licença CC BY-SA, via eBible.org. Palavras de
+  Jesus identificadas pela Bíblia Portuguesa Mundial (domínio
+  público), via eBible.org. Referências relacionadas: OpenBible.info,
+  sob licença CC BY 4.0."
+- Servir sem pesar o Render free: o backend busca os dois zips uma
+  vez, descompacta sem dependência nova (local file headers ou
+  central directory + `zlib.inflateRawSync`, com limites defensivos
+  de tamanho) e cacheia a estrutura indexada por livro/capítulo por
+  7 dias em memória. Uma fonte fora do ar não derruba a outra; as
+  duas fora sem cache → `status: 'unavailable'` e a tela omite a
+  estrutura, sem inventar título nem trecho.
+- Vermelho no front: se o trecho `\wj` casa com o versículo exibido,
+  pinta o trecho; se a tradução exibida difere (ONBV, ARC 1911),
+  pinta a fala entre aspas daquele versículo já identificado como
+  fala de Jesus. Narração fora das aspas nunca é pintada; versículo
+  sem aspas e sem casamento fica sem vermelho.
+- Limites honestos: sem títulos no Antigo Testamento por falta de
+  fonte licenciada em português com `\s1` (ONBV, Bíblia Livre e
+  Bíblia Livre Para Todos conferidas: nenhum marcador útil); título
+  sem versículo seguinte no livro é descartado, por não ter posição
+  na leitura.

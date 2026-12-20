@@ -162,14 +162,23 @@ test('sigla da pílula é a tradução realmente servida', () => {
   assert.equal(translationShortLabel('ara'), 'Tradução da Bíblia');
 });
 
-test('vermelho só pinta trecho que casa com o versículo exibido', () => {
+test('vermelho pinta trecho que casa ou a fala entre aspas do versículo identificado', () => {
   const text = 'Jesus respondeu: “O senhor é que está dizendo”. E calou-se.';
   assert.deepEqual(splitRedLetter(text, ['“O senhor é que está dizendo”']), [
     { text: 'Jesus respondeu: ', red: false },
     { text: '“O senhor é que está dizendo”', red: true },
     { text: '. E calou-se.', red: false }
   ]);
-  // Trecho de outra edição não casa: nada pintado, sem chute.
-  assert.deepEqual(splitRedLetter(text, ['Tu o dizes']), [{ text, red: false }]);
+  // Trecho de outra tradução não casa: pinta a fala entre aspas do
+  // versículo identificado como fala de Jesus, sem pintar a narração.
+  assert.deepEqual(splitRedLetter(text, ['“Você o diz.”']), [
+    { text: 'Jesus respondeu: ', red: false },
+    { text: '“O senhor é que está dizendo”', red: true },
+    { text: '. E calou-se.', red: false }
+  ]);
+  assert.deepEqual(
+    splitRedLetter('Texto sem aspas e sem casamento.', ['“Você o diz.”']),
+    [{ text: 'Texto sem aspas e sem casamento.', red: false }]
+  );
   assert.deepEqual(splitRedLetter(text, []), [{ text, red: false }]);
 });

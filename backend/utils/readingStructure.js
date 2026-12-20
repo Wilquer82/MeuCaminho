@@ -3,13 +3,28 @@
 //
 // As fontes atuais do texto não trazem esses dados (verificado em
 // 20/12/2026): a Midvash ONBV devolve só verses[] em texto puro e a
-// bible-api.com ARC 1911 também. A fonte licenciada é o USFM da própria
-// ONBV publicado no eBible.org (Biblica Open Nova Bíblia Viva,
-// CC BY-SA 4.0, atribuição obrigatória exibida na tela). O USFM padrão
-// traz \s1/\s2 (título de seção), \r (referências paralelas) e
-// \wj...\wj* (palavras de Jesus); é só essa estrutura editorial que
-// esta rota serve — nenhum texto bíblico novo além dos trechos \wj da
-// própria ONBV.
+// bible-api.com ARC 1911 também. O USFM da ONBV no eBible.org também
+// NÃO traz a estrutura: conferido no zip real em 20/12/2026, são 0
+// marcadores \r, 0 \wj e um único \s1 na Bíblia inteira — foi essa a
+// causa de Mateus 27 abrir sem títulos/vermelho no reteste do PR #33
+// (o zip em si é íntegro, sem data descriptor).
+//
+// Fontes licenciadas que trazem a estrutura em português, conferidas
+// nos zips reais do eBible.org em 20/12/2026:
+// - Títulos de seção (NT): "A Bíblia Sagrada, Tradução para
+//   Tradutores" (portft, CC BY-SA, © Ellis W. Deibler Jr.), 2.494
+//   marcadores \s1. Os títulos vêm em pares referência + "TEMA: ...";
+//   servimos só o tema, sem o prefixo (adaptação indicada na
+//   atribuição). É NT apenas: capítulo do AT não ganha título
+//   inventado.
+// - Palavras de Jesus: Bíblia Portuguesa Mundial (porbrbsl, domínio
+//   público), 4.580 marcadores \wj em Mateus–Apocalipse. Servimos o
+//   versículo e o trecho; o front pinta o trecho quando ele casa com
+//   o texto exibido e, quando a tradução exibida difere, pinta a fala
+//   entre aspas daquele versículo identificado — nunca narração.
+// - Linha de referências sob o título: referências relacionadas do
+//   OpenBible.info (CC BY 4.0, já usado nas referências cruzadas),
+//   rotuladas como relacionadas, não como paralelas editoriais.
 //
 // O zip é buscado uma vez, descompactado sem dependência nova (parse
 // dos local file headers + zlib.inflateRawSync; métodos store=0 e
@@ -21,12 +36,16 @@
 
 const zlib = require('node:zlib');
 const { BOOKS, bookBySlug } = require('../data/books');
+const { getCrossReferenceRefs } = require('./crossReferences');
 
-const READING_STRUCTURE_URL = 'https://ebible.org/Scriptures/poronbv_usfm.zip';
+const READING_STRUCTURE_URL = 'https://ebible.org/Scriptures/portft_usfm.zip';
+const RED_LETTER_URL = 'https://ebible.org/Scriptures/porbrbsl_usfm.zip';
 const READING_STRUCTURE_ATTRIBUTION =
-  'Títulos de seção, referências paralelas e palavras de Jesus: ' +
-  'Open Nova Bíblia Viva (ONBV), © Biblica, Inc., sob licença ' +
-  'CC BY-SA 4.0, via eBible.org';
+  'Títulos de seção adaptados de A Bíblia Sagrada, Tradução para ' +
+  'Tradutores, © Ellis W. Deibler Jr., sob licença CC BY-SA, via ' +
+  'eBible.org. Palavras de Jesus identificadas pela Bíblia ' +
+  'Portuguesa Mundial (domínio público), via eBible.org. ' +
+  'Referências relacionadas: OpenBible.info, sob licença CC BY 4.0.';
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_ZIP_BYTES = 20 * 1024 * 1024;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -55,6 +74,89 @@ function extractZipEntries(buffer) {
   if (buffer.length > MAX_ZIP_BYTES) {
     throw new Error(`Zip da estrutura de leitura excede ${MAX_ZIP_BYTES} bytes`);
   }
+  try {
+    return extractLocalEntries(buffer);
+  } catch (err) {
+    // Zip com data descriptor (tamanhos zerados no header local) ou
+    // outra variação que o passe sequencial não atravessa: os
+    // tamanhos e offsets verdadeiros estão no central directory.
+    return extractCentralEntries(buffer, err);
+  }
+}
+
+function inflateEntry(buffer, name, method, compressed, uncompressedSize) {
+  if (name.endsWith('/')) return null;
+  let content;
+  if (method === 0) {
+    content = Buffer.from(compressed);
+  } else if (method === 8) {
+    // maxOutputLength barra zip bomb mesmo se o header mentir o tamanho.
+    content = zlib.inflateRawSync(compressed, { maxOutputLength: MAX_FILE_BYTES });
+  } else {
+    throw new Error(`Método de compressão não suportado no zip: ${method}`);
+  }
+  if (content.length !== uncompressedSize) {
+    throw new Error('Tamanho descompactado diverge do header do zip');
+  }
+  return content;
+}
+
+function checkEntryLimits(count, uncompressedSize, totalBytes) {
+  if (uncompressedSize > MAX_FILE_BYTES) {
+    throw new Error(`Arquivo do zip excede ${MAX_FILE_BYTES} bytes`);
+  }
+  if (totalBytes > MAX_TOTAL_BYTES) {
+    throw new Error(`Zip descompactado excede ${MAX_TOTAL_BYTES} bytes`);
+  }
+  if (count >= MAX_ENTRIES) throw new Error('Zip com entradas demais');
+}
+
+// Central directory: EOCD no fim do arquivo aponta para os registros
+// PK\x01\x02, cada um com método, tamanhos e offset do header local.
+function extractCentralEntries(buffer, cause) {
+  let eocd = -1;
+  const minPos = Math.max(0, buffer.length - 22 - 65536);
+  for (let pos = buffer.length - 22; pos >= minPos; pos -= 1) {
+    if (buffer.readUInt32LE(pos) === 0x06054b50) { eocd = pos; break; }
+  }
+  if (eocd === -1) throw cause;
+  const total = buffer.readUInt16LE(eocd + 10);
+  let offset = buffer.readUInt32LE(eocd + 16);
+  const entries = [];
+  let totalBytes = 0;
+  for (let i = 0; i < total; i += 1) {
+    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) {
+      throw new Error('Central directory do zip inválido');
+    }
+    const method = buffer.readUInt16LE(offset + 10);
+    const compressedSize = buffer.readUInt32LE(offset + 20);
+    const uncompressedSize = buffer.readUInt32LE(offset + 24);
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const localOffset = buffer.readUInt32LE(offset + 42);
+    const name = buffer.toString('utf8', offset + 46, offset + 46 + nameLength);
+    totalBytes += uncompressedSize;
+    checkEntryLimits(entries.length, uncompressedSize, totalBytes);
+    if (localOffset + 30 > buffer.length || buffer.readUInt32LE(localOffset) !== 0x04034b50) {
+      throw new Error('Header local do zip inválido');
+    }
+    const localNameLength = buffer.readUInt16LE(localOffset + 26);
+    const localExtraLength = buffer.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    const dataEnd = dataStart + compressedSize;
+    if (dataEnd > buffer.length) throw new Error('Zip truncado');
+    entries.push({
+      name,
+      content: inflateEntry(buffer, name, method, buffer.subarray(dataStart, dataEnd), uncompressedSize)
+    });
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  if (!entries.length) throw cause;
+  return entries;
+}
+
+function extractLocalEntries(buffer) {
   const entries = [];
   let offset = 0;
   let totalBytes = 0;
@@ -71,32 +173,14 @@ function extractZipEntries(buffer) {
     const dataStart = nameStart + nameLength + extraLength;
     const dataEnd = dataStart + compressedSize;
     if (dataEnd > buffer.length) throw new Error('Zip truncado');
-    if (flags & 0x08) throw new Error('Zip com data descriptor não suportado');
-    if (uncompressedSize > MAX_FILE_BYTES) {
-      throw new Error(`Arquivo do zip excede ${MAX_FILE_BYTES} bytes`);
-    }
+    if (flags & 0x08) throw new Error('Zip com data descriptor: usar central directory');
     totalBytes += uncompressedSize;
-    if (totalBytes > MAX_TOTAL_BYTES) {
-      throw new Error(`Zip descompactado excede ${MAX_TOTAL_BYTES} bytes`);
-    }
-    if (entries.length >= MAX_ENTRIES) throw new Error('Zip com entradas demais');
+    checkEntryLimits(entries.length, uncompressedSize, totalBytes);
 
     const name = buffer.toString('utf8', nameStart, nameStart + nameLength);
-    const compressed = buffer.subarray(dataStart, dataEnd);
-    let content = null;
-    if (!name.endsWith('/')) {
-      if (method === 0) {
-        content = Buffer.from(compressed);
-      } else if (method === 8) {
-        // maxOutputLength barra zip bomb mesmo se o header mentir o tamanho.
-        content = zlib.inflateRawSync(compressed, { maxOutputLength: MAX_FILE_BYTES });
-      } else {
-        throw new Error(`Método de compressão não suportado no zip: ${method}`);
-      }
-      if (content.length !== uncompressedSize) {
-        throw new Error('Tamanho descompactado diverge do header do zip');
-      }
-    }
+    const content = inflateEntry(
+      buffer, name, method, buffer.subarray(dataStart, dataEnd), uncompressedSize
+    );
     entries.push({ name, content });
     offset = dataEnd;
   }
@@ -140,6 +224,20 @@ function cleanText(text) {
     .trim();
 }
 
+// A Tradução para Tradutores traz cada título em dois \s1: a
+// referência do trecho ("Mateus 27.1–2") e o tema ("TEMA: ...").
+// Só o tema é título de leitura; a referência é descartada e o
+// prefixo sai (adaptação sob CC BY-SA, indicada na atribuição).
+function cleanHeadingTitle(text) {
+  const clean = String(text || '').trim();
+  if (!clean) return null;
+  if (/^\S+\s+\d+[.:]\d+(\s*[–-]\s*\d+)?$/.test(clean)) return null;
+  return clean
+    .replace(/^TEMA:\s*/i, '')
+    .replace(/^\S+\s+\d+[.:]\d+(\s*[–-]\s*\d+)?\s+/, '')
+    .trim() || null;
+}
+
 function parseUsfmBook(usfm) {
   const chapters = new Map(); // chapter -> { headings: [], redLetter: [] }
   let code = null;
@@ -171,8 +269,9 @@ function parseUsfmBook(usfm) {
   const finishCapture = () => {
     if (!capture) return;
     const text = cleanText(capture.parts.join(' '));
-    if (capture.kind === 'heading' && text) {
-      pendingHeadings.push({ level: capture.level, title: text, parallels: null });
+    const title = capture.kind === 'heading' ? cleanHeadingTitle(text) : null;
+    if (title) {
+      pendingHeadings.push({ level: capture.level, title, parallels: null });
     } else if (capture.kind === 'parallels' && text) {
       const last = pendingHeadings[pendingHeadings.length - 1];
       if (last && last.parallels === null) last.parallels = text;
@@ -315,17 +414,63 @@ function parseUsfmZip(buffer) {
   return index;
 }
 
+async function fetchZipIndex(url) {
+  const response = await fetchWithTimeout(url);
+  if (!response.ok) throw new Error(`eBible.org respondeu ${response.status} para ${url}`);
+  const declared = Number(response.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > MAX_ZIP_BYTES) {
+    throw new Error(`Zip da estrutura de leitura excede ${MAX_ZIP_BYTES} bytes`);
+  }
+  return parseUsfmZip(Buffer.from(await response.arrayBuffer()));
+}
+
+// Junta títulos (Tradução para Tradutores, NT) e vermelho (Bíblia
+// Portuguesa Mundial) num índice só. Uma fonte fora do ar não derruba
+// a outra: o capítulo mostra o que houver, sem inventar o resto.
+function mergeStructureIndexes(headingsIndex, redIndex) {
+  const merged = new Map();
+  const slugs = new Set([
+    ...(headingsIndex ? headingsIndex.keys() : []),
+    ...(redIndex ? redIndex.keys() : [])
+  ]);
+  for (const slug of slugs) {
+    const chapters = new Map();
+    const chapterNums = new Set([
+      ...(headingsIndex?.get(slug)?.keys() || []),
+      ...(redIndex?.get(slug)?.keys() || [])
+    ]);
+    for (const chapter of chapterNums) {
+      chapters.set(chapter, {
+        headings: headingsIndex?.get(slug)?.get(chapter)?.headings || [],
+        redLetter: redIndex?.get(slug)?.get(chapter)?.redLetter || []
+      });
+    }
+    merged.set(slug, chapters);
+  }
+  return merged;
+}
+
 async function loadIndex(now = Date.now()) {
   if (indexCache && now - indexCache.at < CACHE_TTL_MS) return indexCache.index;
   if (!indexPromise) {
     indexPromise = (async () => {
-      const response = await fetchWithTimeout(READING_STRUCTURE_URL);
-      if (!response.ok) throw new Error(`eBible.org respondeu ${response.status}`);
-      const declared = Number(response.headers?.get?.('content-length'));
-      if (Number.isFinite(declared) && declared > MAX_ZIP_BYTES) {
-        throw new Error(`Zip da estrutura de leitura excede ${MAX_ZIP_BYTES} bytes`);
+      const [headings, red] = await Promise.allSettled([
+        fetchZipIndex(READING_STRUCTURE_URL),
+        fetchZipIndex(RED_LETTER_URL)
+      ]);
+      if (headings.status === 'rejected') {
+        console.warn('⚠️ Títulos de seção indisponíveis:', headings.reason.message);
       }
-      const index = parseUsfmZip(Buffer.from(await response.arrayBuffer()));
+      if (red.status === 'rejected') {
+        console.warn('⚠️ Palavras de Jesus indisponíveis:', red.reason.message);
+      }
+      if (headings.status === 'rejected' && red.status === 'rejected') {
+        throw headings.reason;
+      }
+      const index = mergeStructureIndexes(
+        headings.status === 'fulfilled' ? headings.value : null,
+        red.status === 'fulfilled' ? red.value : null
+      );
       indexCache = { at: Date.now(), index };
       return index;
     })().finally(() => { indexPromise = null; });
@@ -355,9 +500,19 @@ async function getReadingStructure(bookSlug, chapter) {
   };
   try {
     const index = await loadIndex();
-    const entry = index.get(book.slug)?.get(chapterNum);
-    if (!entry) return { ...base, status: 'unavailable', headings: [], redLetter: [] };
-    return { ...base, status: 'ok', headings: entry.headings, redLetter: entry.redLetter };
+    const entry = index.get(book.slug)?.get(chapterNum)
+      || { headings: [], redLetter: [] };
+    const headings = await Promise.all(entry.headings.map(async (heading) => {
+      if (heading.parallels) return heading;
+      const refs = await getCrossReferenceRefs(book.slug, chapterNum, heading.verse)
+        .catch(() => []);
+      const top = refs.slice(0, 3).map((ref) => ref.reference);
+      return {
+        ...heading,
+        parallels: top.length ? `Referências relacionadas: ${top.join('; ')}` : null
+      };
+    }));
+    return { ...base, status: 'ok', headings, redLetter: entry.redLetter };
   } catch (err) {
     console.warn('⚠️ Estrutura de leitura indisponível:', err.message);
     return { ...base, status: 'unavailable', headings: [], redLetter: [] };
@@ -371,6 +526,9 @@ function clearReadingStructureCaches() {
 
 module.exports = {
   READING_STRUCTURE_URL,
+  RED_LETTER_URL,
+  cleanHeadingTitle,
+  mergeStructureIndexes,
   READING_STRUCTURE_ATTRIBUTION,
   extractZipEntries,
   parseUsfmBook,
