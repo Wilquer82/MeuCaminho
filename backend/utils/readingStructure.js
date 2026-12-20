@@ -193,7 +193,7 @@ function extractLocalEntries(buffer) {
 //   headings:  [{ verse, level, title, parallels }] — verse é o próximo
 //              versículo após o título; parallels é o texto do \r
 //              seguinte ao título, ou null quando não há.
-//   redLetter: [{ verse, text }] — trechos \wj...\wj* por versículo,
+//   redLetter: [{ verse, text, ratio }] — trechos \wj...\wj* por versículo,
 //              texto limpo de marcadores. Trechos separados no mesmo
 //              versículo viram entradas separadas (o front casa cada
 //              trecho com o texto exibido; juntar quebraria o casamento).
@@ -247,6 +247,9 @@ function parseUsfmBook(usfm) {
   let capture = null; // { kind: 'heading'|'parallels', level?, parts: [] }
   let inWj = false;
   let wjParts = [];
+  let verseChars = 0; // posição aproximada dentro do versículo (BPM)
+  let wjStartChars = 0;
+  const verseLengths = new Map(); // "cap:ver" -> chars do versículo
   let skipMarker = null; // dentro de \f...\f* etc.
   let lastMarker = null;
   let pendingNumber = null; // \id/\c/\v aguardando o token seguinte
@@ -262,7 +265,7 @@ function parseUsfmBook(usfm) {
     wjParts = [];
     if (text && verse !== null) {
       const entry = chapterEntry();
-      if (entry) entry.redLetter.push({ verse, text });
+      if (entry) entry.redLetter.push({ verse, text, startChars: wjStartChars, chapter });
     }
   };
 
@@ -287,7 +290,13 @@ function parseUsfmBook(usfm) {
       if (pipe !== -1) text = text.slice(0, pipe);
     }
     if (capture) capture.parts.push(text);
-    else if (inWj && verse !== null) wjParts.push(text);
+    else {
+      if (verse !== null && chapter !== null) {
+        verseChars += text.length;
+        verseLengths.set(`${chapter}:${verse}`, verseChars);
+      }
+      if (inWj && verse !== null) wjParts.push(text);
+    }
   };
 
   // Tokeniza em marcadores (\s1, \wj, \wj*...) e o texto entre eles.
@@ -350,6 +359,7 @@ function parseUsfmBook(usfm) {
       } else {
         if (inWj) flushWj();
         inWj = true;
+        wjStartChars = verseChars;
       }
     } else if (PARAGRAPH_MARKERS.has(name) && !closing) {
       finishCapture();
@@ -370,6 +380,17 @@ function parseUsfmBook(usfm) {
   }
   finishCapture();
   if (inWj) flushWj();
+  // ratio = onde a fala começa dentro do versículo da BPM (0..1).
+  // É o que separa a fala de Jesus da do interlocutor quando a
+  // tradução exibida difere e o casamento textual é ambíguo.
+  for (const entry of chapters.values()) {
+    for (const span of entry.redLetter) {
+      const total = verseLengths.get(`${span.chapter}:${span.verse}`) || 0;
+      span.ratio = total > 0 ? Math.min(1, span.startChars / total) : null;
+      delete span.startChars;
+      delete span.chapter;
+    }
+  }
   // Título sem versículo seguinte (fim do livro) é descartado: sem
   // posição na leitura, exibi-lo seria chute.
 
@@ -386,6 +407,7 @@ function parseUsfmBook(usfm) {
     } else if (kind === 'v') {
       const num = Number(String(token).split('-')[0]);
       verse = Number.isInteger(num) && num >= 1 ? num : null;
+      verseChars = 0;
       if (verse !== null && chapter !== null && pendingHeadings.length) {
         const entry = chapterEntry();
         for (const heading of pendingHeadings) {

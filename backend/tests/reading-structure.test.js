@@ -77,10 +77,15 @@ test('parseUsfmBook: título e paralelas caem antes do versículo certo', () => 
 
 test('parseUsfmBook: \\wj dentro do versículo, texto limpo de marcadores', () => {
   const parsed = parseUsfmBook(MATTHEW_USFM);
-  assert.deepEqual(parsed.chapters.get(1).redLetter, [
+  const red = parsed.chapters.get(1).redLetter;
+  assert.deepEqual(red.map(({ verse, text }) => ({ verse, text })), [
     { verse: 2, text: 'Palavras de Jesus aqui.' },
     { verse: 3, text: 'Vinde a mim, todos os cansados.' }
   ]);
+  // ratio: posição da fala dentro do versículo da BPM (separa Jesus
+  // do interlocutor quando a tradução exibida difere).
+  assert.ok(red[0].ratio > 0.3 && red[0].ratio < 0.8, `ratio v2=${red[0].ratio}`);
+  assert.ok(red[1].ratio > 0 && red[1].ratio < 0.5, `ratio v3=${red[1].ratio}`);
 });
 
 test('parseUsfmBook: capítulo sem título é ok com listas vazias', () => {
@@ -92,9 +97,11 @@ test('parseUsfmZip: deflate e store, código USFM vira slug do app', () => {
   const index = parseUsfmZip(fixtureZip());
   assert.deepEqual([...index.keys()].sort(), ['mark', 'matthew']);
   assert.equal(index.get('mark').get(1).headings[0].title, 'Início do evangelho');
-  assert.deepEqual(index.get('mark').get(1).redLetter, [
-    { verse: 1, text: 'Segue-me.' }
-  ]);
+  const markRed = index.get('mark').get(1).redLetter;
+  assert.equal(markRed.length, 1);
+  assert.equal(markRed[0].verse, 1);
+  assert.equal(markRed[0].text, 'Segue-me.');
+  assert.ok(markRed[0].ratio > 0 && markRed[0].ratio < 1);
 });
 
 test('parseUsfmZip: zip sem livro reconhecido falha, sem inventar', () => {
