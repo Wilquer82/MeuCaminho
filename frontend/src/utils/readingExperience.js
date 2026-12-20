@@ -159,42 +159,79 @@ export function adjacentChapter(books = [], bookId, chapter, direction) {
 }
 
 // Catálogo honesto da leitura: allowlist explícita por id, com nome
-// canônico — nunca regex por ano. O filtro antigo (/1819|1911/)
-// deixava entrar "alm1911" (mesma edição da ARC Lisboa 1911, coluna
-// duplicada no comparar) e a Bíblia Livre sem rótulo exato.
-// Verificado na Midvash em 18/12/2026: onbv CC BY-SA 4.0; arc1911
-// domínio público; almeida-livre = Bíblia Livre (Almeida 1819),
-// CC BY 4.0 Brasil com menção obrigatória. ACF/NVI/NVT: fora.
+// canônico — nunca regex por ano. Verificado na Midvash em 20/12/2026
+// (copyright por versão + capítulo real): onbv CC BY-SA 4.0; arc1911
+// domínio público; almeida-livre CC BY 4.0 Brasil; bpm domínio público
+// (rascunho em revisão); nva CC BY-SA 4.0; blpt/tft CC BY-SA 4.0 só
+// Novo Testamento. ACF/NVI/ARA/NAA/NTLH/NVT de editora: fora, sempre.
 export const ARC1911_TRANSLATION = {
-  id: 'arc1911',
-  name: 'Almeida Revista e Corrigida (Lisboa, 1911)',
-  language: 'pt-BR'
+  id: 'arc1911', name: 'Almeida Revista e Corrigida (Lisboa, 1911)', shortName: 'ARC 1911',
+  language: 'pt-BR', coverage: 'full', totalBooks: 66, totalChapters: 1189,
+  license: 'Domínio público',
+  attribution: 'Almeida Revista e Corrigida (Lisboa, 1911) — domínio público.'
 };
 
 const TRANSLATION_CATALOG = [
-  { id: 'onbv', name: 'Open Nova Bíblia Viva', language: 'pt-BR' },
+  { id: 'onbv', name: 'Open Nova Bíblia Viva', shortName: 'ONBV', language: 'pt-BR', coverage: 'full', totalBooks: 66, totalChapters: 1189, license: 'CC BY-SA 4.0', attribution: 'Biblica® Open Nova Bíblia Viva™ (ONBV), © 2007, 2010 Biblica, Inc. Licença CC BY-SA 4.0.' },
   ARC1911_TRANSLATION,
-  { id: 'almeida-livre', name: 'Bíblia Livre (Almeida 1819)', language: 'pt-BR' }
+  { id: 'almeida-livre', name: 'Bíblia Livre (Almeida 1819)', shortName: 'Bíblia Livre', language: 'pt-BR', coverage: 'full', totalBooks: 66, totalChapters: 1189, license: 'CC BY 4.0 Brasil', attribution: 'Bíblia Livre (BLIVRE), © 2018 Diego Santos, Mario Sérgio e Marco Teles. Licença CC BY 4.0 Brasil, com menção obrigatória da obra.' },
+  { id: 'bpm', name: 'Bíblia Portuguesa Mundial', shortName: 'BPM', language: 'pt-BR', coverage: 'full', totalBooks: 66, totalChapters: 1189, license: 'Domínio público', note: 'Rascunho em revisão', attribution: 'Bíblia Portuguesa Mundial (BPM) — domínio público, via eBible.org. Tradução ainda em revisão.' },
+  { id: 'nva', name: 'Bíblia Nova Versão de Acesso Livre', shortName: 'NVA', language: 'pt-BR', coverage: 'full', totalBooks: 66, totalChapters: 1189, license: 'CC BY-SA 4.0', attribution: 'Bíblia Nova Versão de Acesso Livre (NVA). Licença CC BY-SA 4.0. Baseada na Unlocked Literal Bible (biblianva.com.br).' },
+  { id: 'blpt', name: 'Bíblia Livre Para Todos', shortName: 'BLPT', language: 'pt-BR', coverage: 'nt', totalBooks: 27, totalChapters: 260, license: 'CC BY-SA 4.0', note: 'Só o Novo Testamento', attribution: 'Bíblia Livre Para Todos (BLPT), © 2022 Free Bible Ministry, Inc. Licença CC BY-SA 4.0, via eBible.org.' },
+  { id: 'tft', name: 'Tradução para Tradutores', shortName: 'TFT', language: 'pt-BR', coverage: 'nt', totalBooks: 27, totalChapters: 260, license: 'CC BY-SA 4.0', note: 'Só o Novo Testamento', attribution: 'Tradução para Tradutores (TFT), © 2018 Ellis W. Deibler, Jr. Licença CC BY-SA 4.0, via eBible.org.' }
 ];
+const ALWAYS_SERVED = new Set(['onbv', 'arc1911']);
 
 export function licensedTranslations(translations = []) {
   const present = new Set(
-    translations.map((version) => String(version.id || '').toLowerCase())
+    translations.map((version) => String(version.id || version.slug || '').toLowerCase())
   );
   return TRANSLATION_CATALOG
-    .filter((version) => version.id !== 'almeida-livre' || present.has('almeida-livre'))
+    .filter((version) => ALWAYS_SERVED.has(version.id) || present.has(version.id))
     .map((version) => ({ ...version }));
 }
 
+export function getTranslation(id) {
+  const key = String(id || '').trim().toLowerCase();
+  return TRANSLATION_CATALOG.find((version) => version.id === (TRANSLATION_ID_ALIASES[key] || key)) || null;
+}
+
+// Cobertura: livros vêm em ordem canônica (39 AT + 27 NT). Versão
+// só-NT não finge Antigo Testamento em seletor, download nem comparar.
+export function booksForTranslation(books = [], translationId) {
+  const version = getTranslation(translationId);
+  if (!version || version.coverage !== 'nt') return books;
+  return books.slice(39);
+}
+
+export function isBookCovered(books = [], translationId, bookId) {
+  return booksForTranslation(books, translationId).some((book) => book.id === bookId);
+}
+
+export function expectedChaptersFor(translationId, books = []) {
+  const covered = booksForTranslation(books, translationId);
+  if (covered.length) return covered.reduce((sum, book) => sum + (book.chapters || 0), 0);
+  return getTranslation(translationId)?.totalChapters || 1189;
+}
+
+export function translationCoverageNote(translationId) {
+  const version = getTranslation(translationId);
+  if (!version) return '';
+  if (version.coverage === 'nt') return `A ${version.shortName} tem só o Novo Testamento.`;
+  return version.note ? `${version.shortName}: ${version.note.toLowerCase()}.` : '';
+}
+
 // Nome de exibição canônico por id do catálogo. O rótulo que vem da
-// API ou do cache offline NÃO manda: cache gravado antes do catálogo
-// trazia "ALMEIDA-LIVRE" cru e ele vazou para o cabeçalho do comparar
-// (reteste ao vivo de 18/12/2026). Id conhecido sempre resolve para o
-// nome canônico; id desconhecido nunca vira nome para o usuário.
+// API ou do cache offline NÃO manda; id conhecido sempre resolve para
+// o nome canônico e id desconhecido nunca vira nome para o usuário.
 const TRANSLATION_DISPLAY_NAMES = {
   onbv: 'ONBV — Open Nova Bíblia Viva',
   arc1911: 'Almeida Revista e Corrigida (Lisboa, 1911) — domínio público',
-  'almeida-livre': 'Bíblia Livre (Almeida 1819)'
+  'almeida-livre': 'Bíblia Livre (Almeida 1819)',
+  bpm: 'BPM — Bíblia Portuguesa Mundial (rascunho em revisão)',
+  nva: 'NVA — Bíblia Nova Versão de Acesso Livre',
+  blpt: 'BLPT — Bíblia Livre Para Todos (só Novo Testamento)',
+  tft: 'TFT — Tradução para Tradutores (só Novo Testamento)'
 };
 const TRANSLATION_ID_ALIASES = {
   nvi: 'onbv',
@@ -230,17 +267,15 @@ export function annotationTabCounts(favorites = [], annotations = []) {
 // Sigla curta e honesta da tradução para a pílula do topo da leitura:
 // sempre a edição realmente servida, nunca sigla de outra tradução.
 export function translationShortLabel(id) {
-  return {
-    onbv: 'ONBV',
-    arc1911: 'ARC 1911',
-    'almeida-livre': 'Bíblia Livre'
-  }[String(id || '').toLowerCase()] || canonicalTranslationName(id);
+  return getTranslation(id)?.shortName || canonicalTranslationName(id);
 }
 
-// Palavras de Jesus em vermelho: o trecho vem da estrutura editorial da
-// ONBV (USFM \wj, CC BY-SA). Só pinta quando o trecho casa com o texto do
-// versículo exibido; sem casamento, devolve o texto inteiro sem pintura —
-// nunca aproxima por chute nem pinta a narração junto.
+// Palavras de Jesus em vermelho: o versículo e o trecho vêm da Bíblia
+// Portuguesa Mundial (USFM \wj, domínio público). Se o trecho casa com
+// o texto exibido, pinta o trecho. Se a tradução exibida difere (ONBV,
+// ARC 1911), pinta a fala entre aspas daquele versículo já identificado
+// como fala de Jesus — a narração fora das aspas nunca é pintada.
+// Versículo sem aspas e sem casamento fica sem pintura.
 export function splitRedLetter(text, spans = []) {
   const source = String(text || '');
   if (!source || !Array.isArray(spans) || !spans.length) {
@@ -252,6 +287,13 @@ export function splitRedLetter(text, spans = []) {
     if (wanted.length < 2) continue;
     const at = source.indexOf(wanted);
     if (at >= 0) ranges.push([at, at + wanted.length]);
+  }
+  if (!ranges.length) {
+    const quotePattern = /“[^”]+”|"[^"]+"/g;
+    let quote;
+    while ((quote = quotePattern.exec(source)) !== null) {
+      ranges.push([quote.index, quote.index + quote[0].length]);
+    }
   }
   if (!ranges.length) return [{ text: source, red: false }];
   ranges.sort((a, b) => a[0] - b[0]);

@@ -34,7 +34,8 @@ import BookSelector from '../components/Bible/BookSelector';
 import {
   HIGHLIGHT_COLORS, adjacentChapter, annotationsForChapter, highlightForVerse,
   mergeAnnotations, normalizeReadingPrefs, parseBibleReference, pickPortugueseVoice,
-  canonicalTranslationName, licensedTranslations, selectionReference, selectionShareText, selectionVerses, speechQueue,
+  canonicalTranslationName, licensedTranslations, getTranslation, booksForTranslation, isBookCovered,
+  expectedChaptersFor, translationCoverageNote, selectionReference, selectionShareText, selectionVerses, speechQueue,
   splitRedLetter, translationShortLabel,
   toggleVerseSelection
 } from '../utils/readingExperience';
@@ -236,7 +237,7 @@ async function countSavedChaptersFor(translation, books) {
     const record = await getBookCache(translation, book.id);
     savedByBook[normalizeBookSlug(book.id)] = record || { chapters: {} };
   }
-  const integrity = verifyTranslationIntegrity(savedByBook, books);
+  const integrity = verifyTranslationIntegrity(savedByBook, coveredBooks);
   return { ...integrity, savedByBook };
 }
 
@@ -501,6 +502,12 @@ export default function Bible() {
     setMessage('');
     setSearchNotice('');
     const reference = parseBibleReference(query, books);
+    if (reference && !isBookCovered(books, translation, reference.bookId)) {
+      setSearchNotice(`${translationCoverageNote(translation)} ${reference.bookName} não está nesta versão; troque a tradução para abrir esta passagem.`);
+      setSearchResults([]);
+      setSearchLoading(false);
+      return;
+    }
     if (reference) {
       setSearchResults([{
         bookId: reference.bookId, bookName: reference.bookName,
@@ -571,7 +578,7 @@ export default function Bible() {
       });
 
       if (results.length > 100) setSearchNotice(`Mostrando os primeiros 100 de ${results.length} resultados na tradução baixada.`);
-      else if (downloadedBooks.length && downloadedBooks.length < books.length) setSearchNotice('Busca no download parcial salvo neste aparelho.');
+      else if (downloadedBooks.length && downloadedBooks.length < booksForTranslation(books, translation).length) setSearchNotice('Busca no download parcial salvo neste aparelho.');
       setSearchResults(results.slice(0, 100));
     } catch (error) {
       setMessage('Erro ao realizar busca.');
@@ -767,6 +774,17 @@ export default function Bible() {
       .finally(() => setLoading(false));
   }, []);
 
+  // Versão só-NT aberta num livro do AT: estado honesto e vai para
+  // Mateus 1, sem mostrar texto de outra versão disfarçado.
+  useEffect(() => {
+    if (!books.length || !bookId) return;
+    if (!isBookCovered(books, translation, bookId)) {
+      setMessage(`${translationCoverageNote(translation)} Abrindo Mateus 1.`);
+      setBookId('matthew');
+      setChapter(1);
+    }
+  }, [books.length, translation, bookId]);
+
   useEffect(() => {
     if (!bookId) return;
     readingStartedAt.current = Date.now();
@@ -784,7 +802,7 @@ export default function Bible() {
       if (!active) return;
       setDownloadedInfo(info);
       if (books.length) {
-        const integrity = await countSavedChaptersFor(translation, books);
+        const integrity = await countSavedChaptersFor(translation, booksForTranslation(books, translation));
         if (!active) return;
         // "Disponível Offline" só quando a integridade bate (1189 capítulos).
         setVersionOfflineSaved(integrity.complete);
@@ -1104,7 +1122,7 @@ export default function Bible() {
     setCompareOpen(true);
     setCompareLoading(true);
     setCompareError('');
-    const others = translations.filter((item) => item.id !== translation).slice(0, 3);
+    const others = translations.filter((item) => item.id !== translation && isBookCovered(books, item.id, bookId)).slice(0, 6);
     const current = {
       translation, translationName: canonicalTranslationName(reading?.servedTranslation || translation, reading?.translationName),
       verses: selectionVerses(selection, reading?.verses || [])
@@ -1360,7 +1378,8 @@ export default function Bible() {
 
     await requestWakeLock();
 
-    const totalChapters = books.reduce((sum, book) => sum + book.chapters, 0);
+    const coveredBooks = booksForTranslation(books, translation);
+    const totalChapters = coveredBooks.reduce((sum, book) => sum + book.chapters, 0);
     const savedProgress = await getDownloadProgress(translation);
     const completedChapters = new Set(savedProgress?.completedChapters || []);
     const savedByBook = {};
@@ -1379,7 +1398,7 @@ export default function Bible() {
         if (record) savedByBook[normalizeBookSlug(bookId)] = record;
       }
 
-      await runWithConcurrency(books, 5, async (book) => {
+      await runWithConcurrency(coveredBooks, 5, async (book) => {
         const bookId = normalizeBookSlug(book.id);
         const existing = savedByBook[bookId];
         if (existing && countSavedChapters(existing) >= book.chapters) {
@@ -1478,7 +1497,7 @@ export default function Bible() {
 
   return (
     <main
-      className="fade-in reading-surface reading-page"
+      className="reading-surface reading-page"
       data-reading-theme={readingPrefs.theme === 'auto' ? undefined : readingPrefs.theme}
       style={{ paddingBottom: selection ? 320 : 190 }}
     >
@@ -1721,14 +1740,21 @@ export default function Bible() {
                     {verse.verse === reading.verses[0]?.verse && (
                       <span className="reading-dropcap" aria-hidden="true">{chapter}</span>
                     )}
-                    <button
-                      type="button"
+                    <span
+                      role="button"
+                      tabIndex={0}
                       className="reading-verse"
                       data-selected={isSelected ? 'true' : 'false'}
                       data-speaking={speakingVerse === verse.verse ? 'true' : 'false'}
                       aria-pressed={Boolean(isSelected)}
                       aria-label={`${selectedBook?.name || ''} ${chapter}:${verse.verse}. ${verse.text}`}
                       onClick={() => handleVerseTap(verse)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          handleVerseTap(verse);
+                        }
+                      }}
                     >
                       {verse.verse !== reading.verses[0]?.verse && (
                         <span className="reading-verse-number" aria-hidden="true">{verse.verse}</span>
@@ -1751,7 +1777,7 @@ export default function Bible() {
                           </span>
                         )}
                       </span>
-                    </button>{' '}
+                    </span>{' '}
                       {crossRefs?.verse === verse.verse && (
                         <div style={{
                           clear: 'both', fontSize: 14, lineHeight: 1.5,
@@ -1828,7 +1854,8 @@ export default function Bible() {
                 );
               })}
             </div>
-            {structure?.attribution && (
+            {structure?.attribution
+              && ((structure.headings || []).length > 0 || (structure.redLetter || []).length > 0) && (
               <p className="reading-attribution">{structure.attribution}</p>
             )}
             {findVideoForReading(bookId, chapter) && (
@@ -1974,7 +2001,8 @@ export default function Bible() {
           <div style={{ display: 'grid', gap: 8 }}>
             {Object.entries(downloadedInfo).map(([id, info]) => {
               const version = translations.find(item => item.id === id);
-              const complete = info.savedChapters >= 1189;
+              const expected = expectedChaptersFor(id, books);
+              const complete = info.savedChapters >= expected;
               return (
                 <button
                   key={id}
@@ -1991,7 +2019,7 @@ export default function Bible() {
                   <span style={{ display: 'block', fontSize: 12, color: complete ? 'var(--success-text)' : 'var(--accent2-text)', fontWeight: 700, marginTop: 2 }}>
                     {complete
                       ? `✓ Baixada offline · ${formatChapters(info.savedChapters)} capítulos`
-                      : `Download parcial · ${formatChapters(info.savedChapters)} de 1.189 capítulos — toque para continuar`}
+                      : `Download parcial · ${formatChapters(info.savedChapters)} de ${formatChapters(expected)} capítulos — toque para continuar`}
                   </span>
                 </button>
               );
@@ -2079,12 +2107,17 @@ export default function Bible() {
             const suffix = translationOfflineSuffix(downloadedInfo[version.id]);
             return (
               <option key={version.id} value={version.id}>
-                {version.name} ({version.language}){suffix}
+                {version.name} ({version.language}){version.note ? ` · ${version.note}` : ''}{suffix}
               </option>
             );
           })}
         </select>
       </label>
+      {(translationCoverageNote(translation) || getTranslation(translation)?.attribution) && (
+        <p style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.5, margin: '-8px 0 16px' }}>
+          {translationCoverageNote(translation)} {getTranslation(translation)?.attribution || ''}
+        </p>
+      )}
 
       {currentVersionIsOffline && (
         <div style={{
@@ -2097,7 +2130,7 @@ export default function Bible() {
           borderRadius: 10,
           padding: '10px 12px'
         }}>
-          ✓ Baixada offline · {formatChapters(downloadedInfo[translation]?.savedChapters || 1189)} capítulos neste aparelho.
+          ✓ Baixada offline · {formatChapters(downloadedInfo[translation]?.savedChapters || expectedChaptersFor(translation, books))} capítulos neste aparelho.
         </div>
       )}
 
@@ -2119,7 +2152,7 @@ export default function Bible() {
               flex: 1
             }}
           >
-            Continuar download · {formatChapters(downloadedInfo[translation]?.savedChapters || 0)} de 1.189 capítulos ({downloadProgress}%)
+            Continuar download · {formatChapters(downloadedInfo[translation]?.savedChapters || 0)} de {formatChapters(expectedChaptersFor(translation, books))} capítulos ({downloadProgress}%)
           </button>
         )}
         <button
@@ -2153,7 +2186,7 @@ export default function Bible() {
               />
             </>
           ) : currentVersionIsOffline ? (
-            `✓ Disponível Offline · ${formatChapters(downloadedInfo[translation]?.savedChapters || 1189)} capítulos`
+            `✓ Disponível Offline · ${formatChapters(downloadedInfo[translation]?.savedChapters || expectedChaptersFor(translation, books))} capítulos`
           ) : hasPartialDownload ? (
             'Retomar download'
           ) : (
@@ -2187,7 +2220,7 @@ export default function Bible() {
         onChange={updateReadingPrefs} onClose={() => setSettingsOpen(false)}
       />
       <BookSelector
-        open={pickerOpen} books={books} bookId={bookId} chapter={chapter}
+        open={pickerOpen} books={booksForTranslation(books, translation)} bookId={bookId} chapter={chapter}
         history={history} theme={readingPrefs.theme}
         onSelect={(nextBookId, nextChapter) => { setBookId(nextBookId); setChapter(nextChapter); window.scrollTo({ top: 0 }); }}
         onOpenRecent={(entry) => openBibleRef(entry)}

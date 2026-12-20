@@ -129,8 +129,54 @@ O catálogo agora é allowlist explícita por id
 `frontend/src/utils/readingExperience.js`), com nome canônico nosso.
 ACF, NVI, NVT e demais traduções protegidas continuam fora.
 
-## 7. Estrutura de leitura visual — títulos, paralelas e palavras de Jesus
+## 7. Estrutura de leitura visual — títulos, referências e palavras de Jesus
 
+- Correção de rota (20/12/2026, reteste do PR #33): a primeira versão
+  buscava a estrutura no USFM da ONBV no eBible.org, mas o zip real
+  dessa edição **não traz os marcadores** — conferido no arquivo:
+  0 `\r`, 0 `\wj` e um único `\s1` na Bíblia inteira. Mateus 27 abria
+  sem título e sem vermelho, só com a atribuição no fim. O zip em si
+  é íntegro (sem data descriptor); o parser também ganhou leitura pelo
+  central directory para zips com data descriptor.
+- Fontes que trazem a estrutura em português, conferidas nos zips
+  reais do eBible.org em 20/12/2026:
+  - **Títulos de seção (Novo Testamento)**: *A Bíblia Sagrada,
+    Tradução para Tradutores* (`portft_usfm.zip`), © Ellis W. Deibler
+    Jr., **CC BY-SA**, redistribuível. São 2.494 marcadores `\s1`,
+    em pares referência do trecho + "TEMA: ..."; a tela mostra só o
+    tema, sem o prefixo — adaptação indicada na atribuição. É NT
+    apenas: capítulo do Antigo Testamento não ganha título inventado.
+  - **Palavras de Jesus**: *Bíblia Portuguesa Mundial*
+    (`porbrbsl_usfm.zip`), **domínio público**. São 4.580 marcadores
+    `\wj` de Mateus a Apocalipse; a rota serve versículo e trecho.
+  - **Linha de referências sob o título**: referências relacionadas
+    do OpenBible.info (CC BY 4.0, seção das referências cruzadas),
+    rotuladas como "Referências relacionadas", nunca como paralelas
+    editoriais de uma edição que não as traz.
+- Atribuição exibida na tela, só quando título ou vermelho realmente
+  aparece (texto pequeno, sem link de saída): "Títulos de seção
+  adaptados de A Bíblia Sagrada, Tradução para Tradutores, © Ellis W.
+  Deibler Jr., sob licença CC BY-SA, via eBible.org. Palavras de
+  Jesus identificadas pela Bíblia Portuguesa Mundial (domínio
+  público), via eBible.org. Referências relacionadas: OpenBible.info,
+  sob licença CC BY 4.0."
+- Servir sem pesar o Render free: o backend busca os dois zips uma
+  vez, descompacta sem dependência nova (local file headers ou
+  central directory + `zlib.inflateRawSync`, com limites defensivos
+  de tamanho) e cacheia a estrutura indexada por livro/capítulo por
+  7 dias em memória. Uma fonte fora do ar não derruba a outra; as
+  duas fora sem cache → `status: 'unavailable'` e a tela omite a
+  estrutura, sem inventar título nem trecho.
+- Vermelho no front: se o trecho `\wj` casa com o versículo exibido,
+  pinta o trecho; se a tradução exibida difere (ONBV, ARC 1911),
+  pinta a fala entre aspas daquele versículo já identificado como
+  fala de Jesus. Narração fora das aspas nunca é pintada; versículo
+  sem aspas e sem casamento fica sem vermelho.
+- Limites honestos: sem títulos no Antigo Testamento por falta de
+  fonte licenciada em português com `\s1` (ONBV, Bíblia Livre e
+  Bíblia Livre Para Todos conferidas: nenhum marcador útil); título
+  sem versículo seguinte no livro é descartado, por não ter posição
+  na leitura.
 - Por que uma fonte nova: as fontes atuais do texto não trazem esses
   dados (verificado em 20/12/2026) — a Midvash ONBV devolve só
   `verses[]` em texto puro e a bible-api.com ARC 1911 também. Sem
@@ -171,3 +217,28 @@ ACF, NVI, NVT e demais traduções protegidas continuam fora.
   vermelho, em vez de pintar trecho errado). Título de seção sem
   versículo seguinte no livro é descartado, por não ter posição na
   leitura.
+
+## 8. Versões abertas adicionais (BPM, NVA, BLPT, TFT) — 20/12/2026
+
+Verificado ao vivo em `GET api.midvash.com/v1/versions?language=pt-BR`
+(campo `copyright`, `hasOldTestament/hasNewTestament`, totais) e em
+capítulo real (`/v1/{versão}/genesis/1` e `/matthew/1`):
+
+| id | Nome | Licença (fonte) | Cobertura | Atribuição exibida |
+|---|---|---|---|---|
+| `bpm` | Bíblia Portuguesa Mundial | Domínio público (eBible.org) | AT+NT, 66 livros, 1.189 cap. | Nome + domínio público + "tradução ainda em revisão" |
+| `nva` | Bíblia Nova Versão de Acesso Livre | CC BY-SA 4.0, baseada na Unlocked Literal Bible | AT+NT, 66 livros, 1.189 cap. | Nome + CC BY-SA 4.0 + base/fonte |
+| `blpt` | Bíblia Livre Para Todos | © 2022 Free Bible Ministry, CC BY-SA 4.0 | **Só NT**, 27 livros, 260 cap. (Gênesis 1 = 404 na fonte) | Nome + © + CC BY-SA 4.0 |
+| `tft` | Tradução para Tradutores | © 2018 Ellis W. Deibler, Jr., CC BY-SA 4.0 | **Só NT**, 27 livros, 260 cap. (Gênesis 1 = 404 na fonte) | Nome + © + CC BY-SA 4.0 |
+
+- BPM é rascunho em revisão: rotulada assim no seletor, no nome
+  canônico e na atribuição. BLPT/TFT rotuladas "só o Novo Testamento"
+  no seletor/nome; seletor de livros, download, busca e comparar não
+  fingem AT, e o backend responde `TRANSLATION_NT_ONLY` para livro do
+  AT nessas versões.
+- Estrutura de títulos/paralelas/vermelho continua sendo da ONBV
+  (§7); nas versões novas ela só aparece se o trecho casar com o texto
+  exibido, sem promessa.
+- Fora, por licença de editora: NVI, ARA, ACF, NAA, NTLH, NVT e
+  congêneres. Repositório público com esses textos não licencia o uso;
+  caminho oficial seria API.Bible (plano grátis é não comercial).

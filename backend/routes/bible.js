@@ -14,7 +14,7 @@ const { addXp } = require('../utils/xp');
 const { getCrossReferences } = require('../utils/crossReferences');
 const { getReadingStructure } = require('../utils/readingStructure');
 const { fetchArc1911Passage } = require('../utils/bibleApi');
-const { licensedTranslations, canonicalTranslationName } = require('../utils/bibleTranslations');
+const { licensedTranslations, canonicalTranslationName, getTranslation } = require('../utils/bibleTranslations');
 
 // Minutos de leitura: o front mede o tempo na página do capítulo e envia
 // segundos inteiros (1–3600 por envio). Cada envio vira um ReadingSession;
@@ -87,6 +87,19 @@ async function fetchChapterFromSource(translation, book, chapter) {
 
 
 const fallbackTranslations = licensedTranslations([]);
+
+// Allowlist + cobertura: tradução fora do catálogo não é servida, e
+// versão só-NT (BLPT/TFT) não finge Antigo Testamento — responde
+// honesto em vez de texto de outra versão disfarçado.
+function translationGuard(translation, book) {
+  const version = getTranslation(translation);
+  if (!version) return { status: 404, body: { code: 'TRANSLATION_NOT_LICENSED', message: 'Esta tradução não está no catálogo aberto do app.' } };
+  const bookIndex = books.findIndex(item => item.id === book.id);
+  if (version.coverage === 'nt' && bookIndex >= 0 && bookIndex < 39) {
+    return { status: 404, body: { code: 'TRANSLATION_NT_ONLY', message: `A ${version.shortName} tem só o Novo Testamento. ${book.name} não está nesta versão.` } };
+  }
+  return null;
+}
 
 const books = [
   { id: 'genesis', name: 'Gênesis', chapters: 50 },
@@ -711,6 +724,8 @@ router.get('/:translation/:book', auth, async (req, res, next) => {
   if (!book) {
     return res.status(400).json({ message: 'Livro inválido' });
   }
+  const guard = translationGuard(translation, book);
+  if (guard) return res.status(guard.status).json(guard.body);
   try {
     const chapterNumbers = Array.from({ length: book.chapters }, (_, i) => i + 1);
     const chapters = [];
@@ -739,6 +754,9 @@ router.get('/:translation/:book', auth, async (req, res, next) => {
       translation,
       servedTranslation: served,
       translationName: servedTranslationName(served),
+      attribution: getTranslation(served)?.attribution || '',
+      license: getTranslation(served)?.license || '',
+      coverage: getTranslation(served)?.coverage || 'full',
       source: translation === 'arc1911' ? 'bible-api.com' : 'Midvash'
     });
   } catch (err) {
@@ -756,6 +774,8 @@ router.get('/:book/:chapter', auth, async (req, res) => {
 
   try {
     const translation = String(req.query.translation || 'onbv').toLowerCase();
+    const guard = translationGuard(translation, book);
+    if (guard) return res.status(guard.status).json(guard.body);
     const fetched = await fetchChapterFromSource(translation, book, chapter);
     const servedTranslation = fetched.servedTranslation;
     const reading = await BibleReading.exists({ user: req.user._id, book: book.id, chapter });
@@ -782,6 +802,9 @@ router.get('/:book/:chapter', auth, async (req, res) => {
       translation,
       servedTranslation,
       translationName: servedTranslationName(servedTranslation),
+      attribution: getTranslation(servedTranslation)?.attribution || '',
+      license: getTranslation(servedTranslation)?.license || '',
+      coverage: getTranslation(servedTranslation)?.coverage || 'full',
       source: translation === 'arc1911' ? 'bible-api.com' : 'Midvash',
       completed: Boolean(reading),
       xpReward: 10
