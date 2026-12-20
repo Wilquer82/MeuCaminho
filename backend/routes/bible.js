@@ -12,6 +12,7 @@ const User = require('../models/User');
 const { normalizeBookSlug } = require('../utils/slug');
 const { addXp } = require('../utils/xp');
 const { getCrossReferences } = require('../utils/crossReferences');
+const { getReadingStructure } = require('../utils/readingStructure');
 const { fetchArc1911Passage } = require('../utils/bibleApi');
 const { licensedTranslations, canonicalTranslationName } = require('../utils/bibleTranslations');
 
@@ -633,6 +634,23 @@ router.get('/cross-references/:book/:chapter/:verse', auth, async (req, res) => 
       normalizeBookSlug(req.params.book), req.params.chapter, req.params.verse
     );
     if (!data) return res.status(400).json({ message: 'Versículo inválido.' });
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ message: getErrorMessage(err) });
+  }
+});
+
+// GET /api/bible/structure/:book/:chapter — estrutura editorial da
+// leitura visual (títulos de seção, referências paralelas e palavras
+// de Jesus) do USFM da ONBV no eBible.org (CC BY-SA 4.0). Só a
+// estrutura; o texto do capítulo continua vindo da rota de leitura.
+// Antes de /:book/:chapter para não colidir.
+router.get('/structure/:book/:chapter', auth, async (req, res) => {
+  try {
+    const data = await getReadingStructure(
+      normalizeBookSlug(req.params.book), req.params.chapter
+    );
+    if (!data) return res.status(400).json({ message: 'Livro ou capítulo inválido' });
     res.json(data);
   } catch (err) {
     res.status(500).json({ message: getErrorMessage(err) });

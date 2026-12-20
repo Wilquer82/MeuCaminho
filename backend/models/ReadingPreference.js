@@ -7,7 +7,7 @@ const READING_DEFAULTS = {
   fontSize: 18, // px
   lineHeight: 1.7,
   fontFamily: 'serif',
-  theme: 'system'
+  theme: 'dark' // padrão escuro da leitura (20/12/2026); quem já salvou mantém o seu
 };
 
 const readingPreferenceSchema = new mongoose.Schema({

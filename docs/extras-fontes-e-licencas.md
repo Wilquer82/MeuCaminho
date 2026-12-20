@@ -128,3 +128,46 @@ O catálogo agora é allowlist explícita por id
 (`backend/utils/bibleTranslations.js` e
 `frontend/src/utils/readingExperience.js`), com nome canônico nosso.
 ACF, NVI, NVT e demais traduções protegidas continuam fora.
+
+## 7. Estrutura de leitura visual — títulos, paralelas e palavras de Jesus
+
+- Por que uma fonte nova: as fontes atuais do texto não trazem esses
+  dados (verificado em 20/12/2026) — a Midvash ONBV devolve só
+  `verses[]` em texto puro e a bible-api.com ARC 1911 também. Sem
+  estrutura, não há título de seção em itálico, linha de referências
+  paralelas nem palavras de Jesus em vermelho como nos apps de
+  referência.
+- Fonte: **USFM da própria ONBV no eBible.org**
+  (`https://ebible.org/Scriptures/poronbv_usfm.zip`) — Biblica Open
+  Nova Bíblia Viva, **CC BY-SA 4.0**, atribuição obrigatória. Os
+  títulos de seção do USFM são mantidos nessa edição (evidência:
+  openstudy.bible/attribution/pt-poronbv-bib-2010; URL e licença
+  confirmadas em simplestudybible.com/attributions).
+- O que é usado, e só isso: `\s1`/`\s2` (título de seção, com o nível),
+  `\r` (referências paralelas logo após o título) e `\wj...\wj*`
+  (trechos das palavras de Jesus por versículo). O texto do capítulo
+  continua vindo das rotas de leitura existentes; a rota
+  `GET /api/bible/structure/:book/:chapter` serve só essa estrutura
+  editorial da ONBV, sem texto bíblico novo além dos trechos `\wj` da
+  própria ONBV.
+- Atribuição exibida na tela (texto pequeno, sem link de saída):
+  "Títulos de seção, referências paralelas e palavras de Jesus: Open
+  Nova Bíblia Viva (ONBV), © Biblica, Inc., sob licença CC BY-SA 4.0,
+  via eBible.org".
+- Servir sem pesar o Render free: o backend busca o zip uma vez,
+  descompacta sem dependência nova (local file headers +
+  `zlib.inflateRawSync`, métodos store/deflate, com limites
+  defensivos de tamanho do zip, de cada arquivo e do total) e cacheia
+  a estrutura indexada por livro/capítulo por 7 dias em memória, mesmo
+  padrão das referências cruzadas. Rede ou parse falhando sem cache →
+  `status: 'unavailable'` e a tela omite a estrutura, sem inventar
+  título nem trecho.
+- Limites honestos: se o USFM da fonte não trouxer algum marcador
+  (por exemplo, um livro ou capítulo sem `\wj`), a tela simplesmente
+  omite aquele elemento — nada é inferido do texto. O trecho vermelho
+  só é aplicado no front quando o texto do `\wj` casa com o versículo
+  exibido (a estrutura é da ONBV; se a pessoa está lendo outra
+  tradução, o casamento pode não acontecer e o versículo fica sem
+  vermelho, em vez de pintar trecho errado). Título de seção sem
+  versículo seguinte no livro é descartado, por não ter posição na
+  leitura.

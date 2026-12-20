@@ -134,64 +134,6 @@ export function ReadingSettingsSheet({ open, prefs, onChange, onClose }) {
   );
 }
 
-export function BookChapterSheet({ open, books, bookId, chapter, onSelect, onClose }) {
-  const [tab, setTab] = useState('books');
-  const [query, setQuery] = useState('');
-  const [draftBookId, setDraftBookId] = useState(bookId);
-  useEffect(() => {
-    if (open) { setDraftBookId(bookId); setTab('chapters'); setQuery(''); }
-  }, [open, bookId]);
-  const draftBook = books.find((book) => book.id === draftBookId) || books[0];
-  const filtered = useMemo(() => {
-    const wanted = query.trim().toLowerCase();
-    return wanted ? books.filter((book) => book.name.toLowerCase().includes(wanted)) : books;
-  }, [books, query]);
-  return (
-    <ReadingSheet open={open} title="Livro e capítulo" subtitle={draftBook ? `${draftBook.name} · ${draftBook.chapters} capítulos` : ''} onClose={onClose}>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }} role="tablist" aria-label="Escolher livro ou capítulo">
-        <button type="button" className="reading-tool-button" aria-pressed={tab === 'books'} onClick={() => setTab('books')}>Livros</button>
-        <button type="button" className="reading-tool-button" aria-pressed={tab === 'chapters'} onClick={() => setTab('chapters')}>Capítulos</button>
-      </div>
-      {tab === 'books' ? (
-        <>
-          <input
-            value={query} onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar livro" aria-label="Buscar livro"
-            style={{ width: '100%', padding: '12px 14px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--card)', marginBottom: 12 }}
-          />
-          <div className="book-picker-grid">
-            {filtered.map((book) => (
-              <button
-                key={book.id} type="button" className="reading-tool-button"
-                aria-pressed={book.id === draftBookId}
-                onClick={() => { setDraftBookId(book.id); setTab('chapters'); }}
-                style={{ justifyContent: 'space-between', borderRadius: 12 }}
-              >
-                <span>{book.name}</span><span aria-hidden="true">{book.chapters}</span>
-              </button>
-            ))}
-          </div>
-          {filtered.length === 0 && <p style={{ color: 'var(--muted)' }}>Nenhum livro com esse nome.</p>}
-        </>
-      ) : draftBook && (
-        <div className="chapter-picker-grid">
-          {Array.from({ length: draftBook.chapters }, (_, index) => index + 1).map((value) => (
-            <button
-              key={value} type="button" className="reading-tool-button"
-              aria-pressed={draftBook.id === bookId && value === chapter}
-              aria-label={`${draftBook.name}, capítulo ${value}`}
-              onClick={() => { onSelect(draftBook.id, value); onClose(); }}
-              style={{ justifyContent: 'center', borderRadius: 12 }}
-            >
-              {value}
-            </button>
-          ))}
-        </div>
-      )}
-    </ReadingSheet>
-  );
-}
-
 export function NoteSheet({ open, reference, initialText, onSave, onDelete, onClose }) {
   const [text, setText] = useState('');
   useEffect(() => { if (open) setText(initialText || ''); }, [open, initialText]);
