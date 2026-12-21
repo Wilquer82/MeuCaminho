@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { useSubscription } from './context/SubscriptionContext';
 
@@ -187,6 +187,18 @@ export default function App() {
 
         <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
       </Routes>
+
+      <footer style={{
+        textAlign: 'center', fontSize: 11, lineHeight: 1.7,
+        color: 'var(--muted)', padding: '24px 16px 8px'
+      }}>
+        Meu Caminho de Luz · Responsável: Wilquer Figueiredo / Fox Tail
+        Consultoria, Lindóia/SP ·{' '}
+        <a href="mailto:fox.tail.cons@gmail.com">fox.tail.cons@gmail.com</a>
+        <br />
+        <Link to="/termos">Termos de Uso</Link> ·{' '}
+        <Link to="/privacidade">Política de Privacidade</Link>
+      </footer>
 
       {user && <BottomNav />}
 

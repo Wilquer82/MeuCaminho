@@ -6,6 +6,7 @@ export default function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
@@ -14,6 +15,11 @@ export default function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (!acceptedTerms) {
+      setError('Para criar a conta, aceite os Termos de Uso e a Política de Privacidade');
+      return;
+    }
 
     if (password.length < 6) {
       setError('A senha deve ter pelo menos 6 caracteres');
@@ -129,21 +135,36 @@ export default function Register() {
           />
         </div>
 
+        <label style={{
+          display: 'flex', gap: 10, fontSize: 12, lineHeight: 1.5,
+          color: 'var(--muted)', marginBottom: 16, cursor: 'pointer'
+        }}>
+          <input
+            type="checkbox"
+            checked={acceptedTerms}
+            onChange={e => setAcceptedTerms(e.target.checked)}
+            required
+            style={{ marginTop: 2, width: 16, height: 16, flexShrink: 0, accentColor: 'var(--accent)' }}
+          />
+          <span>
+            Li e aceito os <Link to="/termos">Termos de Uso</Link> e a{' '}
+            <Link to="/privacidade">Política de Privacidade</Link>.
+          </span>
+        </label>
+
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !acceptedTerms}
           style={{
             width: '100%', padding: 14, borderRadius: 12, border: 'none',
             background: 'var(--accent)', color: 'var(--on-accent)',
-            fontSize: 15, fontWeight: 700, cursor: loading ? 'wait' : 'pointer',
-            opacity: loading ? .6 : 1
+            fontSize: 15, fontWeight: 700,
+            cursor: loading ? 'wait' : (!acceptedTerms ? 'not-allowed' : 'pointer'),
+            opacity: loading || !acceptedTerms ? .6 : 1
           }}
         >
           {loading ? 'Criando conta...' : 'Criar conta'}
         </button>
-        <p style={{ textAlign: 'center', fontSize: 11, color: 'var(--muted)', marginTop: 14 }}>
-          Ao criar a conta, você concorda com os <Link to="/termos">Termos de Uso</Link> e a <Link to="/privacidade">Política de Privacidade</Link>.
-        </p>
       </form>
     </div>
   );
