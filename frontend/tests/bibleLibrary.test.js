@@ -31,6 +31,29 @@ test('rótulos offline: baixada mostra contagem, parcial mostra progresso, nenhu
   assert.equal(translationOfflineSuffix(undefined), ' • Disponível para baixar offline');
 });
 
+test('rótulo do seletor usa a cobertura da versão (só-NT 260, AT+NT 1.189)', () => {
+  // Regressão do reteste 21/12/2026: BLPT/TFT completas com 260
+  // apareciam "Download parcial · 260 de 1.189" no seletor.
+  assert.equal(
+    translationOfflineSuffix({ savedChapters: 260 }, 260),
+    ' • Baixada offline · 260 capítulos'
+  );
+  assert.equal(
+    translationOfflineSuffix({ savedChapters: 130 }, 260),
+    ' • Download parcial · 130 de 260 capítulos'
+  );
+  assert.equal(
+    translationOfflineSuffix({ savedChapters: 1189 }, 1189),
+    ' • Baixada offline · 1.189 capítulos'
+  );
+  assert.equal(
+    translationOfflineSuffix({ savedChapters: 300 }, 1189),
+    ' • Download parcial · 300 de 1.189 capítulos'
+  );
+  assert.equal(downloadState(260, 260), 'complete');
+  assert.equal(downloadState(259, 260), 'partial');
+});
+
 test('downloadState cobre completo, parcial (retomada) e nenhum', () => {
   assert.equal(downloadState(1189), 'complete');
   assert.equal(downloadState(1), 'partial');
@@ -41,6 +64,8 @@ test('estimativa de tamanho é rotulada como estimativa', () => {
   const estimate = estimateDownloadSize(1189);
   assert.ok(estimate.bytes > 0);
   assert.match(estimate.label, /estimativa/);
+  // Quem exibe já envolve em parênteses: nada de "(~5,3 MB (estimativa))".
+  assert.doesNotMatch(estimate.label, /[()]/);
 });
 
 test('mergeFavorites mantém locais antigos e backend vence em conflito', () => {
