@@ -1630,6 +1630,7 @@ export default function Bible() {
                       border: '1px solid var(--border)',
                       borderRadius: 10,
                       background: 'var(--card)',
+                      color: 'var(--text)',
                       cursor: 'pointer',
                       transition: 'background 0.15s'
                     }}
