@@ -9,23 +9,37 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
+      // Fonte única do manifest: o plugin gera dist/manifest.webmanifest
+      // e injeta o <link>. Antes havia também public/manifest.webmanifest
+      // (sobrescrito pelo gerado, com tema branco/lang en) e link manual
+      // duplicado no index.html — o navegador via dois manifests.
       manifest: {
-        name: 'Meu Caminho',
-        short_name: 'Meu Caminho',
-        description: 'App bíblico gamificado',
-        theme_color: '#ffffff',
-        icons: [
+        name: 'Meu Caminho de Luz',
+        short_name: 'MeuCaminho',
+        description: 'App bíblico gamificado para leitura, devocionais e leitura diária.',
+        lang: 'pt-BR',
+        id: '/',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#f8fafb',
+        theme_color: '#1d5a2d',
+        // Permite ao Chrome responder getInstalledRelatedApps numa aba
+        // comum: é como o banner sabe que já está instalado.
+        related_applications: [
           {
-            src: '/icons/icon-192.png',
-            sizes: '192x192',
-            type: 'image/png'
-          },
-          {
-            src: '/icons/icon-512.png',
-            sizes: '512x512',
-            type: 'image/png'
+            platform: 'webapp',
+            url: 'https://meucaminho.onrender.com/manifest.webmanifest'
           }
-        ]
+        ],
+        prefer_related_applications: false,
+        icons: [72, 96, 128, 144, 192, 384, 512].map(size => ({
+          src: `/icons/icon-${size}.png`,
+          sizes: `${size}x${size}`,
+          type: 'image/png',
+          purpose: size === 512 ? 'any maskable' : 'any'
+        }))
       },
       workbox: {
         // Web Push: handler em public/push-sw.js, sem mexer no cache

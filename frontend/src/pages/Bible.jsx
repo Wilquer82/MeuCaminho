@@ -8,7 +8,10 @@ import {
   countSavedChapters,
   verifyTranslationIntegrity,
   runWithConcurrency,
-  fetchWithRetry
+  fetchWithRetry,
+  missingChapterNumbers,
+  mergeBookChapters,
+  downloadStateFromIntegrity
 } from '../utils/offlineBible';
 import {
   estimateDownloadSize,
@@ -102,6 +105,10 @@ function openVersionDatabase() {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
+    // Sem onblocked, abrir o banco com outra aba/versão segurando a
+    // conexão deixava a promessa pendurada para sempre (download
+    // "travado" sem erro). Agora falha visível e tentável de novo.
+    request.onblocked = () => reject(new Error('Banco offline ocupado por outra aba do app. Feche as outras abas e tente de novo.'));
   });
 }
 
@@ -135,6 +142,7 @@ async function idbPut(store, key, value) {
       transaction.objectStore(store).put(value, key);
       transaction.oncomplete = resolve;
       transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error || new Error('Gravação offline interrompida'));
     });
   } finally {
     database.close();
@@ -149,6 +157,7 @@ async function idbDelete(store, key) {
       transaction.objectStore(store).delete(key);
       transaction.oncomplete = resolve;
       transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error || new Error('Gravação offline interrompida'));
     });
   } finally {
     database.close();
@@ -237,7 +246,10 @@ async function countSavedChaptersFor(translation, books) {
     const record = await getBookCache(translation, book.id);
     savedByBook[normalizeBookSlug(book.id)] = record || { chapters: {} };
   }
-  const integrity = verifyTranslationIntegrity(savedByBook, coveredBooks);
+  // `books` aqui já vem filtrado pela cobertura da tradução; usar uma
+  // variável de outro escopo lançava ReferenceError e o estado
+  // "baixada offline" nunca era calculado.
+  const integrity = verifyTranslationIntegrity(savedByBook, books);
   return { ...integrity, savedByBook };
 }
 
@@ -269,6 +281,7 @@ async function setDownloadProgress(translation, progress) {
       transaction.objectStore(DOWNLOAD_PROGRESS_STORE).put(progress, translation);
       transaction.oncomplete = resolve;
       transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error || new Error('Gravação offline interrompida'));
     });
     database.close();
   } catch {
@@ -284,6 +297,7 @@ async function clearDownloadProgress(translation) {
       transaction.objectStore(DOWNLOAD_PROGRESS_STORE).delete(translation);
       transaction.oncomplete = resolve;
       transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error || new Error('Gravação offline interrompida'));
     });
     database.close();
   } catch {
@@ -799,16 +813,24 @@ export default function Bible() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const info = await getDownloadedInfo();
-      if (!active) return;
-      setDownloadedInfo(info);
-      if (books.length) {
-        const integrity = await countSavedChaptersFor(translation, booksForTranslation(books, translation));
+      try {
+        const info = await getDownloadedInfo();
         if (!active) return;
-        // "Disponível Offline" só quando a integridade bate (1189 capítulos).
-        setVersionOfflineSaved(integrity.complete);
-        setDownloadProgress(integrity.totalExpected
-          ? Math.round((integrity.totalSaved / integrity.totalExpected) * 100) : 0);
+        setDownloadedInfo(info);
+        if (books.length) {
+          const integrity = await countSavedChaptersFor(translation, booksForTranslation(books, translation));
+          if (!active) return;
+          // Estado vem da integridade real do cache, por cobertura:
+          // 1.189 capítulos (AT+NT) ou 260 (só NT).
+          const state = downloadStateFromIntegrity(integrity);
+          setVersionOfflineSaved(state.complete);
+          setHasPartialDownload(state.partial);
+          setDownloadProgress(state.percent);
+        }
+      } catch {
+        // Cache ilegível não pode derrubar a leitura; o botão de
+        // download continua disponível para refazer.
+        if (active) { setVersionOfflineSaved(false); setHasPartialDownload(false); }
       }
     })();
     return () => { active = false; };
@@ -1381,40 +1403,49 @@ export default function Bible() {
 
     const coveredBooks = booksForTranslation(books, translation);
     const totalChapters = coveredBooks.reduce((sum, book) => sum + book.chapters, 0);
-    const savedProgress = await getDownloadProgress(translation);
-    const completedChapters = new Set(savedProgress?.completedChapters || []);
     const savedByBook = {};
-
+    // Progresso conta SÓ o que está de fato no cache. Antes ele nascia
+    // do registro de progresso antigo: capítulo que o registro dizia
+    // ter, mas o cache não tinha, era pulado na retomada para sempre.
+    const completedChapters = new Set();
     const refreshProgress = () => {
-      const saved = completedChapters.size;
-      setDownloadProgress(totalChapters > 0 ? Math.round((saved / totalChapters) * 100) : 0);
+      setDownloadProgress(totalChapters > 0
+        ? Math.min(100, Math.round((completedChapters.size / totalChapters) * 100)) : 0);
     };
-    refreshProgress();
 
     try {
-      // Livros já completos no cache são pulados (retomada).
       const downloadedBooks = new Set(await listDownloadedBooks(translation));
       for (const bookId of downloadedBooks) {
         const record = await getBookCache(translation, bookId);
         if (record) savedByBook[normalizeBookSlug(bookId)] = record;
       }
+      for (const book of coveredBooks) {
+        const bookId = normalizeBookSlug(book.id);
+        for (const n of Object.keys(savedByBook[bookId]?.chapters || {})) {
+          completedChapters.add(`${bookId}:${n}`);
+        }
+      }
+      refreshProgress();
 
-      await runWithConcurrency(coveredBooks, 5, async (book) => {
+      // 3 livros por vez: 5 livros × capítulos em paralelo saturava o
+      // backend gratuito e os timeouts viravam "download travado".
+      await runWithConcurrency(coveredBooks, 3, async (book) => {
         const bookId = normalizeBookSlug(book.id);
         const existing = savedByBook[bookId];
-        if (existing && countSavedChapters(existing) >= book.chapters) {
-          for (let n = 1; n <= book.chapters; n++) completedChapters.add(`${bookId}:${n}`);
+        if (existing && !missingChapterNumbers(book, existing.chapters).length) {
           refreshProgress();
           return;
         }
 
-        const chapters = {};
+        // Começa do que já está salvo e mescla o que baixar: retomar
+        // nunca apaga capítulo já gravado.
+        let chapters = { ...(existing?.chapters || {}) };
         try {
-          // Rota nova do backend: o livro inteiro numa requisição.
-          const { data } = await api.get(`/bible/${translation}/${bookId}`, { timeout: 60000 });
+          const { data } = await api.get(`/bible/${translation}/${bookId}`, { timeout: 120000 });
+          const fetched = {};
           for (const ch of data.chapters || []) {
             if (Array.isArray(ch.verses) && ch.verses.length) {
-              chapters[ch.chapter] = {
+              fetched[ch.chapter] = {
                 book: book.name, bookId, chapter: ch.chapter,
                 reference: `${book.name} ${ch.chapter}`,
                 verses: ch.verses, translation,
@@ -1423,27 +1454,33 @@ export default function Bible() {
                 completed: false, xpReward: 10,
                 storedAt: new Date().toISOString()
               };
-              completedChapters.add(`${bookId}:${ch.chapter}`);
             }
           }
+          chapters = mergeBookChapters(chapters, fetched);
         } catch {
-          // Fallback: capítulo por capítulo, em paralelo, com retry.
-          const chapterNumbers = Array.from({ length: book.chapters }, (_, i) => i + 1);
-          await runWithConcurrency(chapterNumbers, 5, async (chapterNumber) => {
-            const chapterKey = `${bookId}:${chapterNumber}`;
-            if (completedChapters.has(chapterKey)) return;
+          // Livro inteiro falhou: o fallback por capítulo abaixo cobre.
+        }
+        for (const n of Object.keys(chapters)) completedChapters.add(`${bookId}:${n}`);
+        refreshProgress();
+
+        // Fallback só dos capítulos que faltam (livro parcial da rota
+        // inteira, capítulo vazio ou falha total), com progresso vivo.
+        const missing = missingChapterNumbers(book, chapters);
+        if (missing.length) {
+          await runWithConcurrency(missing, 4, async (chapterNumber) => {
             try {
               const chapterData = await fetchWithRetry(async () => {
-                const response = await api.get(`/bible/${bookId}/${chapterNumber}`, { params: { translation }, timeout: 15000 });
+                const response = await api.get(`/bible/${bookId}/${chapterNumber}`, { params: { translation }, timeout: 20000 });
                 if (!Array.isArray(response.data?.verses) || !response.data.verses.length) {
                   throw new Error('Capítulo vazio');
                 }
                 return response.data;
-              }, 3, 500);
+              }, 3, 600);
               chapters[chapterNumber] = { ...chapterData, storedAt: new Date().toISOString() };
-              completedChapters.add(chapterKey);
+              completedChapters.add(`${bookId}:${chapterNumber}`);
+              refreshProgress();
             } catch {
-              // Capítulo indisponível: fica fora; a integridade final acusa.
+              // Fica faltando; a integridade final nomeia o livro.
             }
           });
         }
@@ -1460,24 +1497,37 @@ export default function Bible() {
         refreshProgress();
       });
 
-      const integrity = verifyTranslationIntegrity(savedByBook, books);
+      // Integridade pela COBERTURA da tradução: versão só-NT fecha em
+      // 260 capítulos. Antes comparava com os 66 livros (1.189) e o
+      // download de BLPT/TFT nunca era marcado concluído.
+      const integrity = verifyTranslationIntegrity(savedByBook, coveredBooks);
       setDownloadedInfo(await getDownloadedInfo());
 
       if (integrity.complete) {
         await clearDownloadProgress(translation);
         setVersionOfflineSaved(true);
+        setHasPartialDownload(false);
         setDownloadProgress(100);
         setMessage(`Tradução salva para acesso offline (${formatChapters(integrity.totalSaved)} capítulos).`);
       } else if (integrity.totalSaved > 0) {
-        // Parcial: NÃO marca como disponível; o botão "Continuar" retoma.
         setVersionOfflineSaved(false);
         setHasPartialDownload(true);
-        setMessage(`Download incompleto: ${integrity.totalSaved} de ${integrity.totalExpected} capítulos. Toque em "Continuar download" para retomar.`);
+        setDownloadProgress(downloadStateFromIntegrity(integrity).percent);
+        const missingNames = integrity.missingBooks
+          .map(id => coveredBooks.find(book => normalizeBookSlug(book.id) === normalizeBookSlug(id))?.name || id)
+          .slice(0, 4)
+          .join(', ');
+        setMessage(`Download incompleto: ${formatChapters(integrity.totalSaved)} de ${formatChapters(integrity.totalExpected)} capítulos. Faltam capítulos de: ${missingNames}${integrity.missingBooks.length > 4 ? '…' : ''}. Toque em "Continuar download" para retomar de onde parou.`);
       } else {
         throw new Error('Nenhum capítulo foi baixado');
       }
     } catch (error) {
-      setMessage('Não foi possível baixar esta tradução. Verifique a conexão e tente novamente.');
+      const quota = error?.name === 'QuotaExceededError'
+        || /quota/i.test(String(error?.message || ''));
+      setMessage(quota
+        ? 'O aparelho ficou sem espaço para salvar esta tradução. Libere espaço ou remova outra tradução baixada e tente de novo.'
+        : 'Não foi possível baixar esta tradução. Verifique a conexão e tente novamente — o que já baixou fica salvo e a retomada continua de onde parou.');
+      setHasPartialDownload(completedChapters.size > 0);
     } finally {
       setSavingVersion(false);
       releaseWakeLock();

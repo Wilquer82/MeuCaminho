@@ -1,5 +1,6 @@
 import api from '../services/api';
 import { notificationSupport } from './notificationState';
+import { isInstalledNow, isStandaloneDisplay } from './pwaInstall';
 
 // Cliente Web Push de verdade. Substitui o setTimeout antigo
 // (mobileNotifications.js), que morria ao fechar o app.
@@ -8,8 +9,7 @@ export function detectSupport() {
   const ua = navigator.userAgent || '';
   const isIos = /iphone|ipad|ipod/i.test(ua)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches
-    || window.navigator.standalone === true;
+  const isStandalone = isStandaloneDisplay(window.matchMedia?.bind(window), window.navigator);
   return notificationSupport({
     hasNotification: 'Notification' in window,
     hasServiceWorker: 'serviceWorker' in navigator,
@@ -20,9 +20,7 @@ export function detectSupport() {
 }
 
 export function isInstalled() {
-  return window.matchMedia?.('(display-mode: standalone)').matches
-    || window.navigator.standalone === true
-    || localStorage.getItem('pwaInstalled') === 'true';
+  return isInstalledNow();
 }
 
 function urlBase64ToUint8Array(base64String) {

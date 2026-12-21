@@ -7,7 +7,10 @@ import {
   isBookComplete,
   verifyTranslationIntegrity,
   runWithConcurrency,
-  fetchWithRetry
+  fetchWithRetry,
+  missingChapterNumbers,
+  mergeBookChapters,
+  downloadStateFromIntegrity
 } from '../src/utils/offlineBible.js';
 
 test('normalizeBookSlug: 1-samuel e salmos viram ids do backend', () => {
@@ -66,4 +69,38 @@ test('fetchWithRetry tenta 3 vezes antes de desistir', async () => {
   let calls = 0;
   await assert.rejects(fetchWithRetry(async () => { calls++; throw new Error('falhou'); }, 3, 1));
   assert.equal(calls, 3);
+});
+
+test('integridade por cobertura: só-NT fecha em 260, não exige 1189', () => {
+  const ntBooks = [{ id: 'matthew', chapters: 28 }, { id: 'mark', chapters: 16 }];
+  const full = {
+    matthew: { chapters: Object.fromEntries(Array.from({ length: 28 }, (_, i) => [i + 1, {}])) },
+    mark: { chapters: Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 1, {}])) }
+  };
+  const integrity = verifyTranslationIntegrity(full, ntBooks);
+  assert.equal(integrity.totalExpected, 44);
+  assert.equal(integrity.complete, true);
+  assert.deepEqual(downloadStateFromIntegrity(integrity), { complete: true, partial: false, percent: 100 });
+});
+
+test('retomada: missingChapterNumbers só pede o que o cache não tem', () => {
+  const book = { id: 'psalms', chapters: 5 };
+  const saved = { 1: { verses: [{}] }, 2: { verses: [] }, 4: { verses: [{}] } };
+  assert.deepEqual(missingChapterNumbers(book, saved), [2, 3, 5]);
+  assert.deepEqual(missingChapterNumbers(book, {}), [1, 2, 3, 4, 5]);
+});
+
+test('retomada: mesclar não apaga capítulo já salvo', () => {
+  const existing = { 1: { verses: ['a'] }, 2: { verses: ['b'] } };
+  const fetched = { 3: { verses: ['c'] } };
+  assert.deepEqual(Object.keys(mergeBookChapters(existing, fetched)).sort(), ['1', '2', '3']);
+});
+
+test('estado parcial vem da integridade, com percentual honesto', () => {
+  const state = downloadStateFromIntegrity({ totalExpected: 260, totalSaved: 130, complete: false });
+  assert.deepEqual(state, { complete: false, partial: true, percent: 50 });
+  assert.deepEqual(
+    downloadStateFromIntegrity({ totalExpected: 260, totalSaved: 0, complete: false }),
+    { complete: false, partial: false, percent: 0 }
+  );
 });

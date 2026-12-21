@@ -51,6 +51,39 @@ export function verifyTranslationIntegrity(savedByBook, books) {
   };
 }
 
+// Capítulos que faltam num livro dado o que já está salvo (retomada):
+// o fallback baixa só estes, nunca pula capítulo que o progresso antigo
+// dizia ter mas o cache não tem.
+export function missingChapterNumbers(book, chaptersByNumber = {}) {
+  const missing = [];
+  for (let n = 1; n <= (book?.chapters || 0); n++) {
+    const saved = chaptersByNumber[n] || chaptersByNumber[String(n)];
+    if (!saved || !Array.isArray(saved.verses) || !saved.verses.length) missing.push(n);
+  }
+  return missing;
+}
+
+// Mescla capítulos já salvos com os recém-baixados sem perder nenhum:
+// antes, retomar um livro parcial sobrescrevia o registro só com os
+// capítulos novos e o download nunca completava.
+export function mergeBookChapters(existingChapters = {}, fetchedChapters = {}) {
+  return { ...(existingChapters || {}), ...(fetchedChapters || {}) };
+}
+
+// Estado de download a partir da integridade real do cache (não do
+// registro de progresso, que pode estar velho).
+export function downloadStateFromIntegrity(integrity) {
+  if (!integrity || !integrity.totalExpected) {
+    return { complete: false, partial: false, percent: 0 };
+  }
+  const percent = Math.min(100, Math.round((integrity.totalSaved / integrity.totalExpected) * 100));
+  return {
+    complete: Boolean(integrity.complete),
+    partial: !integrity.complete && integrity.totalSaved > 0,
+    percent
+  };
+}
+
 // Executa tarefas em paralelo com concorrência limitada.
 export async function runWithConcurrency(items, limit, worker) {
   const results = new Array(items.length);
