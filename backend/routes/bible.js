@@ -15,6 +15,7 @@ const { getCrossReferences } = require('../utils/crossReferences');
 const { getReadingStructure } = require('../utils/readingStructure');
 const { fetchArc1911Passage } = require('../utils/bibleApi');
 const { licensedTranslations, canonicalTranslationName, getTranslation } = require('../utils/bibleTranslations');
+const { collectBookChapters } = require('../utils/bookDownload');
 
 // Minutos de leitura: o front mede o tempo na página do capítulo e envia
 // segundos inteiros (1–3600 por envio). Cada envio vira um ReadingSession;
@@ -63,26 +64,41 @@ async function fetchWithTimeout(url, ms = 15000) {
   }
 }
 
+// Cache de capítulo em memória (6h): o download offline pede o livro
+// inteiro e retomadas repetem pedidos; sem cache, cada retomada batia
+// de novo na fonte (Midvash/bible-api) e livros grandes (Salmos, 150
+// capítulos) estouravam o timeout do front, parecendo download travado.
+const chapterCache = new Map();
+const CHAPTER_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
 async function fetchChapterFromSource(translation, book, chapter) {
+  const cacheKey = `${translation}:${book.id}:${chapter}`;
+  const cached = chapterCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < CHAPTER_CACHE_TTL_MS) return cached.value;
+
+  let result;
   if (translation === 'arc1911') {
     const verses = await fetchArc1911Passage(`${book.id} ${chapter}`);
-    return { chapter, verses, servedTranslation: 'arc1911' };
+    result = { chapter, verses, servedTranslation: 'arc1911' };
+  } else {
+    const apiBookId = book.apiId || book.id;
+    const response = await fetchWithTimeout(
+      `https://api.midvash.com/v1/${translation}/${apiBookId}/${chapter}`
+    );
+    if (!response.ok) throw new Error('Fonte bíblica indisponível');
+    const payload = await response.json();
+    const { data } = payload;
+    result = {
+      chapter,
+      verses: (data.verses || []).map((text, index) => ({
+        verse: Number(data.verse || 1) + index,
+        text
+      })),
+      servedTranslation: resolveServedTranslation(translation, payload)
+    };
   }
-  const apiBookId = book.apiId || book.id;
-  const response = await fetchWithTimeout(
-    `https://api.midvash.com/v1/${translation}/${apiBookId}/${chapter}`
-  );
-  if (!response.ok) throw new Error('Fonte bíblica indisponível');
-  const payload = await response.json();
-  const { data } = payload;
-  return {
-    chapter,
-    verses: (data.verses || []).map((text, index) => ({
-      verse: Number(data.verse || 1) + index,
-      text
-    })),
-    servedTranslation: resolveServedTranslation(translation, payload)
-  };
+  if (result.verses.length) chapterCache.set(cacheKey, { at: Date.now(), value: result });
+  return result;
 }
 
 
@@ -728,29 +744,23 @@ router.get('/:translation/:book', auth, async (req, res, next) => {
   if (guard) return res.status(guard.status).json(guard.body);
   try {
     const chapterNumbers = Array.from({ length: book.chapters }, (_, i) => i + 1);
-    const chapters = [];
-    const CONCURRENCY = 5;
-    for (let i = 0; i < chapterNumbers.length; i += CONCURRENCY) {
-      const batch = chapterNumbers.slice(i, i + CONCURRENCY);
-      const results = await Promise.allSettled(
-        batch.map(ch => fetchChapterFromSource(translation, book, ch))
-      );
-      for (const result of results) {
-        if (result.status === 'fulfilled' && result.value.verses.length) {
-          chapters.push(result.value);
-        }
-      }
-    }
+    // Retry por capítulo + faltantes explícitos: capítulo que falha não
+    // some em silêncio (era isso que fazia o download nunca fechar).
+    const { chapters, missingChapters } = await collectBookChapters(
+      ch => fetchChapterFromSource(translation, book, ch),
+      chapterNumbers
+    );
     if (!chapters.length) {
-      return res.status(502).json({ message: 'Não foi possível carregar este livro agora' });
+      return res.status(502).json({ message: 'Não foi possível carregar este livro agora', missingChapters });
     }
     const served = chapters[0].servedTranslation || translation;
     res.json({
       book: book.name,
       bookId: book.id,
-      chapters: chapters.sort((a, b) => a.chapter - b.chapter),
+      chapters,
       totalChapters: book.chapters,
       chaptersLoaded: chapters.length,
+      missingChapters,
       translation,
       servedTranslation: served,
       translationName: servedTranslationName(served),
