@@ -32,7 +32,7 @@ const headers = (email) => ({
 });
 
 const fakeSubscription = (n) => ({
-  endpoint: `https://push.example.com/sub/${n}`,
+  endpoint: `https://fcm.googleapis.com/fcm/send/teste-${n}`,
   keys: { p256dh: `p256dh-${n}`, auth: `auth-${n}` }
 });
 

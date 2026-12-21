@@ -25,6 +25,7 @@ const Subscription = require('../models/Subscription');
 const Lesson = require('../models/Lesson');
 const Devotional = require('../models/Devotional');
 const Mission = require('../models/Mission');
+const TheologyUnit = require('../models/TheologyUnit');
 const CampaignInterest = require('../models/CampaignInterest');
 const PlanActivation = require('../models/PlanActivation');
 const PushSubscription = require('../models/PushSubscription');
@@ -72,12 +73,13 @@ const createToken = (user) => {
 // AUDITORIA 27 (item 9): o admin é o e-mail definido em ADMIN_EMAIL no
 // ambiente. Sem ADMIN_EMAIL configurado, ninguém é admin e as rotas admin
 // ficam fechadas (fail closed).
+// Auditoria 21/12/2026: reconcilia o papel com ADMIN_EMAIL — promove só
+// conta JÁ existente (login), nunca no cadastro público (quem se cadastra
+// com o e-mail do admin não vira admin), e rebaixa quem não é mais o admin.
 const promoteAdminIfConfigured = (user) => {
-  if (process.env.ADMIN_EMAIL
-    && user.email === String(process.env.ADMIN_EMAIL).trim().toLowerCase()
-    && user.role !== 'admin') {
-    user.role = 'admin';
-  }
+  const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  if (adminEmail && user.email === adminEmail) user.role = 'admin';
+  else if (user.role === 'admin') user.role = 'user';
 };
 
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -113,7 +115,6 @@ router.post('/register', loginRateLimiter, async (req, res) => {
       password: String(password)
     });
 
-    promoteAdminIfConfigured(user);
     await user.save();
 
     const token = createToken(user);
@@ -304,11 +305,15 @@ router.patch('/me', auth, async (req, res) => {
       }
     });
 
+    if (updates.name !== undefined) {
+      updates.name = String(updates.name).trim().slice(0, 80);
+      if (!updates.name) return res.status(400).json({ message: 'O nome não pode ficar vazio.' });
+    }
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ message: 'Nenhum campo válido para atualizar.' });
     }
 
-    const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true });
+    const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true });
     if (!user) {
       return res.status(404).json({ message: 'Usuário não encontrado.' });
     }
@@ -365,10 +370,12 @@ router.delete('/me', auth, async (req, res) => {
       Feedback.deleteMany({ user: userId }),
       Subscription.deleteMany({ user: userId }),
       CampaignInterest.deleteMany({ $or: [{ user: userId }, { email: user.email }] }),
-      PlanActivation.deleteMany({ user: userId }),
+      PlanActivation.deleteMany({ $or: [{ user: userId }, { email: user.email }] }),
+      PlanActivation.updateMany({ activatedBy: user.email }, { $set: { activatedBy: 'conta-excluida' } }),
       PushSubscription.deleteMany({ user: userId }),
       Lesson.updateMany({ completedBy: userId }, { $pull: { completedBy: userId } }),
       Devotional.updateMany({ completedBy: userId }, { $pull: { completedBy: userId } }),
+      TheologyUnit.updateMany({ completedBy: userId }, { $pull: { completedBy: userId } }),
       Mission.updateMany(
         { 'completedBy.user': userId },
         { $pull: { completedBy: { user: userId } } }

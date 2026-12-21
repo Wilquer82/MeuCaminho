@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /desafio
+Allow: /fundador
+Allow: /termos
+Allow: /privacidade
+Disallow: /
+Sitemap: https://meucaminho.onrender.com/sitemap.xml

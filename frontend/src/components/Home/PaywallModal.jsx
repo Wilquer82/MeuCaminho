@@ -53,11 +53,11 @@ export default function PaywallModal({ isOpen, onClose, completedToday, dailyLim
         <div style={{ textAlign: 'left', marginBottom: 20 }}>
           {[
             '✓ Lições ilimitadas por dia',
-            '✓ Todos os devocionais exclusivos',
+            '✓ Devocionais exclusivos (planejado)',
             '✓ Leitura offline já disponível no beta',
             '✓ Módulo completo de Teologia',
-            '✓ Sem anúncios',
-            '✓ Congeladores de ofensiva ilimitados'
+            '✓ Sem anúncios (planejado)',
+            '✓ Congeladores de ofensiva ilimitados (planejado)'
           ].map((item, i) => (
             <p key={i} style={{ fontSize: 13, color: 'var(--text)', margin: '6px 0' }}>{item}</p>
           ))}

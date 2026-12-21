@@ -16,6 +16,10 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
 // 1. Enviar feedback / pesquisa de satisfação
 router.post('/', auth, async (req, res) => {
   try {
@@ -36,22 +40,22 @@ router.post('/', auth, async (req, res) => {
       from: process.env.EMAIL_USER,
       to: process.env.DEV_EMAIL,
       replyTo: user.email,
-      subject: `📊 Feedback Meu Caminho de Luz - ${category} - Nota: ${rating}/5`,
+      subject: `📊 Feedback Meu Caminho de Luz - ${escapeHtml(category)} - Nota: ${rating}/5`,
       html: `
         <div style="font-family: Arial, sans-serif; padding: 20px;">
           <h2 style="color: #297a2e;">Novo Feedback Recebido!</h2>
-          <p><strong>Usuário:</strong> ${user.name} (${user.email})</p>
+          <p><strong>Usuário:</strong> ${escapeHtml(user.name)} (${escapeHtml(user.email)})</p>
           <p><strong>Nota:</strong> ${'⭐'.repeat(rating)}${'☆'.repeat(5 - rating)} (${rating}/5)</p>
-          <p><strong>Categoria:</strong> ${category}</p>
+          <p><strong>Categoria:</strong> ${escapeHtml(category)}</p>
           <hr/>
           <h3>Mensagem:</h3>
           <p style="background: #f8fafb; padding: 15px; border-radius: 8px;">
-            ${message || '(sem mensagem)'}
+            ${escapeHtml(message || '(sem mensagem)')}
           </p>
           ${featureRequest ? `
             <h3>Sugestão de funcionalidade:</h3>
             <p style="background: #fff8e1; padding: 15px; border-radius: 8px;">
-              ${featureRequest}
+              ${escapeHtml(featureRequest)}
             </p>
           ` : ''}
           <hr/>
@@ -62,7 +66,8 @@ router.post('/', auth, async (req, res) => {
       `
     };
 
-    await transporter.sendMail(mailOptions);
+    // Auditoria 21/12/2026: e-mail é best-effort; feedback salvo = sucesso.
+    await transporter.sendMail(mailOptions).catch(() => {});
 
     // Email de confirmação para o usuário
     await transporter.sendMail({
@@ -71,7 +76,7 @@ router.post('/', auth, async (req, res) => {
       subject: 'Obrigado pelo seu feedback! 🙏',
       html: `
         <div style="font-family: Arial, sans-serif; padding: 30px; text-align: center;">
-          <h2 style="color: #297a2e;">Obrigado, ${user.name.split(' ')[0]}!</h2>
+          <h2 style="color: #297a2e;">Obrigado, ${escapeHtml(user.name.split(' ')[0])}!</h2>
           <p>Seu feedback foi recebido e é muito importante para nós.</p>
           <p>Lemos cada mensagem pessoalmente.</p>
           <p style="margin-top: 30px; color: #64748b; font-size: 12px;">
@@ -79,7 +84,7 @@ router.post('/', auth, async (req, res) => {
           </p>
         </div>
       `
-    });
+    }).catch(() => {});
 
     res.json({
       success: true,

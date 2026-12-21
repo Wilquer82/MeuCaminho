@@ -4,6 +4,10 @@ const router = express.Router();
 const { auth } = require('../middleware/auth');
 const User = require('../models/User');
 const { getLeagueForUser } = require('../utils/league');
+const XpEvent = require('../models/XpEvent');
+const { addXp } = require('../utils/xp');
+const { getSaoPauloDayRange } = require('../utils/dateKey');
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // GET /api/community/league — Liga semanal: posição, tier e vizinhos do usuário.
 // Ranking por XP da semana (XpEvent, últimos 7 dias civis de SP).
@@ -46,6 +50,8 @@ router.post('/friends/:id/add', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
     const friendId = req.params.id;
+    const friend = await User.findById(friendId).select('_id').catch(() => null);
+    if (!friend) return res.status(404).json({ message: 'Usuário não encontrado.' });
 
     if (!user.friends.includes(friendId)) {
       user.friends.push(friendId);
@@ -62,7 +68,16 @@ router.post('/friends/:id/add', auth, async (req, res) => {
 router.post('/friends/:id/celebrate', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
-    user.xp += 5;
+    if (!user.friends.map(String).includes(String(req.params.id))) {
+      return res.status(403).json({ message: 'Só dá para parabenizar quem é seu amigo no app.' });
+    }
+    const { start, end } = getSaoPauloDayRange();
+    const jaHoje = await XpEvent.exists({
+      user: user._id, source: 'celebrate', refType: 'friend',
+      refId: String(req.params.id), createdAt: { $gte: start, $lt: end }
+    });
+    if (jaHoje) return res.json({ success: true, xpEarned: 0, newXp: user.xp, alreadyCelebrated: true });
+    await addXp(user, 5, 'celebrate', { refType: 'friend', refId: String(req.params.id) });
     await user.save();
     res.json({ success: true, xpEarned: 5, newXp: user.xp });
   } catch (err) {
@@ -77,7 +92,7 @@ router.get('/search', auth, async (req, res) => {
     if (!q) return res.json([]);
 
     const users = await User.find({
-      name: { $regex: q, $options: 'i' }
+      name: { $regex: escapeRegex(String(q).slice(0, 60)), $options: 'i' }
     })
       .select('name xp streak level')
       .limit(10);

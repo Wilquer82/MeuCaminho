@@ -28,7 +28,11 @@ const auth = async (req, res, next) => {
 const requireAdmin = (req, res, next) => {
   // AUDITORIA 27 (item 9): sem role admin, as rotas "admin" aceitavam
   // qualquer usuário logado. O admin é definido por ADMIN_EMAIL.
-  if (req.user?.role !== 'admin') {
+  const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const isAdmin = adminEmail
+    ? req.user?.email === adminEmail
+    : req.user?.role === 'admin';
+  if (!isAdmin) {
     return res.status(403).json({ message: 'Acesso restrito a administradores.' });
   }
   next();

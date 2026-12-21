@@ -634,7 +634,7 @@ export default function Profile() {
                 onClick={confirmLogout}
                 style={{
                   flex: 1, border: 'none', borderRadius: 10, padding: '10px 12px',
-                  background: 'var(--danger)', color: '#fff', fontWeight: 700, cursor: 'pointer'
+                  background: 'var(--danger)', color: 'var(--on-danger)', fontWeight: 700, cursor: 'pointer'
                 }}
               >
                 Sair da conta
@@ -727,7 +727,7 @@ export default function Profile() {
                 disabled={deleting || !deletePassword || deleteConfirmText !== 'EXCLUIR'}
                 style={{
                   flex: 1, border: 'none', borderRadius: 10, padding: '10px 12px',
-                  background: 'var(--danger)', color: '#fff', fontWeight: 700,
+                  background: 'var(--danger)', color: 'var(--on-danger)', fontWeight: 700,
                   cursor: deleting ? 'wait' : 'pointer',
                   opacity: (!deletePassword || deleteConfirmText !== 'EXCLUIR') ? .6 : 1
                 }}

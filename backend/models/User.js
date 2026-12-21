@@ -129,7 +129,10 @@ userSchema.methods.incrementDailyLessons = function() {
 };
 
 userSchema.methods.isPremium = function() {
-  return ['premium', 'lifetime'].includes(this.plan);
+  if (this.plan === 'lifetime') return true;
+  if (this.plan !== 'premium') return false;
+  // Auditoria 21/12/2026: premium com expiração vencida não é premium.
+  return !this.subscriptionExpires || this.subscriptionExpires > new Date();
 };
 
 userSchema.methods.applyDailyStreak = function() {

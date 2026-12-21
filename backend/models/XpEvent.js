@@ -13,7 +13,7 @@ const xpEventSchema = new mongoose.Schema({
   // Referência opcional ao que gerou o XP (ex.: lição). Permite provar
   // que o XP daquela lição já foi concedido e reparar gravações
   // parciais sem duplicar. Eventos antigos não têm referência.
-  refType: { type: String, enum: ['lesson', 'review', 'devotional', 'word-study', 'bibleproject-video', 'curiosity', 'other'] },
+  refType: { type: String, enum: ['lesson', 'review', 'devotional', 'word-study', 'bibleproject-video', 'curiosity', 'mission', 'friend', 'other'] },
   // String (não ObjectId): lições usam o id do documento, palavras/vídeos
   // usam o id do catálogo (ex.: 'chesed', ID do YouTube).
   refId: { type: String },

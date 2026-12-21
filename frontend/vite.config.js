@@ -70,19 +70,11 @@ export default defineConfig({
             }
           },
           {
+            // Auditoria 21/12/2026: resposta autenticada nunca vai para
+            // o Cache Storage (chave é a URL, não o usuário; vazaria
+            // entre contas no mesmo aparelho após logout).
             urlPattern: /\/api\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-cache',
-              networkTimeoutSeconds: 5,
-              expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 60 * 24 * 7 // 1 week
-              },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
+            handler: 'NetworkOnly'
           }
         ]
       }
