@@ -2055,7 +2055,7 @@ export default function Bible() {
         {Object.keys(downloadedInfo).length === 0 ? (
           <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>
             Nenhuma tradução baixada ainda. Baixe uma abaixo para ler sem internet
-            ({estimateDownloadSize().label}).
+            ({estimateDownloadSize(expectedChaptersFor(translation, books)).label}).
           </p>
         ) : (
           <div style={{ display: 'grid', gap: 8 }}>
@@ -2169,7 +2169,7 @@ export default function Bible() {
         Tradução
         <select value={translation} onChange={event => setTranslation(event.target.value)} style={fieldStyle} aria-label="Tradução da Bíblia">
           {translations.map(version => {
-            const suffix = translationOfflineSuffix(downloadedInfo[version.id]);
+            const suffix = translationOfflineSuffix(downloadedInfo[version.id], expectedChaptersFor(version.id, books));
             return (
               <option key={version.id} value={version.id}>
                 {version.name} ({version.language}){version.note ? ` · ${version.note}` : ''}{suffix}
@@ -2255,7 +2255,7 @@ export default function Bible() {
           ) : hasPartialDownload ? (
             'Retomar download'
           ) : (
-            `⬇ Baixar para ler offline (${estimateDownloadSize().label})`
+            `⬇ Baixar para ler offline (${estimateDownloadSize(expectedChaptersFor(translation, books)).label})`
           )}
         </button>
         {currentVersionIsOffline && (

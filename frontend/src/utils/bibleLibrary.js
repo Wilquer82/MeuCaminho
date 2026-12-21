@@ -9,7 +9,7 @@ export const ESTIMATED_BYTES_PER_CHAPTER = 4700;
 export function estimateDownloadSize(totalChapters = TOTAL_CHAPTERS) {
   const bytes = totalChapters * ESTIMATED_BYTES_PER_CHAPTER;
   const mb = bytes / (1024 * 1024);
-  return { bytes, label: `~${mb.toFixed(1).replace('.', ',')} MB (estimativa)` };
+  return { bytes, label: `~${mb.toFixed(1).replace('.', ',')} MB, estimativa` };
 }
 
 export function formatChapters(count) {
