@@ -71,7 +71,14 @@ router.get('/me/today', auth, async (req, res) => {
 router.post('/:id/celebrate', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
-    await addXp(user, 5, 'celebrate');
+    // Auditoria 21/12/2026: +5 XP uma vez por alvo por dia (SP), sem farm.
+    const { start, end } = getSaoPauloDayRange();
+    const jaHoje = await XpEvent.exists({
+      user: user._id, source: 'celebrate', refType: 'mission',
+      refId: String(req.params.id), createdAt: { $gte: start, $lt: end }
+    });
+    if (jaHoje) return res.json({ success: true, xpEarned: 0, newXp: user.xp, alreadyCelebrated: true });
+    await addXp(user, 5, 'celebrate', { refType: 'mission', refId: String(req.params.id) });
     await user.save();
     res.json({ success: true, xpEarned: 5, newXp: user.xp });
   } catch (err) {
@@ -89,19 +96,20 @@ router.post('/:id/complete', auth, async (req, res) => {
 
     const user = await User.findById(req.user._id);
     const xpReward = 50; // XP base para completar missão
-
-    await addXp(user, xpReward, 'mission');
+    const alreadyRegistered = (mission.completedBy || []).some(
+      entry => entry?.user?.toString() === req.user._id.toString()
+    );
+    // Auditoria 21/12/2026: repetir a conclusão não credita XP de novo.
+    if (alreadyRegistered) {
+      return res.json({ success: true, xpEarned: 0, newXp: user.xp, newLevel: user.level, alreadyCompleted: true, missionCompleted: mission.title });
+    }
+    await addXp(user, xpReward, 'mission', { refType: 'mission', refId: String(mission._id) });
     
     // Registrar conclusão no formato do schema ({user, completedAt}).
     // Antes dava push do id puro, que não casava com o schema e não era
     // contado por GET /progress/stats.
     if (!mission.completedBy) mission.completedBy = [];
-    const alreadyRegistered = mission.completedBy.some(
-      entry => entry?.user?.toString() === req.user._id.toString()
-    );
-    if (!alreadyRegistered) {
-      mission.completedBy.push({ user: req.user._id, completedAt: new Date() });
-    }
+    mission.completedBy.push({ user: req.user._id, completedAt: new Date() });
     
     await user.save();
     await mission.save();

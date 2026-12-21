@@ -701,13 +701,13 @@ router.get('/books', auth, async (req, res) => {
 router.get('/translations', auth, async (req, res) => {
   try {
     // Tentar com código ISO pt-BR (maiúsculo) primeiro
-    const response = await fetch('https://api.midvash.com/v1/versions?language=pt-BR');
+    const response = await fetch('https://api.midvash.com/v1/versions?language=pt-BR', { signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error('Versões indisponíveis');
     const { data } = await response.json();
     
     // Se retornar vazio, tentar sem filtro de language
     if (!data || data.length === 0) {
-      const fallbackResponse = await fetch('https://api.midvash.com/v1/versions');
+      const fallbackResponse = await fetch('https://api.midvash.com/v1/versions', { signal: AbortSignal.timeout(8000) });
       if (fallbackResponse.ok) {
         const { data: allVersions } = await fallbackResponse.json();
         const filtered = allVersions.filter(v => v.language && v.language.toLowerCase().includes('pt'));

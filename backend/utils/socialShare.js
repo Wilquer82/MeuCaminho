@@ -18,7 +18,7 @@ const gerarTextoCompartilhamento = ({ type, data }) => {
   }
 };
 
-const gerarLinksCompartilhamento = (texto, url = 'https://verbovivo.app') => {
+const gerarLinksCompartilhamento = (texto, url = 'https://meucaminho.onrender.com') => {
   const encodedText = encodeURIComponent(texto);
   const encodedUrl = encodeURIComponent(url);
 

@@ -136,10 +136,12 @@ export default function About() {
                 key={star}
                 type="button"
                 onClick={() => setForm({ ...form, rating: star })}
+                aria-label={`Avaliar com ${star} ${star === 1 ? 'estrela' : 'estrelas'}`}
+                aria-pressed={form.rating === star}
                 style={{
                   fontSize: 28, border: 'none', background: 'none', cursor: 'pointer',
                   color: star <= form.rating ? '#fbbf24' : '#cbd5e1',
-                  padding: '0 4px'
+                  padding: '0 4px', minWidth: 44
                 }}
               >★</button>
             ))}

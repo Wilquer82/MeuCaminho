@@ -17,6 +17,7 @@
   --success-text: #047857;
   --info-text: #1d4ed8; /* 6,70:1 sobre branco */
   --danger: #dc2626;
+  --on-danger: #ffffff;
   --shadow: rgba(24, 39, 29, 0.08);
   --on-accent: #ffffff;
   --accent-border: rgba(29, 90, 45, .20);
@@ -42,6 +43,7 @@
   --success-text: #34d399;
   --info-text: #93c5fd; /* texto no escuro: 8,50:1 sobre cartão */
   --danger: #f87171;
+  --on-danger: #450a0a;
   --premium: #a78bfa;
   --premium-text: #a78bfa; /* texto sobre cartão escuro: 6,01:1 — #7c3aed do claro daria 2,87:1 aqui */
   --accent2: #f59e0b;

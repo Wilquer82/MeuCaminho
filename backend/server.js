@@ -9,6 +9,9 @@ const conectarDB = require('./config/db');
 const { syncLessonsOnStartup } = require('./utils/lessonsSync');
 
 const app = express();
+// Auditoria 21/12/2026: atrás do proxy do Render, sem trust proxy o
+// req.ip é o do proxy e o rate limit de login vira balde global.
+app.set('trust proxy', 1);
 
 // AUDITORIA 27 (item 20): travar na largada se faltar segredo obrigatório,
 // em vez de falhar só no primeiro login (JWT) ou na conexão (MONGO).

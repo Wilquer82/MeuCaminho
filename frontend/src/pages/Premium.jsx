@@ -10,11 +10,11 @@ const plans = [
     period: '/mês',
     features: [
       'Lições ilimitadas por dia',
-      'Todos os devocionais exclusivos',
+      'Devocionais exclusivos (planejado)',
       'Módulo completo de Teologia',
-      'Congeladores de ofensiva ilimitados',
+      'Congeladores de ofensiva ilimitados (planejado)',
       'Leitura offline já disponível no beta',
-      'Experiência sem anúncios'
+      'Experiência sem anúncios (planejado)'
     ],
     highlighted: false,
     badge: null

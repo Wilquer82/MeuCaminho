@@ -22,9 +22,7 @@ const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 // role admin já promovida por esse mesmo e-mail no login/cadastro).
 const requireAdminEmail = (req, res, next) => {
   const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-  const isAdmin = adminEmail
-    ? req.user?.email === adminEmail
-    : req.user?.role === 'admin';
+  const isAdmin = Boolean(adminEmail) && req.user?.email === adminEmail;
   if (!isAdmin) {
     return res.status(403).json({ message: 'Acesso restrito a administradores.' });
   }

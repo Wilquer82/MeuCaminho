@@ -135,10 +135,10 @@ export default function ResetPassword() {
         {token && !message && (
           <>
             <div style={{ marginBottom: 14 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+              <label htmlFor="campo-1" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
                 Nova senha
               </label>
-              <input
+              <input id="campo-1"
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
@@ -154,10 +154,10 @@ export default function ResetPassword() {
             </div>
 
             <div style={{ marginBottom: 20 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+              <label htmlFor="campo-2" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
                 Confirmar nova senha
               </label>
-              <input
+              <input id="campo-2"
                 type="password"
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}

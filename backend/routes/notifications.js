@@ -17,11 +17,27 @@ function prefsResponse(user, subscriptionCount) {
   };
 }
 
+// Auditoria 21/12/2026: só provedores push conhecidos — endpoint
+// arbitrário viraria POST do servidor para terceiros (SSRF/spam).
+const PUSH_HOSTS = [
+  'fcm.googleapis.com', 'updates.push.services.mozilla.com',
+  'push.services.mozilla.com', 'web.push.apple.com',
+  'notify.windows.com', 'wns2-am3p.notify.windows.com'
+];
+function isKnownPushHost(endpoint) {
+  try {
+    const { hostname, protocol } = new URL(endpoint);
+    return protocol === 'https:' && PUSH_HOSTS.some(
+      (h) => hostname === h || hostname.endsWith(`.${h}`)
+    );
+  } catch { return false; }
+}
+
 function validSubscription(body) {
   const endpoint = body?.endpoint;
   const p256dh = body?.keys?.p256dh;
   const authKey = body?.keys?.auth;
-  if (typeof endpoint !== 'string' || !/^https:\/\//.test(endpoint) || endpoint.length > 2000) return null;
+  if (typeof endpoint !== 'string' || endpoint.length > 2000 || !isKnownPushHost(endpoint)) return null;
   if (typeof p256dh !== 'string' || !p256dh || p256dh.length > 500) return null;
   if (typeof authKey !== 'string' || !authKey || authKey.length > 500) return null;
   return { endpoint, keys: { p256dh, auth: authKey } };
@@ -51,6 +67,11 @@ router.post('/subscribe', auth, async (req, res) => {
       return res.status(400).json({ message: 'Horário de lembrete inválido.' });
     }
 
+    const existing = await PushSubscription.countDocuments({ user: req.user._id });
+    const sameDevice = await PushSubscription.exists({ endpoint: subscription.endpoint, user: req.user._id });
+    if (!sameDevice && existing >= 10) {
+      return res.status(429).json({ message: 'Limite de aparelhos com lembrete atingido.' });
+    }
     await PushSubscription.findOneAndUpdate(
       { endpoint: subscription.endpoint },
       {

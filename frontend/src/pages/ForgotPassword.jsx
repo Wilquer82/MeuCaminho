@@ -110,10 +110,10 @@ export default function ForgotPassword() {
         {!message && (
           <>
             <div style={{ marginBottom: 20 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+              <label htmlFor="campo-1" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
                 E-mail
               </label>
-              <input
+              <input id="campo-1"
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}

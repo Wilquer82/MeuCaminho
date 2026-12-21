@@ -16,7 +16,7 @@ export default function SocialShare({ devotional, lesson, xp, streak }) {
   };
 
   const text = encodeURIComponent(buildShareText());
-  const url = encodeURIComponent('https://verbovivo.app');
+  const url = encodeURIComponent('https://meucaminho.onrender.com');
 
   const shareLinks = {
     whatsapp: `https://wa.me/?text=${text}`,
@@ -40,7 +40,7 @@ export default function SocialShare({ devotional, lesson, xp, streak }) {
         await navigator.share({
           title: devotional?.title || lesson?.title || 'Meu Caminho de Luz',
           text: buildShareText(),
-          url: 'https://verbovivo.app'
+          url: 'https://meucaminho.onrender.com'
         });
       } catch (err) {
         console.log('Compartilhamento cancelado');

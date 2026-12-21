@@ -127,10 +127,10 @@ export default function Login() {
         )}
 
         <div style={{ marginBottom: 14 }}>
-          <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+          <label htmlFor="campo-1" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
             E-mail
           </label>
-          <input
+          <input id="campo-1"
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
@@ -145,10 +145,10 @@ export default function Login() {
         </div>
 
         <div style={{ marginBottom: 20 }}>
-          <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+          <label htmlFor="campo-2" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
             Senha
           </label>
-          <input
+          <input id="campo-2"
             type="password"
             value={password}
             onChange={e => setPassword(e.target.value)}
