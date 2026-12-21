@@ -486,12 +486,25 @@ button.card-button {
   --reading-red: #f87171;
   --reading-chip: rgba(242, 240, 233, .12);
 }
-.reading-surface[data-reading-theme='light'] { --reading-red: #b91c1c; --reading-chip: rgba(28, 25, 23, .08); }
-.reading-surface[data-reading-theme='sepia'] { --reading-red: #9a3412; --reading-chip: rgba(63, 45, 29, .12); }
+.reading-surface[data-reading-theme='light'] { --reading-red: #b91c1c; --reading-chip: rgba(28, 25, 23, .08); --reading-accent: #1d5a2d; }
+.reading-surface[data-reading-theme='sepia'] { --reading-red: #9a3412; --reading-chip: rgba(63, 45, 29, .12); --reading-accent: #1d5a2d; --success-text: #065f46; --premium-text: #6d28d9; --accent2-text: #92400e; }
+.reading-surface[data-reading-theme='dark'] { --success-text: #34d399; --premium-text: #a78bfa; --accent2-text: #f59e0b; }
 :root[data-theme='dark'] .reading-surface:not([data-reading-theme]) {
   --reading-bg: #0d100e; --reading-text: #f2f0e9; --reading-muted: #a8a49a;
   --reading-border: rgba(242, 240, 233, .14); --reading-red: #f87171;
   --reading-chip: rgba(242, 240, 233, .12);
+}
+/* Avisos/cartões dentro da leitura usam as variáveis do app (--card, --text,
+   --muted, --border). Com tema de leitura próprio, remapeia para as variáveis
+   da leitura: sem isso o banner de cobertura herdava texto claro da leitura
+   escura sobre cartão branco do app claro (ilegível). No tema "Do app" as
+   variáveis do app já são coerentes entre si. */
+.reading-surface[data-reading-theme] {
+  --card: var(--reading-chip);
+  --text: var(--reading-text);
+  --muted: var(--reading-muted);
+  --border: var(--reading-border);
+  --accent: var(--reading-accent);
 }
 
 .reading-page {
